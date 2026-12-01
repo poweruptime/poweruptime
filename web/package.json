@@ -87,7 +87,7 @@
     "@types/canvas-confetti": "1.9.0",
     "@types/d3-shape": "3.2.0",
     "@types/express": "5.0.6",
-    "@types/node": "24.19.4",
+    "@types/node": "26.6.11",
     "@types/sanitize-html": "^2.16.1",
     "angular-eslint": "22.8.0",
     "autoprefixer": "10.7.1",
@@ -99,7 +99,7 @@
     "playwright-ng-schematics": "22.1.4",
     "postcss": "8.5.34",
     "tailwindcss": "4.3.5",
-    "typescript": "6.0.3",
+    "typescript": "7.0.2",
     "typescript-eslint": "8.74.0"
   },
   "imports": {
