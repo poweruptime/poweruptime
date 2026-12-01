@@ -65,7 +65,7 @@
     "sanitize-html": "^2.17.4",
     "satori": "0.63.2",
     "satori-html": "0.3.2",
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "tailwind-merge": "3.7.1",
     "tinymce": "8.11.0",
     "tslib": "2.9.1",
