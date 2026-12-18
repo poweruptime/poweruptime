@@ -12,7 +12,7 @@ import groovy.json.JsonSlurper
 plugins {
     kotlin("plugin.serialization")
     id("com.github.node-gradle.node") version "7.1.0"
-    id ("com.github.jk1.dependency-license-report") version "3.1.5"
+    id ("com.github.jk1.dependency-license-report") version "3.1.6"
 }
 
 springBoot {
@@ -24,11 +24,11 @@ dependencies {
     implementation("io.github.oshai:kotlin-logging-jvm:8.0.7")
 
     // Jackson
-    implementation("tools.jackson.module:jackson-module-kotlin:3.3.0")
+    implementation("tools.jackson.module:jackson-module-kotlin:3.3.1")
 
     // TODO: remove on update of io.swagger.v3 and springdoc-openapi-starter-webmvc-ui
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin:2.23.0")
-    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.23.0")
+    implementation("com.fasterxml.jackson.module:jackson-module-kotlin:2.23.1")
+    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.23.1")
 
     // Rate limiting
     implementation("com.bucket4j:bucket4j-core:8.10.1")
@@ -62,12 +62,12 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
     // Database stuff
-    implementation("org.liquibase:liquibase-core:5.0.4")
-    runtimeOnly("org.postgresql:postgresql:42.7.14")
+    implementation("org.liquibase:liquibase-core:5.0.5")
+    runtimeOnly("org.postgresql:postgresql:42.7.15")
 
     implementation("com.zaxxer:HikariCP:7.1.0")
 
-    val exposedVersion = "1.6.1"
+    val exposedVersion = "1.6.2"
     implementation("org.jetbrains.exposed:exposed-core:$exposedVersion")
     implementation("org.jetbrains.exposed:exposed-jdbc:$exposedVersion")
     implementation("org.jetbrains.exposed:exposed-java-time:$exposedVersion")
@@ -102,7 +102,7 @@ dependencies {
     implementation("org.springframework.retry:spring-retry:2.0.13")
 
     // Swagger
-    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.0")
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0")
 
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
@@ -119,7 +119,7 @@ dependencies {
     testImplementation("org.testcontainers:postgresql:1.21.4")
     testImplementation("org.testcontainers:rabbitmq:1.21.4")
 
-    testImplementation("com.icegreen:greenmail-junit5:2.1.15")
+    testImplementation("com.icegreen:greenmail-junit5:2.1.18")
 }
 
 tasks.withType<Test> {
