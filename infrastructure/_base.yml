@@ -47,6 +47,7 @@ services:
 
   poweruptime-rabbitmq:
     container_name: poweruptime-rabbitmq
+    hostname: ${RABBIT_NODE_HOSTNAME:-poweruptime-rabbitmq}
     image: ${RABBIT_IMAGE:?}
     restart: unless-stopped
     environment:
