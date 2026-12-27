@@ -186,7 +186,6 @@ class MFAIntegrationTest(
     @DisplayName("Codes of the app")
     inner class Codes {
         private val windowInMilliseconds = 30_000L
-        private val now = waitForNewWindow()
 
         // Otherwise the current code could be the previous one before it is checked
         private fun waitForNewWindow(): Long {
@@ -203,7 +202,9 @@ class MFAIntegrationTest(
                 forcePasswordChange = false,
             )
             val mfa = mfaService.create(user.id, null)
-            mfaService.activate(mfa.id, getMFACode(mfa.secret, Date(now)))
+            mfaService.activate(mfa.id, getMFACode(mfa.secret, Date()))
+            // Only now, so that the time for creating the user does not count
+            val now = waitForNewWindow()
 
             return mockMvc
                 .post("/v1/auth/login") {
