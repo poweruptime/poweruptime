@@ -24,6 +24,7 @@ services:
 
   poweruptime-rabbitmq:
     container_name: poweruptime-rabbitmq
+    hostname: ${RABBIT_NODE_HOSTNAME:-poweruptime-rabbitmq}
     image: rabbitmq:4.4.1-management
     restart: unless-stopped
     volumes:
