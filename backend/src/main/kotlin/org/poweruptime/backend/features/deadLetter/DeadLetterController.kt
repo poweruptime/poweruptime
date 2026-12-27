@@ -11,12 +11,14 @@ import org.poweruptime.backend.core.domain.findAll
 import org.poweruptime.backend.core.domain.findIdByPublicIdOrThrow
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
+import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.*
 
 @RestController
 @RequestMapping("/v1/dead-letter")
 @PreAuthorize("hasRole('ADMIN')")
 @Tag(name = "Dead letter API")
+@Transactional
 class DeadLetterController {
     @Operation(
         summary = "Get all dead letters",

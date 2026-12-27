@@ -14,6 +14,7 @@ import org.poweruptime.backend.features.mail.emails.NewVersionEmail
 import org.poweruptime.backend.features.mail.service.SystemEmailService
 import org.poweruptime.backend.features.user.domain.findByRole
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.time.Duration
 import java.time.Instant
 
@@ -26,6 +27,7 @@ class VersionChecker(
 ) {
     private final val logger = KotlinLogging.logger {}
 
+    @Transactional
     fun checkAndSendNewVersionMail() {
         logger.debug { "Starting send new version mail" }
         val latestVersion = checkForLatestVersion(true)
