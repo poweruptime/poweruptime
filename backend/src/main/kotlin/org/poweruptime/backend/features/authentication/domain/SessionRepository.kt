@@ -3,8 +3,10 @@ package org.poweruptime.backend.features.authentication.domain
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import org.poweruptime.backend.core.domain.Page
@@ -58,7 +60,7 @@ fun Session.findAll(pageable: Pageable, userId: ULong, valid: Boolean = true): P
             when (it) {
                 "createdAt" -> Session.createdAt
 
-                "updatedAt" -> Session.createdAt
+                "updatedAt" -> Session.updatedAt
 
                 else -> throw BadRequestException(
                     """Sort parameter "$it" not found""",
@@ -71,8 +73,11 @@ fun Session.findAll(pageable: Pageable, userId: ULong, valid: Boolean = true): P
     )
 }
 
-fun Session.deleteAllUpdatedAtBefore(updatedAt: Instant): Int = deleteWhere {
-    Session.updatedAt lessEq updatedAt
+fun Session.deleteAllUpdatedAtBefore(updatedAt: Instant): Int {
+    RefreshToken.deleteWhere {
+        sessionId inSubQuery Session.select(Session.id).where { Session.updatedAt lessEq updatedAt }
+    }
+    return deleteWhere { Session.updatedAt lessEq updatedAt }
 }
 
 fun Session.deleteByPublicId(publicId: String): Int = deleteWhere {
@@ -88,8 +93,7 @@ fun Session.existsByRefreshToken(refreshToken: String): Boolean = innerJoin(Refr
 
 fun Session.existsByPublicSessionAndUserId(publicSessionId: String, userId: ULong): Boolean = selectAll()
     .where {
-        Session.publicId eq publicSessionId
-        Session.userId eq userId
+        (Session.publicId eq publicSessionId) and (Session.userId eq userId)
     }.limit(1)
     .count() > 0
 

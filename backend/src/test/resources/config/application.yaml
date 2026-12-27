@@ -3,6 +3,9 @@ server:
   servlet:
     context-path: /api
 
+  # Client addresses come from X-Forwarded-For, but only if the request is from a private address, like Traefik's
+  forward-headers-strategy: native
+
   tomcat:
     threads:
       max: 4

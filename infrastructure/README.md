@@ -244,7 +244,7 @@ These configuration values only effect the System E-Mail service.
 | ------------------------ | ----------------------------------------------------------------------------- | --------------- | -------- |
 | `MAIL_ENABLED`           | Whether email functionality is enabled.                                       | `true`          | x        |
 | `MAIL_HOST`              | Hostname or IP address of the mail server.                                    |                 | x        |
-| `MAIL_PORT`              | Port number used to connect to the mail server.                               |                 | x        |
+| `MAIL_PORT`              | Port number used to connect to the mail server.                               | `587`           | x        |
 | `MAIL_USERNAME`          | Username for authenticating with the mail server.                             |                 | x        |
 | `MAIL_PASSWORD`          | Password for authenticating with the mail server.                             |                 | x        |
 | `MAIL_SECURITY`          | The type of security to use for email communication. (`NONE_STARTTLS`, `TLS`) | `NONE_STARTTLS` | x        |

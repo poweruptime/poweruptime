@@ -9,7 +9,15 @@ import {signalStore, withMethods} from '@ngrx/signals';
 import {rxMethod} from '@ngrx/signals/rxjs-interop';
 import {toast} from '@spartan-ng/brain/sonner';
 
+import {isTooManyRequests} from '@app/util';
+
 import {BackendType, injectAPI} from '../../api';
+
+const showTooManyRequests = (error: unknown) => {
+  if (isTooManyRequests(error)) {
+    toast.error(translate('general.tooManyRequests'));
+  }
+};
 
 export const ForgotPasswordStore = signalStore(
   {providedIn: 'root'},
@@ -22,7 +30,7 @@ export const ForgotPasswordStore = signalStore(
               toast.success(translate('auth.forgotPassword.mailSent'));
               void router.navigate(['', 'auth', 'login']);
             },
-            error: () => {},
+            error: showTooManyRequests,
           }),
         ),
       ),
@@ -35,7 +43,7 @@ export const ForgotPasswordStore = signalStore(
               toast.success(translate('auth.forgotPassword.success'));
               void router.navigate(['', 'auth', 'login']);
             },
-            error: () => {},
+            error: showTooManyRequests,
           }),
         ),
       ),

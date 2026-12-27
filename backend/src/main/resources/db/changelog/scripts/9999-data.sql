@@ -71,7 +71,7 @@ VALUES (2, 'https://expired.badssl.com/', 'JSON', true, 'GET', ARRAY['200-299'],
 INSERT INTO monitor (id, public_id, type, team_id, name, test_interval_seconds, status, upside_down, retries, description)
 VALUES (3, 'rKALbBX37kWr', 'DNS', 1, 'Test playground CNAME DNS', 60, 'U', false, 0, 'Test');
 INSERT INTO monitor_data_dns (id, dns_server, dns_host, dns_matches, dns_port, dns_type)
-VALUES (3, '9.9.9.9', 'playground.dafnik.me', '{dafnik.github.io.}', 53, 'CNAME');
+VALUES (3, '9.9.9.9', 'playground.dafnik.me', '{dfx-common.pages.dafnik.dev.}', 53, 'CNAME');
 
 -- DNS Exists Team 2
 INSERT INTO monitor (id, public_id, type, team_id, name, test_interval_seconds, status, upside_down, retries, description)

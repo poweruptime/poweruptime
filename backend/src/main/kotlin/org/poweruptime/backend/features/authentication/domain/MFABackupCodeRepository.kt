@@ -1,5 +1,6 @@
 package org.poweruptime.backend.features.authentication.domain
 
+import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
@@ -14,6 +15,11 @@ fun MFABackupCode.findByMFAId(mfaId: ULong): List<MFABackupCodeRecord> = selectA
         rowToMFABackupCodeRecord(it)
     }
 
-fun MFABackupCode.invalidateCodeById(id: ULong) = update({ MFABackupCode.id eq id }) {
-    it[valid] = false
-}
+/** @return false if the code was already used, for example by another login at the same time */
+fun MFABackupCode.useCodeById(id: ULong): Boolean =
+    update({ (MFABackupCode.id eq id) and (valid eq true) }) { it[valid] = false } == 1
+
+fun MFABackupCode.countValidByMFAId(mfaId: ULong): Int = selectAll()
+    .where { (MFABackupCode.mfaId eq mfaId) and (valid eq true) }
+    .count()
+    .toInt()

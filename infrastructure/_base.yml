@@ -132,4 +132,5 @@ networks:
     ipam:
       driver: default
       config:
-        - subnet: 2001:0DB8::/112
+        # Private, so that the backend trusts the proxy when it reports the address of a client
+        - subnet: fd5c:8e1a:70f3::/112

@@ -3,8 +3,8 @@ package org.poweruptime.backend.interceptor
 import io.github.oshai.kotlinlogging.KotlinLogging
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
+import org.poweruptime.backend.core.exceptions.TooManyRequestsException
 import org.poweruptime.backend.core.resource.CustomHttpHeader
-import org.springframework.http.HttpStatus
 import org.springframework.web.servlet.HandlerInterceptor
 import java.util.concurrent.TimeUnit
 
@@ -25,8 +25,8 @@ class IPBasedRateLimitInterceptor(private val ipBasedRateLimitService: IPBasedRa
             val waitForRefill = TimeUnit.NANOSECONDS.toSeconds(probe.nanosToWaitForRefill).toString()
             response.addHeader(CustomHttpHeader.RATE_LIMIT_RETRY_AFTER_SECONDS, waitForRefill)
             logger.info { "RateLimit fail for '$ipAddress'. Retry after $waitForRefill seconds" }
-            response.sendError(HttpStatus.TOO_MANY_REQUESTS.value())
-            false
+            // Not sendError, because its error page needs a login and turns the status into 401
+            throw TooManyRequestsException()
         }
     }
 }

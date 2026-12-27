@@ -3,9 +3,9 @@ package org.poweruptime.backend.interceptor
 import io.github.oshai.kotlinlogging.KotlinLogging
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
+import org.poweruptime.backend.core.exceptions.TooManyRequestsException
 import org.poweruptime.backend.core.exceptions.UnauthorizedException
 import org.poweruptime.backend.core.resource.CustomHttpHeader
-import org.springframework.http.HttpStatus
 import org.springframework.security.core.Authentication
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.web.servlet.HandlerInterceptor
@@ -31,8 +31,7 @@ class UserIdBasedRateLimitInterceptor(private val userIdBasedRateLimitService: U
             val waitForRefill = TimeUnit.NANOSECONDS.toSeconds(probe.nanosToWaitForRefill).toString()
             response.addHeader(CustomHttpHeader.RATE_LIMIT_RETRY_AFTER_SECONDS, waitForRefill)
             logger.info { "RateLimit fail for '$userId'. Retry after $waitForRefill seconds" }
-            response.sendError(HttpStatus.TOO_MANY_REQUESTS.value())
-            false
+            throw TooManyRequestsException()
         }
     }
 }

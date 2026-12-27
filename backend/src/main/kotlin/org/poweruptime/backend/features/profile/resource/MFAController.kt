@@ -80,8 +80,10 @@ class MFAController(private val mfaService: MFAService) {
     @DeleteMapping
     @ResponseStatus(HttpStatus.OK)
     fun delete(auth: Authentication, @RequestHeader(CustomHttpHeader.MFA_CODE) mfaCode: String?) {
+        val mfaId = auth.user().mfaId ?: throw BadRequestException("Setup MFA first")
+
         mfaService.validate(auth.user(), mfaCode)
 
-        mfaService.delete(auth.user().mfaId!!)
+        mfaService.delete(mfaId)
     }
 }

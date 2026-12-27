@@ -14,8 +14,9 @@ import org.poweruptime.backend.core.utils.NANO_ID_MAX_LENGTH
 import org.poweruptime.backend.core.utils.RandomGenerator
 import org.poweruptime.backend.features.authentication.MFACodeIncorrectException
 import org.poweruptime.backend.features.authentication.MFACodeRequiredException
+import org.poweruptime.backend.features.authentication.domain.countValidByMFAId
 import org.poweruptime.backend.features.authentication.domain.findByMFAId
-import org.poweruptime.backend.features.authentication.domain.invalidateCodeById
+import org.poweruptime.backend.features.authentication.domain.useCodeById
 import org.poweruptime.backend.features.authentication.model.MFA
 import org.poweruptime.backend.features.authentication.model.MFABackupCode
 import org.poweruptime.backend.features.authentication.model.MFABackupCodeRecord
@@ -28,7 +29,10 @@ import org.poweruptime.backend.features.mail.service.SystemEmailService
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.util.Date
 import kotlin.jvm.Throws
+
+private const val MFA_WINDOW_IN_MILLI_SECONDS = 30_000L
 
 @Service
 @Transactional(readOnly = true)
@@ -57,12 +61,12 @@ class MFAService(private val passwordEncoder: PasswordEncoder, private val syste
                 }
 
                 if (!isValid(mfa.secret, code)) {
-                    val backupCodes = MFABackupCode.findByMFAId(mfa.id)
-                    val backupCode = backupCodes.matches(rawCode = code) ?: throw MFACodeIncorrectException()
+                    val backupCode = MFABackupCode.findByMFAId(mfa.id).matches(rawCode = code)
+                    if (backupCode == null || !MFABackupCode.useCodeById(backupCode.id)) {
+                        throw MFACodeIncorrectException()
+                    }
 
-                    MFABackupCode.invalidateCodeById(backupCode.id)
-
-                    val remainingBackupCodes = backupCodes.size - 1
+                    val remainingBackupCodes = MFABackupCode.countValidByMFAId(mfa.id)
 
                     if (remainingBackupCodes < 5) {
                         systemEmailService.queueEmail(
@@ -134,11 +138,14 @@ class MFAService(private val passwordEncoder: PasswordEncoder, private val syste
         MFA.deleteWhere { MFA.id eq mfaId }
     }
 
+    /** The previous and the next code are fine as well, because typing takes time and clocks differ */
     private fun isValid(secret: String, code: String): Boolean {
         val plainTextSecret = secret.toByteArray(Charsets.UTF_8)
         val base32EncodedSecret = Base32().encode(plainTextSecret)
+        val authenticator = GoogleAuthenticator(base32secret = base32EncodedSecret)
+        val now = System.currentTimeMillis()
 
-        return GoogleAuthenticator(base32secret = base32EncodedSecret).isValid(code)
+        return (-1..1).any { authenticator.isValid(code, Date(now + it * MFA_WINDOW_IN_MILLI_SECONDS)) }
     }
 
     private fun List<MFABackupCodeRecord>.matches(rawCode: String): MFABackupCodeRecord? = filter {

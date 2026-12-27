@@ -17,7 +17,9 @@ object Config {
     const val MONITOR_AUTOSTART_ENABLED = "\${poweruptime.monitor-autostart.enabled}"
     const val MAIL_ENABLED = "\${poweruptime.mail.enabled}"
     const val MAIL_HOST = "\${spring.mail.host}"
-    const val MAIL_PORT = "\${spring.mail.port}"
+
+    /** Falls back to the default of STARTTLS if it is empty */
+    const val MAIL_PORT = "#{'\${spring.mail.port}' ?: 587}"
     const val MAIL_USERNAME = "\${spring.mail.username}"
     const val MAIL_PASSWORD = "\${spring.mail.password}"
     const val MAIL_SECURITY = "\${poweruptime.mail.security}"

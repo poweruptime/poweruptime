@@ -161,5 +161,16 @@ class SetupIntegrationTest(@Autowired private val mvc: MockMvc) : BaseTestWithRe
                 }
             }
         }
+
+        @Test
+        @ClearDatabase
+        fun `test fail part of the code`() {
+            // The code contains at least one of these digits
+            (0..9).forEach { digit ->
+                mvc.get("/v1/public/setup/email/verify?code=$digit").andExpect {
+                    status { isBadRequest() }
+                }
+            }
+        }
     }
 }

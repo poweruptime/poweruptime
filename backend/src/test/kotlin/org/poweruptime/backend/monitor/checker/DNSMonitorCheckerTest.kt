@@ -84,12 +84,7 @@ class DNSMonitorCheckerTest {
                 server = "8.8.8.8",
                 port = 53,
                 type = DnsMonitorDataType.A,
-                matches = listOf(
-                    "185.199.109.153",
-                    "185.199.110.153",
-                    "185.199.111.153",
-                    "185.199.108.153",
-                ),
+                matches = listOf("77.42.19.129"),
             ),
         ).let {
             assertThat(it.isUp).isTrue()
@@ -105,7 +100,7 @@ class DNSMonitorCheckerTest {
                 server = "8.8.8.8",
                 port = 53,
                 type = DnsMonitorDataType.CNAME,
-                matches = listOf("dafnik.github.io."),
+                matches = listOf("dfx-common.pages.dafnik.dev."),
             ),
         ).let {
             assertThat(it.isUp).isTrue()
@@ -154,7 +149,7 @@ class DNSMonitorCheckerTest {
                 port = 53,
                 type = DnsMonitorDataType.CNAME,
                 matches = listOf(
-                    "dafnik.github.io.",
+                    "dfx-common.pages.dafnik.dev.",
                     "something.github.io.",
                 ),
             ),
