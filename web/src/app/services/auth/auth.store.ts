@@ -3,6 +3,7 @@ import {Router} from '@angular/router';
 
 import {EMPTY, pipe, switchMap} from 'rxjs';
 
+import {translate} from '@jsverse/transloco';
 import {tapResponse} from '@ngrx/operators';
 import {patchState, signalStore, withMethods, withProps, withState} from '@ngrx/signals';
 import {rxMethod} from '@ngrx/signals/rxjs-interop';
@@ -11,11 +12,13 @@ import {i_complete, st_removeAll} from 'dfts-helper';
 import {injectWindow} from 'dfx-helper';
 import {injectLocalStorage} from 'ngxtension/inject-local-storage';
 
+import {isTooManyRequests} from '@app/util';
+
 import {BackendType, injectAPI} from '../../api';
 
 interface AuthState {
   redirectUrl: string | undefined;
-  error: 'INVALID_CREDENTIALS' | 'PASSWORDS_IDENTICAL' | 'NONE';
+  error: 'INVALID_CREDENTIALS' | 'PASSWORDS_IDENTICAL' | 'TOO_MANY_REQUESTS' | 'NONE';
   enteredPassword: string | undefined;
 }
 
@@ -26,6 +29,9 @@ export function getSessionInformation(): string {
   const browser = i_complete();
   return `${browser.name} - ${browser.majorVersion}; OS: ${browser.os}; Phone: ${browser.mobile}`;
 }
+
+const getLoginError = (error: unknown) =>
+  isTooManyRequests(error) ? ('TOO_MANY_REQUESTS' as const) : ('INVALID_CREDENTIALS' as const);
 
 const logoutState = () =>
   ({
@@ -108,7 +114,11 @@ export const AuthStore = signalStore(
           },
           error: (error) => {
             console.error(error);
-            toast.error('OAuth login succeeded but poweruptime login failed');
+            toast.error(
+              isTooManyRequests(error)
+                ? translate('general.tooManyRequests')
+                : 'OAuth login succeeded but poweruptime login failed',
+            );
             void router.navigate(['', 'auth', 'login']);
           },
         }),
@@ -156,7 +166,7 @@ export const AuthStore = signalStore(
                 }
 
                 patchState(store, {
-                  error: 'INVALID_CREDENTIALS' as const,
+                  error: getLoginError(error),
                 });
               },
             }),
@@ -208,7 +218,7 @@ export const AuthStore = signalStore(
                 }
 
                 patchState(store, {
-                  error: 'INVALID_CREDENTIALS' as const,
+                  error: getLoginError(error),
                 });
               },
             }),

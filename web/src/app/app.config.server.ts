@@ -1,7 +1,9 @@
+import {HttpBackend} from '@angular/common/http';
 import {ApplicationConfig, mergeApplicationConfig} from '@angular/core';
 import {RenderMode, ServerRoute, provideServerRendering, withRoutes} from '@angular/ssr';
 
 import {appConfig} from './app.config';
+import {ServerHttpBackend} from './server-http-backend';
 
 export const serverRoutes: ServerRoute[] = [
   {
@@ -31,7 +33,10 @@ export const serverRoutes: ServerRoute[] = [
 ];
 
 const serverConfig: ApplicationConfig = {
-  providers: [provideServerRendering(withRoutes(serverRoutes))],
+  providers: [
+    provideServerRendering(withRoutes(serverRoutes)),
+    {provide: HttpBackend, useClass: ServerHttpBackend},
+  ],
 };
 
 export const config = mergeApplicationConfig(appConfig, serverConfig);

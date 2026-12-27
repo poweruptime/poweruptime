@@ -1,7 +1,9 @@
 package org.poweruptime.backend.features.info
 
+import org.poweruptime.backend.core.utils.Config
 import org.poweruptime.backend.features.authentication.service.OAuth2ClientRegistrationService
 import org.poweruptime.backend.features.info.dto.OAuth2ProviderResponse
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.info.BuildProperties
 import org.springframework.core.env.Environment
 import org.springframework.stereotype.Service
@@ -12,6 +14,7 @@ class InfoService(
     buildProperties: BuildProperties,
     oAuth2ClientRegistrationService: OAuth2ClientRegistrationService,
     private val environment: Environment,
+    @Value(Config.MAIL_PORT) mailPort: Int,
 ) {
     val name: String = getEnvProperty("spring.application.name")
     val version: String = buildProperties.version!!
@@ -29,7 +32,7 @@ class InfoService(
 
     val mailEnabled = getEnvProperty("poweruptime.mail.enabled")
     val mailHost = getEnvProperty("spring.mail.host")
-    val mailPort = getEnvProperty("spring.mail.port")
+    val mailPort = mailPort.toString()
 
     val logLevel = getEnvProperty("logging.level.org.poweruptime")
 

@@ -85,7 +85,7 @@ class SetupController(private val userService: UserService, private val emailSer
             throw SetupCompletedException()
         }
 
-        if (!setupCode.contains(code)) {
+        if (setupCode != code) {
             throw BadRequestException("Invalid code.", "INVALID_CODE")
         }
     }

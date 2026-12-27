@@ -146,6 +146,9 @@ import {AuthStore} from '@app/services';
           @if (authStore.error() === 'PASSWORDS_IDENTICAL') {
             <hlm-field-error>Please provide a new and different password.</hlm-field-error>
           }
+          @if (authStore.error() === 'TOO_MANY_REQUESTS') {
+            <hlm-field-error>{{ 'general.tooManyRequests' | transloco }}</hlm-field-error>
+          }
         </div>
 
         <div class="grid gap-3">

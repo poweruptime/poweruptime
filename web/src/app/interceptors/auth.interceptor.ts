@@ -3,12 +3,13 @@ import {inject} from '@angular/core';
 
 import {Observable, catchError, finalize, map, shareReplay, switchMap, throwError} from 'rxjs';
 
+import {translate} from '@jsverse/transloco';
 import {toast} from '@spartan-ng/brain/sonner';
 import {loggerOf} from 'dfts-helper';
 
 import {injectAPI} from '@app/api';
 import {AuthStore, getSessionInformation} from '@app/services';
-import {environment} from '@app/util';
+import {environment, isTooManyRequests} from '@app/util';
 
 /**
  * Intercept this requests
@@ -71,7 +72,17 @@ export function authInterceptor(
               authStore.setTokens(data);
               return data.accessToken;
             }),
-            catchError(() => {
+            catchError((refreshError) => {
+              // The session is still fine, so logging out would only force another rate-limited login
+              if (isTooManyRequests(refreshError)) {
+                lumber.warning(
+                  'handle401Error',
+                  'Too many requests, could not refresh access token',
+                );
+                toast.error(translate('general.tooManyRequests'));
+                return throwError(() => refreshError);
+              }
+
               lumber.error('handle401Error', 'Could not refresh access token with refresh token');
               if (environment.channel === 'production') {
                 authStore.logout();

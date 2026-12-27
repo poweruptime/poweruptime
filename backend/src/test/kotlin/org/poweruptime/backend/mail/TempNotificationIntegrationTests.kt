@@ -19,7 +19,7 @@ class TempNotificationIntegrationTests(@Autowired val mockMvc: MockMvc) : BaseTe
         tempNotificationService.addNotification(
             TempNotification(
                 to = "test",
-                subject = "test",
+                subject = "old",
                 body = "test",
                 bodyHTML = "<div>test</div>",
                 createdAt = Instant.now().minusSeconds(60 * 60).minusSeconds(5 * 60),
@@ -29,7 +29,7 @@ class TempNotificationIntegrationTests(@Autowired val mockMvc: MockMvc) : BaseTe
         tempNotificationService.addNotification(
             TempNotification(
                 to = "test",
-                subject = "test",
+                subject = "new",
                 body = "test",
                 createdAt = Instant.now(),
             ),
@@ -39,7 +39,7 @@ class TempNotificationIntegrationTests(@Autowired val mockMvc: MockMvc) : BaseTe
 
         tempNotificationService.removeOldTempNotifications()
 
-        assertThat(tempNotificationService.tempNotifications.size).isEqualTo(1)
+        assertThat(tempNotificationService.tempNotifications.map { it.subject }).containsExactly("new")
     }
 
     @Test

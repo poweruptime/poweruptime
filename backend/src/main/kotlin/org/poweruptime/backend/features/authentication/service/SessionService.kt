@@ -46,7 +46,8 @@ class SessionService(val refreshTokenGenerationService: RefreshTokenGenerationSe
             valid = valid,
         )
 
-    @Transactional
+    // Without noRollbackFor the exception would undo the deactivation of a malicious session
+    @Transactional(noRollbackFor = [SessionTokenIncorrectException::class])
     @Throws(SessionTokenIncorrectException::class)
     @Suppress("ThrowsCount")
     fun refreshSession(token: String, description: String): RefreshTokenRecord {
@@ -67,6 +68,7 @@ class SessionService(val refreshTokenGenerationService: RefreshTokenGenerationSe
         // Update session to mark as active
         Session.update({ Session.id eq session.id }) {
             it[Session.description] = description
+            it[Session.updatedAt] = Instant.now()
         }
 
         // invalidate all previous tokens for this session

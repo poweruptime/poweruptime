@@ -32,7 +32,7 @@ class MonitorIntegrationTests(
         server = "9.9.9.9",
         port = 53,
         type = DnsMonitorDataType.CNAME,
-        matches = listOf("dafnik.github.io."),
+        matches = listOf("dfx-common.pages.dafnik.dev."),
     )
 
     private fun monitorCheckers() = listOf(

@@ -10,12 +10,14 @@ import {
 } from '@angular/core';
 
 import {FileDragDropDirective} from '@dafnik/file';
+import {translate} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
+import {toast} from '@spartan-ng/brain/sonner';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
 
 import {BackendType} from '@app/api';
 import {BackendImagePipe} from '@app/pipes';
-import {BACKEND_API_URL} from '@app/util';
+import {BACKEND_API_URL, isTooManyRequests} from '@app/util';
 
 @Component({
   template: `
@@ -93,9 +95,16 @@ export class ProfilePictureUpload {
 
       this.httpClient
         .post<BackendType['FileResponse']>(`${BACKEND_API_URL}/v1/file`, formData)
-        .subscribe((file) => {
-          this.fileToShow.set(file);
-          this.fileId.emit(file.fileId);
+        .subscribe({
+          next: (file) => {
+            this.fileToShow.set(file);
+            this.fileId.emit(file.fileId);
+          },
+          error: (error) => {
+            if (isTooManyRequests(error)) {
+              toast.error(translate('general.tooManyRequests'));
+            }
+          },
         });
     }
   }

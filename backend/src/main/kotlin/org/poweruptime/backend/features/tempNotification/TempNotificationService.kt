@@ -29,7 +29,7 @@ class TempNotificationService {
 
     fun removeOldTempNotifications() {
         val date1HourAgo = Instant.now().minusSeconds(60 * 60)
-        tempNotifications.removeIf { it.createdAt > date1HourAgo }
+        tempNotifications.removeIf { it.createdAt < date1HourAgo }
     }
 
     fun removeAll() {

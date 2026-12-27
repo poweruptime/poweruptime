@@ -105,6 +105,9 @@ import {AuthStore, InfoStore} from '@app/services';
           @if (authStore.error() === 'INVALID_CREDENTIALS') {
             <hlm-field-error>{{ 'auth.invalidCredentials' | transloco }}</hlm-field-error>
           }
+          @if (authStore.error() === 'TOO_MANY_REQUESTS') {
+            <hlm-field-error>{{ 'general.tooManyRequests' | transloco }}</hlm-field-error>
+          }
 
           <label class="flex items-center" hlmLabel for="stayLoggedIn">
             <hlm-switch class="mr-2" inputId="stayLoggedIn" formControlName="stayLoggedIn" />
