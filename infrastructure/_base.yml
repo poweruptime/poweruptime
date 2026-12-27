@@ -22,8 +22,10 @@ services:
     ports:
       - '80:80' # HTTP
     networks:
-      - dockersocket
-      - proxy
+      dockersocket:
+      proxy:
+        # The backend trusts only this address, see SERVER_TOMCAT_REMOTEIP_INTERNALPROXIES
+        ipv4_address: 10.187.94.2
 
   poweruptime-db:
     container_name: poweruptime-db
@@ -91,6 +93,9 @@ services:
     volumes:
       - poweruptime-backend-data:/var/lib/poweruptime
     env_file: .env
+    environment:
+      # Only traefik may report the address of a client
+      SERVER_TOMCAT_REMOTEIP_INTERNALPROXIES: 10.187.94.2/32
     labels:
       traefik.enable: true
       traefik.http.services.poweruptime-backend.loadbalancer.server.port: 8080
@@ -132,5 +137,8 @@ networks:
     ipam:
       driver: default
       config:
-        # Private, so that the backend trusts the proxy when it reports the address of a client
+        # Containers get their address from the ip_range, so that the one of traefik stays free
+        - subnet: 10.187.94.0/24
+          gateway: 10.187.94.1
+          ip_range: 10.187.94.128/25
         - subnet: fd5c:8e1a:70f3::/112
