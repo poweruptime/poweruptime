@@ -86,7 +86,7 @@ class RateLimitEnabledIntegrationTest(
 
         assertThat(responses.dropLast(1).map { it.first }).doesNotContain(401, 429)
         assertThat(responses.last().first).isEqualTo(429)
-        assertThat(responses.last().second).contains("\"codeName\":\"TOO_MANY_REQUESTS\"")
+        assertThat(responses.last().second).contains(""""codeName":"TOO_MANY_REQUESTS"""")
     }
 
     @Test

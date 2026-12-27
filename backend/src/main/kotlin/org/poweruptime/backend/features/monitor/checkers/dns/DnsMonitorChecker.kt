@@ -99,7 +99,8 @@ class DnsMonitorChecker : MonitorChecker(MonitorType.DNS) {
         }
     }
 
-    private fun buildDnsMessage(vararg sections: String): String = sections.joinToString("\n\n\n") { it.trimMargin() }
+    private fun buildDnsMessage(vararg sections: String): String =
+        sections.joinToString("\n".repeat(3)) { it.trimMargin() }
 
     private fun List<String>.toExpectedDnsRecordsString() = """
         |Expected DNS Records: $size

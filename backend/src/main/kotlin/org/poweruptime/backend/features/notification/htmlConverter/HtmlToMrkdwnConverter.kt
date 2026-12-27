@@ -21,7 +21,7 @@ class HtmlToMrkdwnConverter : HtmlConverter {
 
         // Process the body element to get the mrkdwn content
         return processNode(document.body())
-            .replace(Regex("\n\n\n+"), "\n\n") // Remove excessive newlines
+            .replace(Regex("""\n\n\n+"""), "\n\n") // Remove excessive newlines
             .trim()
     }
 

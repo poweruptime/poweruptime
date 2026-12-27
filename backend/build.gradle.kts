@@ -285,7 +285,7 @@ tasks.register<BootRun>("seed") {
 configurations.detekt {
     resolutionStrategy.eachDependency {
         if (requested.group == "org.jetbrains.kotlin") {
-            useVersion("2.4.10")
+            useVersion("2.5.0")
         }
     }
 }
