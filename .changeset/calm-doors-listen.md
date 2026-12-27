@@ -1,5 +1,5 @@
 ---
-'poweruptime': patch
+'poweruptime': minor
 ---
 
 Security and login
