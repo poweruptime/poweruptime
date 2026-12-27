@@ -198,6 +198,7 @@
     "timezone": "Timezone",
     "title": "Title",
     "to": "To",
+    "tooManyRequests": "Too many requests. Please try again in a few minutes.",
     "totalDuration": "Total Duration",
     "type": "Type",
     "url": "URL",
