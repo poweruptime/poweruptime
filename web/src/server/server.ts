@@ -69,6 +69,23 @@ export async function app() {
     createProxyMiddleware({
       target: environment.backendHost + BACKEND_API_URL,
       changeOrigin: true,
+      on: {
+        // Whoever connects to this server can send any X-Forwarded-For. The backend reads it from the end, so the
+        // address of the connection has to be there, like every proxy adds it.
+        proxyReq: (proxyReq, req) => {
+          const forwardedFor = [
+            req.headers['x-forwarded-for'] ?? [],
+            req.socket.remoteAddress ?? [],
+          ];
+          proxyReq.setHeader(
+            'x-forwarded-for',
+            forwardedFor
+              .flat()
+              .map((address) => address.replace('::ffff:', ''))
+              .join(', '),
+          );
+        },
+      },
       logger: logLevel === 'DEBUG' ? console : undefined,
     }),
   );
