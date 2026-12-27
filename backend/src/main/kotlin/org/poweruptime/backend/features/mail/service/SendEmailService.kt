@@ -21,9 +21,15 @@ class SendEmailService {
         val props = javaMailProperties
 
         props["mail.smtp.auth"] = "true"
-        props["mail.smtp.timeout"] = 5000
-        props["mail.smtp.connectiontimeout"] = 5000
-        props["mail.smtp.writetimeout"] = 5000
+        listOf("smtp", "smtps").forEach { protocol ->
+            props["mail.$protocol.timeout"] = 5000
+            props["mail.$protocol.connectiontimeout"] = 5000
+            props["mail.$protocol.writetimeout"] = 5000
+            if (emailSenderDto.ignoreTLSErrors) {
+                props["mail.$protocol.ssl.trust"] = "*"
+                props["mail.$protocol.ssl.checkserveridentity"] = "false"
+            }
+        }
 
         when (emailSenderDto.security) {
             EmailSecurity.NONE_STARTTLS -> {
@@ -36,9 +42,6 @@ class SendEmailService {
 
             EmailSecurity.TLS -> {
                 props["mail.transport.protocol"] = "smtps"
-                if (emailSenderDto.ignoreTLSErrors) {
-                    props["mail.smtp.ssl.trust"] = "*"
-                }
             }
         }
 
