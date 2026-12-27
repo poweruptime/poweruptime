@@ -42,7 +42,7 @@ class OpenApiConfiguration(private val buildProperties: BuildProperties) {
 
     // Swagger respects jackson object mapper.
     @Bean
-    fun modelResolver(): ModelResolver = ModelResolver(puObjectMapperV2)
+    fun modelResolver(): ModelResolver = ModelResolver(puObjectMapper)
 }
 
 const val BEARER_AUTH = "bearerAuth"

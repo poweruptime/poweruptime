@@ -14,8 +14,8 @@ import org.springframework.transaction.annotation.RollbackOn
 
 private typealias PlatformDataSource = HikariDataSource
 
-@Configuration
 // Exceptions for the API are checked ones, which would otherwise keep what was already saved
+@Configuration
 @EnableTransactionManagement(rollbackOn = RollbackOn.ALL_EXCEPTIONS)
 class Exposed {
     private final val logger = KotlinLogging.logger {}

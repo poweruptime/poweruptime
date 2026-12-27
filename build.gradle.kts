@@ -19,14 +19,14 @@ repositories {
 }
 
 plugins {
-    id("org.springframework.boot") version "4.1.2" apply false
+    id("org.springframework.boot") version "4.2.1" apply false
     id("io.spring.dependency-management") version "1.1.7"
 
-    id("dev.detekt") version "2.0.0-alpha.6"
+    id("dev.detekt") version "2.0.0-alpha.8"
 
-    kotlin("jvm") version "2.4.21"
-    kotlin("plugin.spring") version "2.4.21"
-    kotlin("plugin.serialization") version "2.4.21"
+    kotlin("jvm") version "2.5.0"
+    kotlin("plugin.spring") version "2.5.0"
+    kotlin("plugin.serialization") version "2.5.0"
 }
 
 allprojects {
@@ -40,7 +40,7 @@ allprojects {
     }
 
     dependencies {
-        detektPlugins("dev.detekt:detekt-rules-ktlint-wrapper:2.0.0-alpha.6") {
+        detektPlugins("dev.detekt:detekt-rules-ktlint-wrapper:2.0.0-alpha.8") {
             exclude(group = "dev.detekt", module = "ktlint-repackage")
         }
     }
@@ -84,7 +84,7 @@ subprojects {
 
     dependencyManagement {
         imports {
-            mavenBom("org.springframework.cloud:spring-cloud-dependencies:2026.0.0")
+            mavenBom("org.springframework.cloud:spring-cloud-dependencies:2026.0.1")
         }
     }
 }
