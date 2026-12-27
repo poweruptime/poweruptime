@@ -26,10 +26,6 @@ dependencies {
     // Jackson
     implementation("tools.jackson.module:jackson-module-kotlin:3.3.1")
 
-    // TODO: remove on update of io.swagger.v3 and springdoc-openapi-starter-webmvc-ui
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin:2.23.1")
-    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.23.1")
-
     // Rate limiting
     implementation("com.bucket4j:bucket4j-core:8.10.1")
 
@@ -79,7 +75,7 @@ dependencies {
 
     implementation("org.springframework.boot:spring-boot-starter-liquibase")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
-    implementation("org.springframework.boot:spring-boot-starter-amqp")
+    implementation("org.springframework.boot:spring-boot-starter-rabbitmq")
     implementation("org.springframework.boot:spring-boot-starter-hateoas")
     implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("org.springframework.boot:spring-boot-starter-oauth2-client")
