@@ -23,4 +23,4 @@ Fixes
 - Admins get the email about a new version, and the list of dead letters loads.
 - The web server no longer needs to reach its own public address to render pages.
 
-Upgrading: The `proxy` network in `infrastructure/_base.yml` has new, private address ranges (`10.187.94.0/24` and `fd5c:8e1a:70f3::/112`), and the backend only trusts the fixed address of Traefik in it. `./pu up` recreates the network and restarts the containers in it. If you connected other containers to this network, disconnect them first.
+Upgrading: The `proxy` network in `infrastructure/_base.yml` has a new, private IPv6 range. `./pu up` recreates the network and restarts the containers in it. If you connected other containers to this network, disconnect them first.

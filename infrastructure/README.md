@@ -290,10 +290,6 @@ These configuration values only effect the System E-Mail service.
 | `RATE_LIMIT_DURATION_IN_SECONDS` | Duration, in seconds, of the rate limiting window.                  | `240`         | x        |
 | `RATE_LIMIT_TRIES`               | Maximum number of requests allowed within the rate limiting window. | `40`          | x        |
 
-The limit counts each visitor by the address which Traefik reports. The backend trusts only Traefik's fixed address in the
-`proxy` network for this. If you replace Traefik with another reverse proxy, set
-`SERVER_TOMCAT_REMOTEIP_INTERNALPROXIES` in `_base.yml` to its address. Otherwise all visitors share one limit.
-
 ### Performance
 
 | Name                              | Description                                                                                   | Default value | Required |

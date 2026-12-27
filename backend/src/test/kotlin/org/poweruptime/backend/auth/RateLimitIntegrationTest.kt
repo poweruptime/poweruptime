@@ -117,38 +117,6 @@ class RateLimitEnabledIntegrationTest(
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = [
-        "poweruptime.rate-limit.enabled=true",
-        "poweruptime.rate-limit.duration-in-seconds=3600",
-        // Like in the compose files, so the local address is not the proxy
-        "server.tomcat.remoteip.internal-proxies=10.187.94.2/32",
-    ],
-)
-class RateLimitOtherProxyIntegrationTest(
-    @LocalServerPort private val port: Int,
-    @Value(Config.RATE_LIMIT_TRIES) val rateLimitTries: Long,
-) : BaseTestWithReusingContainers() {
-    private val client by lazy { RestClient.create("http://localhost:$port/api") }
-
-    @Test
-    fun `test only the proxy can report the address of a client`() {
-        val statuses = (0..rateLimitTries).map {
-            client
-                .post()
-                .uri("/v1/auth/login")
-                .header("X-Forwarded-For", "203.0.113.$it")
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(LoginDto(email = "unknown@test.org", password = "wrong-password").toJSON())
-                .exchange { _, response -> response.statusCode.value() }
-        }
-
-        assertThat(statuses.dropLast(1)).doesNotContain(429)
-        assertThat(statuses.last()).isEqualTo(429)
-    }
-}
-
-@SpringBootTest(
-    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = [
         "poweruptime.rate-limit.enabled=false",
     ],
 )

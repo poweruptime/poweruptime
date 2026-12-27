@@ -3,8 +3,7 @@ server:
   servlet:
     context-path: /api
 
-  # Client addresses come from X-Forwarded-For, but only if the request is from a private address. The compose files
-  # narrow this down to the address of Traefik with SERVER_TOMCAT_REMOTEIP_INTERNALPROXIES
+  # Client addresses come from X-Forwarded-For, but only if the request is from a private address, like Traefik's
   forward-headers-strategy: native
 
   tomcat:
