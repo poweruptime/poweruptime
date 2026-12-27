@@ -38,6 +38,7 @@ class SessionIntegrationTests(
     }
 
     @Test
+    @ClearInitDatabase
     fun `test success`() {
         // Make explicit a login attempt, so we definitely have a session stored
         val jwtResponse = mvc
