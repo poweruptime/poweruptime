@@ -25,6 +25,8 @@ Docker Compose configuration for running [poweruptime](https://github.com/poweru
    git checkout beta
    ```
 
+For production, make sure TCP ports 80 and 443 and UDP port 443 are free on the host. Allow inbound traffic on these ports and forward them to Traefik if you use NAT. HTTP/3 requires UDP port 443.
+
 ### Automatic
 
 3. Setup
@@ -35,13 +37,11 @@ Docker Compose configuration for running [poweruptime](https://github.com/poweru
 
 ### Manual
 
-3. Make sure no other services listen on port `80` and `443`.
-
-4. Copy `.env.exmaple` to `.env`
+3. Copy `.env.example` to `.env`
    ```shell
    cp .env.example .env
    ```
-5. Fill out the necessary .env variables.
+4. Fill out the necessary .env variables.
 
    ```shell
    nano .env
@@ -60,7 +60,7 @@ Docker Compose configuration for running [poweruptime](https://github.com/poweru
    > [!NOTE]  
    > The `DATABASE_PASSWORD` is also used for encrypting your database backups.
 
-6. Start the stack
+5. Start the stack
    ```shell
    ./pu start
    ```
