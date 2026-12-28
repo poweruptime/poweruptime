@@ -17,10 +17,12 @@ services:
       - '--certificatesresolvers.default.acme.email=letsencrypt.acme@${POWERUPTIME_HOST}'
       - '--certificatesresolvers.default.acme.storage=/certificates/acme.json'
       - '--entrypoints.https.address=:443'
+      - '--entrypoints.https.http3=true'
       # - "--api.dashboard=true" # enable for debugging
       # - "--api.insecure=true"  # enable for debugging
     ports:
-      - '443:443' # HTTPS
+      - '443:443/tcp' # HTTP/1.1 and HTTP/2
+      - '443:443/udp' # HTTP/3
       # - "8080:8080" # API  # enable for debugging
     volumes:
       - certificates:/certificates

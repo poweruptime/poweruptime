@@ -561,14 +561,19 @@ do_setup() {
     echo "dryRun mode: skipping .env existence check"
   fi
 
-  if confirm "Check if ports 80/443 are in use?"; then
+  if confirm "Check if the required ports are in use?"; then
     for port in 80 443; do
       if sudo lsof -iTCP:"$port" -sTCP:LISTEN -t >/dev/null; then
         echo "Error: port $port is already in use. Please free it and retry."
         exit 1
       fi
     done
-    echo "Ports 80 and 443 are free."
+    # Match the local port only. Outbound QUIC connections also appear in lsof.
+    if ! $LOCAL && sudo lsof -nP -iUDP:443 -Fn | grep -E '^n[^>]*:443(->|$)' >/dev/null; then
+      echo "Error: UDP port 443 is already in use. Please free it and retry."
+      exit 1
+    fi
+    echo "Required ports are free."
   else
     echo "Skipping port checks."
   fi
