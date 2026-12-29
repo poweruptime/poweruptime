@@ -5,6 +5,7 @@ import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.greaterThanOrEqualTo
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -53,7 +54,6 @@ import tools.jackson.module.kotlin.readValue
 import java.time.Instant
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.TimeoutException
 
 private const val TEAM_1 = "4Lxhu5YKWPBr"
 private const val TEAM_2 = "wERfKhghD98U"
@@ -214,12 +214,23 @@ class ApiTokenIntegrationTest(
             ApiTokenScope.CHECK_RESULT_READ to "/v1/check-result",
             ApiTokenScope.TAG_READ to "/v1/tag",
         )
+        // Written out on purpose, because `ApiTokenScope.grants` is what the authorization uses
+        val opened = mapOf(
+            ApiTokenScope.MONITOR_READ to ApiTokenScope.MONITOR_READ,
+            ApiTokenScope.MONITOR_WRITE to ApiTokenScope.MONITOR_READ,
+            ApiTokenScope.MAINTENANCE_READ to ApiTokenScope.MAINTENANCE_READ,
+            ApiTokenScope.MAINTENANCE_WRITE to ApiTokenScope.MAINTENANCE_READ,
+            ApiTokenScope.STATUS_PAGE_READ to ApiTokenScope.STATUS_PAGE_READ,
+            ApiTokenScope.STATUS_PAGE_WRITE to ApiTokenScope.STATUS_PAGE_READ,
+            ApiTokenScope.CHECK_RESULT_READ to ApiTokenScope.CHECK_RESULT_READ,
+            ApiTokenScope.TAG_READ to ApiTokenScope.TAG_READ,
+        )
 
         ApiTokenScope.entries.forEach { scope ->
             val token = token(scope)
             urls.forEach { (required, url) ->
                 call(url, token).andExpect {
-                    if (scope.grants(required)) {
+                    if (required == opened.getValue(scope)) {
                         status { isOk() }
                     } else {
                         status { isForbidden() }
@@ -416,7 +427,8 @@ class ApiTokenIntegrationTest(
 
                 executor.submit { token() }.also {
                     // Waits for the demotion instead of creating a token that is never revoked
-                    assertThatThrownBy { it.get(1, TimeUnit.SECONDS) }.isInstanceOf(TimeoutException::class.java)
+                    assertThat(blocksAnotherTransaction()).isTrue()
+                    assertThat(it.isDone).isFalse()
                 }
             }
 
@@ -519,6 +531,20 @@ class ApiTokenIntegrationTest(
         }
         mockMvc.delete("/v1/api-token").andExpect { status { isOk() } }
         assertThat(transaction { ApiToken.selectAll().count() }).isZero()
+    }
+
+    /** Waits up to ten seconds until another transaction waits for a row changed by this one */
+    private fun JdbcTransaction.blocksAnotherTransaction(): Boolean {
+        val deadline = Instant.now().plusSeconds(10)
+        while (Instant.now() < deadline) {
+            // Unlike `pg_stat_activity`, `pg_locks` is not cached for the rest of the transaction
+            val blocks = exec(
+                "SELECT EXISTS (SELECT FROM pg_locks WHERE NOT granted AND transactionid = pg_current_xact_id()::xid)",
+            ) { it.next() && it.getBoolean(1) }
+            if (blocks == true) return true
+            Thread.sleep(20)
+        }
+        return false
     }
 
     /** Bodies without a `teamId` */

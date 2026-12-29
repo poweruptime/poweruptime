@@ -1,4 +1,4 @@
-import {Observable, pipe, switchMap, tap} from 'rxjs';
+import {Observable, exhaustMap, pipe, switchMap, tap} from 'rxjs';
 
 import {translate} from '@jsverse/transloco';
 import {tapResponse} from '@ngrx/operators';
@@ -37,13 +37,20 @@ export const ApiTokensStore = signalStore(
         switchMap((query) =>
           api.get('/v1/api-token', {params: {query}}).pipe(
             tapResponse({
-              next: (response) =>
+              next: ({data, numberOfItems}) => {
+                const lastPage = Math.max(Math.ceil(numberOfItems / query.size) - 1, 0);
+                if (query.page > lastPage) {
+                  // The last token of the page was revoked, changing the page loads again
+                  store.setPage(lastPage);
+                  return;
+                }
                 patchState(
                   store,
-                  setAllEntities(response.data),
-                  setTotalElements(response.numberOfItems),
+                  setAllEntities(data),
+                  setTotalElements(numberOfItems),
                   setFulfilled(),
-                ),
+                );
+              },
               error: (error) => patchState(store, setError(error)),
             }),
           ),
@@ -80,15 +87,16 @@ export const ApiTokensStore = signalStore(
       reload,
       create: (body: BackendType['CreateApiTokenDto']) => api.post('/v1/api-token', {body}),
       rename: (body: BackendType['UpdateApiTokenDto']) => api.put('/v1/api-token', {body}),
+      // Ignores further clicks until a revocation is finished, instead of losing its result
       revoke: rxMethod<string>(
-        switchMap((id) =>
+        exhaustMap((id) =>
           revokeAfterConfirm('apiToken.revoke', () =>
             api.delete('/v1/api-token/{id}', {params: {path: {id}}}),
           ),
         ),
       ),
       revokeAll: rxMethod<void>(
-        switchMap(() =>
+        exhaustMap(() =>
           revokeAfterConfirm('apiToken.revokeAll', () => api.delete('/v1/api-token', {})),
         ),
       ),
