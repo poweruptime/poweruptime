@@ -6,6 +6,8 @@ import io.swagger.v3.oas.annotations.tags.Tag
 import org.poweruptime.backend.configuration.BEARER_AUTH
 import org.poweruptime.backend.core.REQUIRED_AUTH
 import org.poweruptime.backend.core.SYSTEM_ROLE_ADMIN
+import org.poweruptime.backend.features.apiToken.ApiTokenScope
+import org.poweruptime.backend.features.apiToken.RequiresApiTokenScope
 import org.poweruptime.backend.features.authentication.permission.CHECK_RESULT_MEMBER
 import org.poweruptime.backend.features.authentication.permission.TEAM_MEMBER
 import org.poweruptime.backend.features.monitor.dto.CheckResultLogEntryResponse
@@ -34,6 +36,7 @@ class CheckResultLogEntryController(
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $TEAM_MEMBER",
     )
     @PreAuthorize("hasPermission(#publicCheckResultId, '$CHECK_RESULT_MEMBER')")
+    @RequiresApiTokenScope(ApiTokenScope.CHECK_RESULT_READ)
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
     fun getAll(

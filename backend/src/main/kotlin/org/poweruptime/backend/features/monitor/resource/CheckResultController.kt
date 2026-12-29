@@ -18,6 +18,9 @@ import org.poweruptime.backend.core.utils.DAYS_PER_MONTH
 import org.poweruptime.backend.core.utils.MILLI_SECONDS_PER_MINUTE
 import org.poweruptime.backend.core.utils.MILLI_SECONDS_PER_SECONDS
 import org.poweruptime.backend.core.utils.SECONDS_PER_DAY
+import org.poweruptime.backend.features.apiToken.ApiTokenScope
+import org.poweruptime.backend.features.apiToken.RequiresApiTokenScope
+import org.poweruptime.backend.features.apiToken.apiToken
 import org.poweruptime.backend.features.authentication.permission.CHECK_RESULT_MEMBER
 import org.poweruptime.backend.features.authentication.permission.MONITOR_MEMBER
 import org.poweruptime.backend.features.authentication.permission.Permission
@@ -57,22 +60,26 @@ class CheckResultController(
         security = [SecurityRequirement(name = BEARER_AUTH)],
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $TEAM_MEMBER",
     )
+    @RequiresApiTokenScope(ApiTokenScope.CHECK_RESULT_READ)
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
     fun getAll(
         auth: Authentication,
         @ParameterObject pageable: Pageable,
         @RequestParam("monitorId") publicMonitorId: String?,
-        @RequestParam("teamId") publicTeamId: String?,
+        @RequestParam("teamId") requestedTeamId: String?,
         @RequestParam("onlyChanges") onlyChanges: Boolean = false,
         @RequestParam("hasNotification") hasNotification: Boolean?,
         @RequestParam("statuses") statuses: List<MonitorStatus>?,
         @RequestParam("start") @DateTimeFormat(pattern = DATETIME_FORMAT) start: ZonedDateTime?,
         @RequestParam("end") @DateTimeFormat(pattern = DATETIME_FORMAT) end: ZonedDateTime?,
     ): PaginatedResponse<CheckResultResponse> {
-        if (publicMonitorId != null && publicTeamId != null) {
+        if (publicMonitorId != null && requestedTeamId != null) {
             throw BadRequestException("Monitor or Team id required")
         }
+
+        // An API token only sees its own team
+        val publicTeamId = requestedTeamId ?: auth.apiToken()?.publicTeamId.takeIf { publicMonitorId == null }
 
         publicMonitorId?.let {
             auth.throwIfNotPartOf { publicUserId ->
@@ -108,6 +115,7 @@ class CheckResultController(
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $TEAM_MEMBER",
     )
     @PreAuthorize("hasPermission(#publicId, '$CHECK_RESULT_MEMBER')")
+    @RequiresApiTokenScope(ApiTokenScope.CHECK_RESULT_READ)
     @GetMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
     fun get(@PathVariable("id") publicId: String): CheckResultResponse =
@@ -118,6 +126,7 @@ class CheckResultController(
         security = [SecurityRequirement(name = BEARER_AUTH)],
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $TEAM_MEMBER",
     )
+    @RequiresApiTokenScope(ApiTokenScope.CHECK_RESULT_READ)
     @GetMapping("/ping")
     @PreAuthorize("hasPermission(#publicMonitorId, '$MONITOR_MEMBER')")
     @ResponseStatus(HttpStatus.OK)

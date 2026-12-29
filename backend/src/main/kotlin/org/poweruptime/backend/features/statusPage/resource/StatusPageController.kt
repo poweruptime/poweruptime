@@ -11,6 +11,8 @@ import org.poweruptime.backend.core.dto.BooleanResponse
 import org.poweruptime.backend.core.dto.Pageable
 import org.poweruptime.backend.core.dto.PaginatedResponse
 import org.poweruptime.backend.core.dto.toDto
+import org.poweruptime.backend.features.apiToken.ApiTokenScope
+import org.poweruptime.backend.features.apiToken.RequiresApiTokenScope
 import org.poweruptime.backend.features.authentication.permission.STATUS_PAGE_ADMIN
 import org.poweruptime.backend.features.authentication.permission.STATUS_PAGE_MEMBER
 import org.poweruptime.backend.features.authentication.permission.TEAM_ADMIN
@@ -54,6 +56,7 @@ class StatusPageController(private val statusPageService: StatusPageService, pri
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $STATUS_PAGE_MEMBER",
     )
     @PreAuthorize("hasPermission(#publicId, '$STATUS_PAGE_MEMBER')")
+    @RequiresApiTokenScope(ApiTokenScope.STATUS_PAGE_READ)
     @GetMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
     fun get(@PathVariable("id") publicId: String): StatusPageResponse =
@@ -65,6 +68,7 @@ class StatusPageController(private val statusPageService: StatusPageService, pri
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $TEAM_MEMBER",
     )
     @PreAuthorize("hasPermission(#publicTeamId, '$TEAM_MEMBER')")
+    @RequiresApiTokenScope(ApiTokenScope.STATUS_PAGE_READ)
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
     @Transactional(readOnly = true)
@@ -103,6 +107,7 @@ class StatusPageController(private val statusPageService: StatusPageService, pri
         summary = "Check if slug is free",
         security = [SecurityRequirement(name = BEARER_AUTH)],
     )
+    @RequiresApiTokenScope(ApiTokenScope.STATUS_PAGE_READ)
     @GetMapping("/free/slug/{slug}")
     @ResponseStatus(HttpStatus.OK)
     fun freeSlug(@PathVariable slug: String): BooleanResponse = BooleanResponse(
@@ -113,6 +118,7 @@ class StatusPageController(private val statusPageService: StatusPageService, pri
         summary = "Check if domain names are free",
         security = [SecurityRequirement(name = BEARER_AUTH)],
     )
+    @RequiresApiTokenScope(ApiTokenScope.STATUS_PAGE_READ)
     @GetMapping("/free/domain/{domainNames}")
     @ResponseStatus(HttpStatus.OK)
     fun freeDomainNames(@PathVariable domainNames: String): List<BooleanResponse> = domainNames
@@ -126,6 +132,7 @@ class StatusPageController(private val statusPageService: StatusPageService, pri
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $TEAM_ADMIN",
     )
     @PreAuthorize("hasPermission(#dto.teamId, '$TEAM_ADMIN')")
+    @RequiresApiTokenScope(ApiTokenScope.STATUS_PAGE_WRITE)
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
@@ -138,6 +145,7 @@ class StatusPageController(private val statusPageService: StatusPageService, pri
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $STATUS_PAGE_ADMIN",
     )
     @PreAuthorize("hasPermission(#dto.slug, '$STATUS_PAGE_ADMIN')")
+    @RequiresApiTokenScope(ApiTokenScope.STATUS_PAGE_WRITE)
     @PutMapping
     @ResponseStatus(HttpStatus.OK)
     @Transactional
@@ -150,6 +158,7 @@ class StatusPageController(private val statusPageService: StatusPageService, pri
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $STATUS_PAGE_ADMIN",
     )
     @PreAuthorize("hasPermission(#publicId, '$STATUS_PAGE_ADMIN')")
+    @RequiresApiTokenScope(ApiTokenScope.STATUS_PAGE_WRITE)
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
     @Transactional
@@ -163,6 +172,7 @@ class StatusPageController(private val statusPageService: StatusPageService, pri
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $STATUS_PAGE_ADMIN",
     )
     @PreAuthorize("hasPermission(#publicId, '$STATUS_PAGE_ADMIN')")
+    @RequiresApiTokenScope(ApiTokenScope.STATUS_PAGE_WRITE)
     @DeleteMapping("/{id}/undo")
     @ResponseStatus(HttpStatus.OK)
     @Transactional

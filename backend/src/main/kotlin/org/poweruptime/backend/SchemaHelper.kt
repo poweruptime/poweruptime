@@ -4,6 +4,7 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import org.jetbrains.exposed.v1.jdbc.SchemaUtils
 import org.jetbrains.exposed.v1.jdbc.exists
 import org.poweruptime.backend.core.utils.Config
+import org.poweruptime.backend.features.apiToken.ApiToken
 import org.poweruptime.backend.features.authentication.model.MFA
 import org.poweruptime.backend.features.authentication.model.MFABackupCode
 import org.poweruptime.backend.features.authentication.model.PasswordResetToken
@@ -116,5 +117,6 @@ class SchemaHelper(@Value(Config.DATABASE_DDL_AUTO) private val databaseDDLAuto:
         RefreshToken,
         TeamJoinToken,
         TeamUser,
+        ApiToken,
     )
 }

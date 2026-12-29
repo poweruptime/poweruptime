@@ -6,6 +6,7 @@ import org.jetbrains.exposed.v1.core.dao.id.IdTable
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.innerJoin
 import org.jetbrains.exposed.v1.jdbc.Query
+import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.select
 import org.poweruptime.backend.features.authentication.model.User
 import org.poweruptime.backend.features.maintenance.model.Maintenance
@@ -76,7 +77,7 @@ enum class Permission(val baseName: String, private val checker: PermissionCheck
     Maintenance(MAINTENANCE, MaintenancePermissionChecker),
     ;
 
-    fun buildQuery(publicUserId: String, entityId: String): Query {
+    fun buildQuery(publicUserId: String, entityId: String, onlyTeamId: ULong? = null): Query {
         var baseJoin = TeamUser
             .innerJoin(User, { TeamUser.userId }, { User.id })
             .innerJoin(TeamTable, { TeamUser.teamId }, { TeamTable.id })
@@ -93,6 +94,8 @@ enum class Permission(val baseName: String, private val checker: PermissionCheck
             .select(TeamUser.role, User.publicId, entityPublicIdColumn)
             .where {
                 (User.publicId eq publicUserId) and (entityPublicIdColumn eq entityId)
+            }.apply {
+                onlyTeamId?.let { andWhere { TeamUser.teamId eq it } }
             }
     }
 

@@ -1,0 +1,12 @@
+Hello [(${name})],
+A new API token was created for your account on poweruptime.
+
+Name: [(${tokenName})]
+Team: [(${teamName})]
+Permissions: [(${scopes})]
+Expires: [(${expiresAt})]
+
+If you created this token, no further action is needed.
+
+This notification was sent to [(${email})].
+If you did not create this token, revoke it in your profile and change your password immediately.

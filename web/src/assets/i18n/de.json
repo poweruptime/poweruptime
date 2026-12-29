@@ -1,4 +1,53 @@
 {
+  "apiToken": {
+    "access": {
+      "none": "Kein Zugriff",
+      "read": "Lesen",
+      "write": "Lesen und schreiben"
+    },
+    "create": "API-Token erstellen",
+    "createError": "API-Token konnte nicht erstellt werden",
+    "created": {
+      "description": "Kopiere den Token jetzt. Er wird nicht noch einmal angezeigt.",
+      "title": "API-Token erstellt",
+      "usage": "Sende ihn bei jeder Anfrage mit:"
+    },
+    "description": "Greife aus Skripten und Pipelines auf die poweruptime API zu. Ein Token handelt in deinem Namen, aber nur in einem Team und mit den gewählten Berechtigungen.",
+    "empty": "Noch keine API-Tokens",
+    "expired": "Abgelaufen",
+    "expiresAt": "Läuft ab",
+    "expiry": {
+      "custom": "Eigenes Datum",
+      "days": "{{days}} Tage",
+      "never": "Nie",
+      "neverWarning": "Dieser Token bleibt gültig, bis du ihn widerrufst. Jeder, der ihn in die Hände bekommt, kann ihn verwenden."
+    },
+    "monitorHint": "Der Zugriff auf Monitore umfasst gespeicherte Zugangsdaten, zum Beispiel Basic-Auth-Passwörter.",
+    "namePlaceholder": "Deployment-Pipeline",
+    "neverUsed": "Nie",
+    "permissions": "Berechtigungen",
+    "rename": "API-Token umbenennen",
+    "renameError": "API-Token konnte nicht umbenannt werden",
+    "resource": {
+      "check-result": "Prüfergebnisse",
+      "maintenance": "Wartungen",
+      "monitor": "Monitore",
+      "status-page": "Statusseiten",
+      "tag": "Tags"
+    },
+    "revoke": {
+      "all": "Alle widerrufen",
+      "confirm": "API-Token widerrufen?",
+      "description": "Alles, was ihn verwendet, verliert sofort den Zugriff. Das kann nicht rückgängig gemacht werden.",
+      "error": "API-Token konnte nicht widerrufen werden",
+      "revoke": "API-Token widerrufen",
+      "success": "API-Token widerrufen"
+    },
+    "selectTeam": "Team auswählen",
+    "teamDescription": "Tokens aller Team-Admins, die auf dieses Team zugreifen können.",
+    "teamHint": "Du kannst nur Teams auswählen, in denen du Admin bist.",
+    "title": "API-Tokens"
+  },
   "auth": {
     "changePassword": "Passwort ändern",
     "forgotPassword": {

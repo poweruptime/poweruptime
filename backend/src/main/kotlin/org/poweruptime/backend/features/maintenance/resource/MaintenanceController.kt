@@ -10,6 +10,8 @@ import org.poweruptime.backend.core.SYSTEM_ROLE_ADMIN
 import org.poweruptime.backend.core.dto.Pageable
 import org.poweruptime.backend.core.dto.PaginatedResponse
 import org.poweruptime.backend.core.dto.toDto
+import org.poweruptime.backend.features.apiToken.ApiTokenScope
+import org.poweruptime.backend.features.apiToken.RequiresApiTokenScope
 import org.poweruptime.backend.features.authentication.permission.MAINTENANCE_ADMIN
 import org.poweruptime.backend.features.authentication.permission.MAINTENANCE_MEMBER
 import org.poweruptime.backend.features.authentication.permission.TEAM_ADMIN
@@ -46,6 +48,7 @@ class MaintenanceController(private val maintenanceService: MaintenanceService, 
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $TEAM_MEMBER",
     )
     @PreAuthorize("hasPermission(#publicTeamId, '$TEAM_MEMBER')")
+    @RequiresApiTokenScope(ApiTokenScope.MAINTENANCE_READ)
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
     fun getAll(
@@ -65,6 +68,7 @@ class MaintenanceController(private val maintenanceService: MaintenanceService, 
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $TEAM_MEMBER",
     )
     @PreAuthorize("hasPermission(#publicId, '$MAINTENANCE_MEMBER')")
+    @RequiresApiTokenScope(ApiTokenScope.MAINTENANCE_READ)
     @GetMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
     fun get(@PathVariable("id") publicId: String): MaintenanceResponse =
@@ -78,6 +82,7 @@ class MaintenanceController(private val maintenanceService: MaintenanceService, 
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $TEAM_ADMIN",
     )
     @PreAuthorize("hasPermission(#dto.teamId, '$TEAM_ADMIN')")
+    @RequiresApiTokenScope(ApiTokenScope.MAINTENANCE_WRITE)
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     fun create(@RequestBody @Valid dto: CreateMaintenanceDto): MaintenanceResponse =
@@ -91,6 +96,7 @@ class MaintenanceController(private val maintenanceService: MaintenanceService, 
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $MAINTENANCE_ADMIN",
     )
     @PreAuthorize("hasPermission(#dto.id, '$MAINTENANCE_ADMIN')")
+    @RequiresApiTokenScope(ApiTokenScope.MAINTENANCE_WRITE)
     @PutMapping
     @ResponseStatus(HttpStatus.OK)
     fun update(@RequestBody @Valid dto: UpdateMaintenanceDto): MaintenanceResponse =
@@ -104,6 +110,7 @@ class MaintenanceController(private val maintenanceService: MaintenanceService, 
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $MAINTENANCE_ADMIN",
     )
     @PreAuthorize("hasPermission(#publicId, '$MAINTENANCE_ADMIN')")
+    @RequiresApiTokenScope(ApiTokenScope.MAINTENANCE_WRITE)
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
     fun delete(@PathVariable("id") publicId: String) {
@@ -112,6 +119,7 @@ class MaintenanceController(private val maintenanceService: MaintenanceService, 
 
     @Operation(summary = "Edit active maintenance", security = [SecurityRequirement(name = BEARER_AUTH)])
     @PreAuthorize("hasPermission(#publicId, '$MAINTENANCE_ADMIN')")
+    @RequiresApiTokenScope(ApiTokenScope.MAINTENANCE_WRITE)
     @PutMapping("/{id}/active")
     fun editActive(
         @PathVariable("id") publicId: String,
@@ -123,12 +131,14 @@ class MaintenanceController(private val maintenanceService: MaintenanceService, 
 
     @Operation(summary = "End maintenance now", security = [SecurityRequirement(name = BEARER_AUTH)])
     @PreAuthorize("hasPermission(#publicId, '$MAINTENANCE_ADMIN')")
+    @RequiresApiTokenScope(ApiTokenScope.MAINTENANCE_WRITE)
     @PostMapping("/{id}/finish")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun finish(@PathVariable("id") publicId: String) = maintenanceService.finish(publicId)
 
     @Operation(summary = "Publish a maintenance update", security = [SecurityRequirement(name = BEARER_AUTH)])
     @PreAuthorize("hasPermission(#publicId, '$MAINTENANCE_ADMIN')")
+    @RequiresApiTokenScope(ApiTokenScope.MAINTENANCE_WRITE)
     @PostMapping("/{id}/updates")
     fun publishUpdate(
         @PathVariable("id") publicId: String,
@@ -140,6 +150,7 @@ class MaintenanceController(private val maintenanceService: MaintenanceService, 
 
     @Operation(summary = "Edit a maintenance update", security = [SecurityRequirement(name = BEARER_AUTH)])
     @PreAuthorize("hasPermission(#publicId, '$MAINTENANCE_ADMIN')")
+    @RequiresApiTokenScope(ApiTokenScope.MAINTENANCE_WRITE)
     @PutMapping("/{id}/updates/{updateId}")
     fun editUpdate(
         @PathVariable("id") publicId: String,
@@ -152,6 +163,7 @@ class MaintenanceController(private val maintenanceService: MaintenanceService, 
 
     @Operation(summary = "Delete a maintenance update", security = [SecurityRequirement(name = BEARER_AUTH)])
     @PreAuthorize("hasPermission(#publicId, '$MAINTENANCE_ADMIN')")
+    @RequiresApiTokenScope(ApiTokenScope.MAINTENANCE_WRITE)
     @DeleteMapping("/{id}/updates/{updateId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun deleteUpdate(@PathVariable("id") publicId: String, @PathVariable updateId: String) =

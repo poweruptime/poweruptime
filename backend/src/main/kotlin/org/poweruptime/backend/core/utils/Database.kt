@@ -28,6 +28,7 @@ object Database {
     const val MAX_SESSION_DESCRIPTION_LENGTH = 60
     const val MAX_REFRESH_TOKEN_LENGTH = 1020
     const val MAX_TEAM_JOIN_TOKEN_LENGTH = 20
+    const val SHA_256_HEX_LENGTH = 64
 
     const val MIN_PASSWORD_LENGTH = 6
 

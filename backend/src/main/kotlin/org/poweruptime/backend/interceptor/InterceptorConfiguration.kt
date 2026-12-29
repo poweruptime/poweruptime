@@ -3,6 +3,7 @@ package org.poweruptime.backend.interceptor
 import org.poweruptime.backend.Routes
 import org.poweruptime.backend.core.dto.PageableArgumentResolver
 import org.poweruptime.backend.core.utils.Config
+import org.poweruptime.backend.features.apiToken.ApiTokenScopeInterceptor
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Configuration
 import org.springframework.web.method.support.HandlerMethodArgumentResolver
@@ -34,6 +35,10 @@ class InterceptorConfiguration(
 
     @Suppress("SpreadOperator")
     override fun addInterceptors(registry: InterceptorRegistry) {
+        registry
+            .addInterceptor(ApiTokenScopeInterceptor())
+            .excludePathPatterns(Routes.USER_UNSECURED)
+
         if (rateLimitEnabled) {
             registry
                 .addInterceptor(

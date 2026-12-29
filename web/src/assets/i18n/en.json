@@ -1,4 +1,53 @@
 {
+  "apiToken": {
+    "access": {
+      "none": "No access",
+      "read": "Read",
+      "write": "Read and write"
+    },
+    "create": "Create API token",
+    "createError": "Could not create the API token",
+    "created": {
+      "description": "Copy the token now. It will not be shown again.",
+      "title": "API token created",
+      "usage": "Send it with every request as:"
+    },
+    "description": "Access the poweruptime API from scripts and pipelines. A token acts as you, but only in one team and with the permissions you select.",
+    "empty": "No API tokens yet",
+    "expired": "Expired",
+    "expiresAt": "Expires",
+    "expiry": {
+      "custom": "Custom date",
+      "days": "{{days}} days",
+      "never": "Never",
+      "neverWarning": "This token stays valid until you revoke it. Anyone who gets hold of it can use it."
+    },
+    "monitorHint": "Monitor access includes stored credentials, such as basic auth passwords.",
+    "namePlaceholder": "Deployment pipeline",
+    "neverUsed": "Never",
+    "permissions": "Permissions",
+    "rename": "Rename API token",
+    "renameError": "Could not rename the API token",
+    "resource": {
+      "check-result": "Check results",
+      "maintenance": "Maintenance",
+      "monitor": "Monitors",
+      "status-page": "Status pages",
+      "tag": "Tags"
+    },
+    "revoke": {
+      "all": "Revoke all",
+      "confirm": "Revoke API token?",
+      "description": "Everything that uses it loses access immediately. This can't be undone.",
+      "error": "Could not revoke the API token",
+      "revoke": "Revoke API token",
+      "success": "API token revoked"
+    },
+    "selectTeam": "Select a team",
+    "teamDescription": "Tokens of all team admins that can access this team.",
+    "teamHint": "You can only select teams that you are an admin of.",
+    "title": "API tokens"
+  },
   "auth": {
     "changePassword": "Change password",
     "forgotPassword": {

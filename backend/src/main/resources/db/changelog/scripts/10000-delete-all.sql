@@ -2,6 +2,7 @@ SET session_replication_role = 'replica';
 
 truncate table databasechangelog cascade;
 truncate table databasechangeloglock cascade;
+truncate table api_token cascade;
 truncate table dead_letter cascade;
 truncate table instance_setting cascade;
 truncate table monitor_data_dns cascade;

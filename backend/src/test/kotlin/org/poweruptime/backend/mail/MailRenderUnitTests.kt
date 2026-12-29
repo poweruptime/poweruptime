@@ -1,9 +1,14 @@
 package org.poweruptime.backend.mail
 
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.poweruptime.backend.core.BaseTestWithReusingContainers
 import org.poweruptime.backend.core.ModelFactory
 import org.poweruptime.backend.core.NonHeadlessSpringBootContextLoader
+import org.poweruptime.backend.features.apiToken.ApiTokenJoinUserAndTeamRecord
+import org.poweruptime.backend.features.apiToken.ApiTokenRecord
+import org.poweruptime.backend.features.apiToken.ApiTokenScope
+import org.poweruptime.backend.features.mail.emails.ApiTokenCreatedEmail
 import org.poweruptime.backend.features.mail.emails.EmailChangeNewEmail
 import org.poweruptime.backend.features.mail.emails.EmailChangeOldEmail
 import org.poweruptime.backend.features.mail.emails.EmailChangedEmail
@@ -13,12 +18,14 @@ import org.poweruptime.backend.features.mail.emails.PasswordChangedEmail
 import org.poweruptime.backend.features.mail.emails.PasswordResetEmail
 import org.poweruptime.backend.features.mail.emails.TestEmail
 import org.poweruptime.backend.features.mail.service.EmailTemplateService
+import org.poweruptime.backend.features.team.model.TeamRecord
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.ContextConfiguration
 import java.awt.Desktop
 import java.awt.GraphicsEnvironment
 import java.io.File
 import java.io.PrintWriter
+import java.time.Instant
 
 @ContextConfiguration(loader = NonHeadlessSpringBootContextLoader::class)
 class MailRenderUnitTests(@Autowired val emailTemplateService: EmailTemplateService) :
@@ -96,6 +103,47 @@ class MailRenderUnitTests(@Autowired val emailTemplateService: EmailTemplateServ
         )
         println("plain: ${testMail.plain}")
         println("html: ${testMail.html.openInBrowser("invite_user")}")
+    }
+
+    @Test
+    fun `test api token created`() {
+        val now = Instant.parse("2026-01-02T03:04:05Z")
+        val testMail = emailTemplateService.getRenderedMail(
+            ApiTokenCreatedEmail(
+                ApiTokenJoinUserAndTeamRecord(
+                    apiToken = ApiTokenRecord(
+                        id = 1u,
+                        publicId = "token",
+                        createdAt = now,
+                        name = "CI pipeline",
+                        userId = 1u,
+                        teamId = 1u,
+                        scopes = setOf(ApiTokenScope.MAINTENANCE_WRITE, ApiTokenScope.MONITOR_READ),
+                        expiresAt = now,
+                        lastUsedAt = null,
+                    ),
+                    user = ModelFactory.getTestUser(name = "Peter Berger", email = "test@changed.com"),
+                    team = TeamRecord(
+                        id = 1u,
+                        publicId = "team",
+                        createdAt = now,
+                        updatedAt = now,
+                        deleted = null,
+                        personalUserId = null,
+                        imageId = null,
+                        image = null,
+                        name = "Platform",
+                    ),
+                ),
+            ),
+        )
+
+        listOf(testMail.plain, testMail.html).forEach {
+            assertThat(it)
+                .contains("Peter Berger", "CI pipeline", "Platform", "monitor:read, maintenance:write")
+                .contains("2026-01-02 03:04 UTC")
+        }
+        println("html: ${testMail.html.openInBrowser("api_token_created")}")
     }
 
     @Test

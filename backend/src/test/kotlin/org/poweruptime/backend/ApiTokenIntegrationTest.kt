@@ -1,0 +1,452 @@
+package org.poweruptime.backend
+
+import org.assertj.core.api.Assertions.assertThat
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import org.jetbrains.exposed.v1.jdbc.update
+import org.junit.jupiter.api.Test
+import org.poweruptime.backend.configuration.puJsonMapper
+import org.poweruptime.backend.configuration.toJSON
+import org.poweruptime.backend.core.BaseTestWithReusingContainers
+import org.poweruptime.backend.core.ClearInitDatabase
+import org.poweruptime.backend.core.MockAdmin
+import org.poweruptime.backend.core.MockUser
+import org.poweruptime.backend.core.MockUsers
+import org.poweruptime.backend.core.setMFACode
+import org.poweruptime.backend.features.apiToken.ApiToken
+import org.poweruptime.backend.features.apiToken.ApiTokenScope
+import org.poweruptime.backend.features.apiToken.ApiTokenService
+import org.poweruptime.backend.features.apiToken.CreateApiTokenDto
+import org.poweruptime.backend.features.apiToken.CreatedApiTokenResponse
+import org.poweruptime.backend.features.apiToken.UpdateApiTokenDto
+import org.poweruptime.backend.features.authentication.model.SystemRole
+import org.poweruptime.backend.features.authentication.model.User
+import org.poweruptime.backend.features.authentication.model.rowToUserRecord
+import org.poweruptime.backend.features.maintenance.dto.CreateMaintenanceDto
+import org.poweruptime.backend.features.maintenance.model.MaintenanceAlertBehavior
+import org.poweruptime.backend.features.maintenance.model.MaintenanceVisibility
+import org.poweruptime.backend.features.team.dto.UpdateTeamUserDto
+import org.poweruptime.backend.features.team.model.Team
+import org.poweruptime.backend.features.team.model.TeamRole
+import org.poweruptime.backend.features.team.model.TeamUser
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.HttpHeaders
+import org.springframework.http.HttpMethod
+import org.springframework.http.MediaType
+import org.springframework.test.context.jdbc.Sql
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.ResultActionsDsl
+import org.springframework.test.web.servlet.delete
+import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.post
+import org.springframework.test.web.servlet.put
+import org.springframework.test.web.servlet.request
+import tools.jackson.module.kotlin.readValue
+import java.time.Instant
+
+private const val TEAM_1 = "4Lxhu5YKWPBr"
+private const val TEAM_2 = "wERfKhghD98U"
+private const val TEAM_1_MONITOR = "6XSKoPbRhSsb"
+private const val TEAM_2_MONITOR = "pbP9gekfhG44"
+private const val TEAM_2_ID = 2u
+private const val USER1_ID = 2u
+
+// The tests change roles and memberships, which other test classes expect to be unchanged
+@Sql(
+    "/db/changelog/scripts/10000-delete-all.sql",
+    "/db/changelog/scripts/9999-data.sql",
+    executionPhase = Sql.ExecutionPhase.AFTER_TEST_CLASS,
+)
+class ApiTokenIntegrationTest(
+    @Autowired private val mockMvc: MockMvc,
+    @Autowired private val apiTokenService: ApiTokenService,
+) : BaseTestWithReusingContainers() {
+    // Creation
+
+    @Test
+    fun `needs a login`() {
+        mockMvc.get("/v1/api-token").andExpect { status { isUnauthorized() } }
+        create().andExpect { status { isUnauthorized() } }
+    }
+
+    @Test
+    @MockUser
+    @ClearInitDatabase
+    fun `team admin creates a token that is stored as a hash and only shown once`() {
+        val created = create().andExpect { status { isCreated() } }.created()
+
+        assertThat(created.token).startsWith("pu_").hasSizeGreaterThan(40)
+        assertThat(created.apiToken.scopes).containsExactly(ApiTokenScope.MONITOR_READ)
+        assertThat(transaction { ApiToken.selectAll().single()[ApiToken.tokenHash] }).doesNotContain(created.token)
+
+        val list = mockMvc.get("/v1/api-token").andExpect {
+            status { isOk() }
+            jsonPath("$.data.length()") { value(1) }
+            jsonPath("$.data[0].id") { value(created.apiToken.id) }
+            jsonPath("$.data[0].scopes[0]") { value("monitor:read") }
+        }
+        assertThat(list.andReturn().response.contentAsString).doesNotContain(created.token)
+
+        call("/v1/monitor/$TEAM_1_MONITOR", created.token).andExpect { status { isOk() } }
+    }
+
+    @Test
+    @MockUser(MockUsers.USER2)
+    @ClearInitDatabase
+    fun `team member can not create or list team tokens`() {
+        create().andExpect { status { isForbidden() } }
+        mockMvc.get("/v1/api-token?teamId=$TEAM_1").andExpect { status { isForbidden() } }
+    }
+
+    @Test
+    @MockAdmin
+    @ClearInitDatabase
+    fun `system admin can not create a token for a team without being a member`() {
+        create().andExpect { status { isForbidden() } }
+    }
+
+    @Test
+    @MockUser
+    @ClearInitDatabase
+    fun `rejects invalid input`() {
+        create(createDto(scopes = emptySet())).andExpect { status { isBadRequest() } }
+        create(createDto(expiresAt = Instant.now().minusSeconds(1))).andExpect { status { isBadRequest() } }
+        create(createDto().toJSON().replace("monitor:read", "everything")).andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    @MockUser(MockUsers.USER4)
+    @ClearInitDatabase
+    fun `needs an MFA code if the user has MFA`() {
+        transaction { addTeamUser(userId = 5u, teamId = 1u) }
+
+        create().andExpect {
+            status { isForbidden() }
+            jsonPath("$.codeName") { value("MFA_CODE_REQUIRED") }
+        }
+        assertThat(transaction { ApiToken.selectAll().count() }).isZero()
+
+        mockMvc.post("/v1/api-token") {
+            contentType = MediaType.APPLICATION_JSON
+            content = createDto().toJSON()
+            headers { setMFACode("7tyjXh9ckw") }
+        }.andExpect { status { isCreated() } }
+    }
+
+    // Authentication
+
+    @Test
+    @ClearInitDatabase
+    fun `rejects unknown, expired and revoked tokens`() {
+        call("/v1/monitor", "pu_unknown").andExpect { status { isUnauthorized() } }
+
+        val token = token()
+        call("/v1/monitor", token).andExpect { status { isOk() } }
+        transaction { ApiToken.update { it[expiresAt] = Instant.now().minusSeconds(1) } }
+        call("/v1/monitor", token).andExpect { status { isUnauthorized() } }
+
+        transaction { ApiToken.update { it[expiresAt] = Instant.now().plusSeconds(60) } }
+        call("/v1/monitor", token).andExpect { status { isOk() } }
+        apiTokenService.revokeAllOfUser(USER1_ID.toULong())
+        call("/v1/monitor", token).andExpect { status { isUnauthorized() } }
+    }
+
+    @Test
+    @ClearInitDatabase
+    fun `stops working when the owner is deactivated, demoted or the team is deleted`() {
+        val token = token()
+        fun expectWorksOnlyAfterUndo(change: () -> Unit, undo: () -> Unit) {
+            transaction { change() }
+            call("/v1/monitor", token).andExpect { status { isUnauthorized() } }
+            transaction { undo() }
+            call("/v1/monitor", token).andExpect { status { isOk() } }
+        }
+
+        fun setActivated(value: Boolean) = User.update({ User.publicId eq MockUsers.USER1 }) { it[activated] = value }
+        expectWorksOnlyAfterUndo({ setActivated(false) }, { setActivated(true) })
+
+        fun setRole(value: TeamRole) = TeamUser.update({ TeamUser.userId eq USER1_ID.toULong() }) { it[role] = value }
+        expectWorksOnlyAfterUndo({ setRole(TeamRole.MEMBER) }, { setRole(TeamRole.ADMIN) })
+
+        fun setDeleted(value: Instant?) = Team.update({ Team.publicId eq TEAM_1 }) { it[deleted] = value }
+        expectWorksOnlyAfterUndo({ setDeleted(Instant.now()) }, { setDeleted(null) })
+    }
+
+    @Test
+    @ClearInitDatabase
+    fun `remembers the last use at most once a minute`() {
+        val token = token()
+        fun lastUsedAt() = transaction { ApiToken.selectAll().single()[ApiToken.lastUsedAt] }
+        assertThat(lastUsedAt()).isNull()
+
+        call("/v1/monitor", token)
+        val first = lastUsedAt()
+        assertThat(first).isNotNull()
+
+        call("/v1/monitor", token)
+        assertThat(lastUsedAt()).isEqualTo(first)
+
+        transaction { ApiToken.update { it[ApiToken.lastUsedAt] = Instant.now().minusSeconds(120) } }
+        call("/v1/monitor", token)
+        assertThat(lastUsedAt()).isAfterOrEqualTo(first)
+    }
+
+    // Scopes
+
+    @Test
+    @ClearInitDatabase
+    fun `each scope only opens its own endpoints`() {
+        val urls = mapOf(
+            ApiTokenScope.MONITOR_READ to "/v1/monitor/dashboard",
+            ApiTokenScope.MAINTENANCE_READ to "/v1/maintenance?teamId=$TEAM_1",
+            ApiTokenScope.STATUS_PAGE_READ to "/v1/status-page?teamId=$TEAM_1",
+            ApiTokenScope.CHECK_RESULT_READ to "/v1/check-result",
+            ApiTokenScope.TAG_READ to "/v1/tag",
+        )
+
+        ApiTokenScope.entries.forEach { scope ->
+            val token = token(scope)
+            urls.forEach { (required, url) ->
+                call(url, token).andExpect {
+                    if (scope.grants(required)) {
+                        status { isOk() }
+                    } else {
+                        status { isForbidden() }
+                        jsonPath("$.codeName") { value("API_TOKEN_SCOPE_MISSING") }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    @ClearInitDatabase
+    fun `read scope can not write`() {
+        call("/v1/monitor/$TEAM_1_MONITOR/pause", token(ApiTokenScope.MONITOR_READ), HttpMethod.PUT)
+            .andExpect { status { isForbidden() } }
+        call("/v1/monitor/$TEAM_1_MONITOR/pause", token(ApiTokenScope.MONITOR_WRITE), HttpMethod.PUT)
+            .andExpect { status { isOk() } }
+    }
+
+    @Test
+    @ClearInitDatabase
+    fun `endpoints without a scope reject every token, also of system admins`() {
+        transaction {
+            User.update({ User.publicId eq MockUsers.USER1 }) { it[role] = SystemRole.ADMIN }
+        }
+        val token = token(*ApiTokenScope.entries.toTypedArray())
+
+        listOf(
+            "/v1/profile",
+            "/v1/api-token",
+            "/v1/team",
+            "/v1/team/$TEAM_1/user",
+            "/v1/notification-method?teamId=$TEAM_1",
+            "/v1/notification",
+            "/v1/user",
+            "/v1/instance-settings",
+            "/v1/dead-letter",
+            "/v1/sse",
+            "/v1/info/time",
+        ).forEach { url ->
+            call(url, token).andExpect {
+                status { isForbidden() }
+                jsonPath("$.codeName") { value("API_TOKEN_NOT_SUPPORTED") }
+            }
+        }
+        call("/v1/api-token", token, HttpMethod.POST, createDto().toJSON()).andExpect { status { isForbidden() } }
+        call("/v1/public/info/version", token).andExpect { status { isOk() } }
+    }
+
+    // Team
+
+    @Test
+    @ClearInitDatabase
+    fun `can not reach another team of the owner, even if they are a system admin`() {
+        transaction {
+            addTeamUser(userId = USER1_ID, teamId = TEAM_2_ID)
+            User.update({ User.publicId eq MockUsers.USER1 }) { it[role] = SystemRole.ADMIN }
+        }
+        val token = token(*ApiTokenScope.entries.toTypedArray())
+
+        listOf(
+            "/v1/monitor/$TEAM_2_MONITOR",
+            "/v1/monitor?teamId=$TEAM_2",
+            "/v1/monitor/dashboard?teamId=$TEAM_2",
+            "/v1/maintenance?teamId=$TEAM_2",
+            "/v1/status-page?teamId=$TEAM_2",
+            "/v1/check-result?teamId=$TEAM_2",
+            "/v1/check-result?monitorId=$TEAM_2_MONITOR",
+            "/v1/tag?teamId=$TEAM_2",
+        ).forEach { url -> call(url, token).andExpect { status { isForbidden() } } }
+
+        call("/v1/monitor/$TEAM_2_MONITOR", token, HttpMethod.DELETE).andExpect { status { isForbidden() } }
+        call("/v1/monitor/$TEAM_1_MONITOR/clone", token, HttpMethod.PUT, """{"teamId": "$TEAM_2"}""")
+            .andExpect { status { isForbidden() } }
+    }
+
+    @Test
+    @ClearInitDatabase
+    fun `lists without a team only contain the team of the token`() {
+        transaction { addTeamUser(userId = USER1_ID, teamId = TEAM_2_ID) }
+        val token = token(ApiTokenScope.MONITOR_READ, ApiTokenScope.CHECK_RESULT_READ)
+
+        call("/v1/monitor", token).andExpect {
+            status { isOk() }
+            jsonPath("$.numberOfItems") { value(3) }
+            jsonPath("$.data[?(@.id == '$TEAM_2_MONITOR')]") { isEmpty() }
+        }
+        call("/v1/check-result?monitorId=$TEAM_1_MONITOR", token).andExpect {
+            status { isOk() }
+            jsonPath("$.numberOfItems") { value(20) }
+        }
+    }
+
+    @Test
+    @ClearInitDatabase
+    fun `pipeline starts and finishes a maintenance`() {
+        val token = token(ApiTokenScope.MAINTENANCE_WRITE)
+        val dto = CreateMaintenanceDto(
+            teamId = TEAM_1,
+            title = "Deployment",
+            internalDescription = null,
+            startsAt = null,
+            endsAt = null,
+            timeZone = "UTC",
+            visibility = MaintenanceVisibility.INTERNAL,
+            alertBehavior = MaintenanceAlertBehavior.SUPPRESS,
+            monitorIds = listOf(TEAM_1_MONITOR),
+            startNow = true,
+        )
+
+        val response = call("/v1/maintenance", token, HttpMethod.POST, dto.toJSON())
+            .andExpect { status { isCreated() } }
+            .andReturn().response.contentAsString
+        val id = puJsonMapper.readTree(response)["id"].asString()
+
+        call("/v1/maintenance/$id/finish", token, HttpMethod.POST).andExpect { status { isNoContent() } }
+        call("/v1/maintenance/$id", token).andExpect {
+            status { isOk() }
+            jsonPath("$.endedAt") { exists() }
+        }
+    }
+
+    // Management
+
+    @Test
+    @MockUser
+    @ClearInitDatabase
+    fun `removing or demoting a member revokes their tokens of that team`() {
+        fun addToken() {
+            transaction {
+                TeamUser.update({ TeamUser.userId eq 3u.toULong() }) { it[role] = TeamRole.ADMIN }
+            }
+            token(ApiTokenScope.MONITOR_READ, publicUserId = MockUsers.USER2)
+            assertThat(transaction { ApiToken.selectAll().count() }).isEqualTo(1)
+        }
+
+        addToken()
+        mockMvc.put("/v1/team/$TEAM_1/user") {
+            contentType = MediaType.APPLICATION_JSON
+            content = UpdateTeamUserDto(userId = MockUsers.USER2, role = TeamRole.MEMBER).toJSON()
+        }.andExpect { status { isOk() } }
+        assertThat(transaction { ApiToken.selectAll().count() }).isZero()
+
+        addToken()
+        mockMvc.delete("/v1/team/$TEAM_1/user/${MockUsers.USER2}").andExpect { status { isOk() } }
+        assertThat(transaction { ApiToken.selectAll().count() }).isZero()
+    }
+
+    @Test
+    @MockUser
+    @ClearInitDatabase
+    fun `team admin sees and revokes tokens of others but can not rename them`() {
+        transaction { TeamUser.update({ TeamUser.userId eq 3u.toULong() }) { it[role] = TeamRole.ADMIN } }
+        token(ApiTokenScope.MONITOR_READ, publicUserId = MockUsers.USER2)
+        val id = transaction { ApiToken.selectAll().single()[ApiToken.publicId] }
+
+        mockMvc.get("/v1/api-token").andExpect { jsonPath("$.numberOfItems") { value(0) } }
+        mockMvc.get("/v1/api-token?teamId=$TEAM_1").andExpect {
+            jsonPath("$.numberOfItems") { value(1) }
+            jsonPath("$.data[0].user.id") { value(MockUsers.USER2) }
+        }
+        rename(id).andExpect { status { isNotFound() } }
+        mockMvc.delete("/v1/api-token/$id").andExpect { status { isOk() } }
+        mockMvc.delete("/v1/api-token/$id").andExpect { status { isNotFound() } }
+    }
+
+    @Test
+    @MockUser(MockUsers.USER2)
+    @ClearInitDatabase
+    fun `team member can not revoke tokens of others`() {
+        token()
+        val id = transaction { ApiToken.selectAll().single()[ApiToken.publicId] }
+
+        mockMvc.delete("/v1/api-token/$id").andExpect { status { isNotFound() } }
+        mockMvc.delete("/v1/api-token").andExpect { status { isOk() } }
+        assertThat(transaction { ApiToken.selectAll().count() }).isEqualTo(1)
+    }
+
+    @Test
+    @MockUser
+    @ClearInitDatabase
+    fun `owner renames a token and revokes all of them`() {
+        token()
+        token()
+        val id = transaction { ApiToken.selectAll().first()[ApiToken.publicId] }
+
+        rename(id).andExpect {
+            status { isOk() }
+            jsonPath("$.name") { value("Renamed") }
+        }
+        mockMvc.delete("/v1/api-token").andExpect { status { isOk() } }
+        assertThat(transaction { ApiToken.selectAll().count() }).isZero()
+    }
+
+    private fun createDto(
+        scopes: Set<ApiTokenScope> = setOf(ApiTokenScope.MONITOR_READ),
+        expiresAt: Instant? = Instant.now().plusSeconds(3600),
+    ) = CreateApiTokenDto(teamId = TEAM_1, name = "CI", scopes = scopes, expiresAt = expiresAt)
+
+    private fun create(dto: CreateApiTokenDto = createDto()) = create(dto.toJSON())
+
+    private fun create(json: String) = mockMvc.post("/v1/api-token") {
+        contentType = MediaType.APPLICATION_JSON
+        content = json
+    }
+
+    private fun rename(id: String) = mockMvc.put("/v1/api-token") {
+        contentType = MediaType.APPLICATION_JSON
+        content = UpdateApiTokenDto(id = id, name = "Renamed").toJSON()
+    }
+
+    private fun ResultActionsDsl.created(): CreatedApiTokenResponse =
+        puJsonMapper.readValue(andReturn().response.contentAsByteArray)
+
+    private fun token(
+        vararg scopes: ApiTokenScope = arrayOf(ApiTokenScope.MONITOR_READ),
+        publicUserId: String = MockUsers.USER1,
+    ): String {
+        val user = transaction {
+            User.selectAll().where { User.publicId eq publicUserId }.single().let { User.rowToUserRecord(it) }
+        }
+        return apiTokenService.create(user, teamId = 1u, dto = createDto(scopes = scopes.toSet())).first
+    }
+
+    private fun call(url: String, token: String, method: HttpMethod = HttpMethod.GET, json: String? = null) =
+        mockMvc.request(method, url) {
+            header(HttpHeaders.AUTHORIZATION, "Bearer $token")
+            json?.let {
+                contentType = MediaType.APPLICATION_JSON
+                content = it
+            }
+        }
+
+    private fun addTeamUser(userId: UInt, teamId: UInt) = TeamUser.insert {
+        it[TeamUser.userId] = userId.toULong()
+        it[TeamUser.teamId] = teamId.toULong()
+        it[role] = TeamRole.ADMIN
+    }
+}

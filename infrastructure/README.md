@@ -9,7 +9,8 @@ Docker Compose configuration for running [poweruptime](https://github.com/poweru
 3. [Upgrading PostgreSQL](#upgrading-postgresql)
 4. [OAuth2 Guide](#oauth2-guide)
 5. [Environment variables](#environment-variables)
-6. [Other stuff](#good-to-know)
+6. [API tokens](#api-tokens)
+7. [Other stuff](#good-to-know)
 
 ## How to install
 
@@ -315,6 +316,34 @@ These configuration values only effect the System E-Mail service.
 | `TEMP_NOTIFICATIONS_ENABLED` | Whether temporary notifications are enabled for testing purposes. | `false`       | x        |
 | `SWAGGER_ENABLED`            | Whether the Swagger/OpenAPI documentation interface is enabled.   | `false`       | x        |
 | `LOG_LEVEL`                  | Log Level of application                                          | `ERROR`       | x        |
+
+## API tokens
+
+Scripts and pipelines can use the API with a token from your profile or from the team settings. Only team admins can create tokens. A token works for one team and only for the permissions you select. It stops working when its owner is deactivated or is no longer an admin of the team.
+
+This example puts a monitor into maintenance while a deployment runs. The token needs `maintenance:write`:
+
+```bash
+ID=$(curl -sf "https://<POWERUPTIME_HOST>/api/v1/maintenance" \
+  -H "Authorization: Bearer $POWERUPTIME_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "teamId": "<TEAM_ID>",
+    "title": "Deployment",
+    "monitorIds": ["<MONITOR_ID>"],
+    "startNow": true,
+    "timeZone": "UTC",
+    "visibility": "INTERNAL",
+    "alertBehavior": "SUPPRESS"
+  }' | jq -r .id)
+
+# deploy
+
+curl -sf -X POST "https://<POWERUPTIME_HOST>/api/v1/maintenance/$ID/finish" \
+  -H "Authorization: Bearer $POWERUPTIME_TOKEN"
+```
+
+Set `SWAGGER_ENABLED` to `true` to browse all endpoints at `/api/swagger/docs`.
 
 ## Good to know
 
