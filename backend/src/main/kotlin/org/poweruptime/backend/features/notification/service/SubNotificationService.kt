@@ -2,7 +2,6 @@ package org.poweruptime.backend.features.notification.service
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.innerJoin
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.vendors.ForUpdateOption
@@ -38,8 +37,6 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 
-private const val PENDING_BATCH_SIZE = 100
-
 @Service
 @Transactional(readOnly = true)
 class SubNotificationService(private val rabbitMQService: RabbitMQService) {
@@ -50,30 +47,36 @@ class SubNotificationService(private val rabbitMQService: RabbitMQService) {
     }
 
     /**
-     * Queues the sub-notifications that were saved together with a maintenance change. They stay pending until the
-     * broker accepts them, so an outage delays them instead of losing them.
+     * Queues the oldest sub-notification that was saved together with a maintenance change. It stays pending until the
+     * broker accepts it, so an outage delays it instead of losing it. Returns whether to continue with the next one.
      */
     @Transactional
-    fun queuePending() {
-        val now = Instant.now()
-        val pending = SubNotification.select(SubNotification.id)
+    fun queueNextPending(): Boolean {
+        val id = SubNotification.select(SubNotification.id)
             .where { SubNotification.queuedAt.isNull() }
             .orderBy(SubNotification.id)
-            .limit(PENDING_BATCH_SIZE)
+            .limit(1)
             .forUpdate(ForUpdateOption.PostgreSQL.ForUpdate(ForUpdateOption.PostgreSQL.MODE.SKIP_LOCKED))
-            .map { it[SubNotification.id].value }
-        // A failure affects the whole broker, so leave the rest in order for the next run.
-        val queued = pending.takeWhile(::tryQueue)
-        if (queued.isEmpty()) return
-        SubNotification.update({ SubNotification.id inList queued }) { it[queuedAt] = now }
+            .firstOrNull()
+            ?.let { it[SubNotification.id].value }
+            ?: return false
+        try {
+            rabbitMQService.sendToProcessSubNotificationConfirmed(id)
+        } catch (e: AmqpException) {
+            logger.error(e) { "Failed to queue sub-notification '$id', trying again later" }
+            return false
+        }
+        SubNotification.update({ SubNotification.id eq id }) { it[queuedAt] = Instant.now() }
+        return true
     }
 
-    private fun tryQueue(subNotificationId: ULong): Boolean = try {
-        queueNotification(subNotificationId)
-        true
-    } catch (e: AmqpException) {
-        logger.error(e) { "Failed to queue sub-notification '$subNotificationId', trying again later" }
-        false
+    /** Waits for a transaction that is queueing or processing the same sub-notification. */
+    @Transactional
+    fun lock(subNotificationId: ULong) {
+        SubNotification.select(SubNotification.id)
+            .where { SubNotification.id eq subNotificationId }
+            .forUpdate()
+            .toList()
     }
 
     fun getById(subNotificationId: ULong): SubNotificationRecord = SubNotification.findByIdOrThrow(

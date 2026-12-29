@@ -6,6 +6,7 @@ import org.poweruptime.backend.amqp.RabbitMQ.NOTIFICATION_EXCHANGE
 import org.poweruptime.backend.amqp.RabbitMQ.PUSH_EXCHANGE
 import org.poweruptime.backend.features.mail.EmailDto
 import org.poweruptime.backend.features.monitor.dto.PushDto
+import org.springframework.amqp.AmqpException
 import org.springframework.amqp.core.BindingBuilder
 import org.springframework.amqp.core.QueueBuilder
 import org.springframework.amqp.rabbit.core.RabbitAdmin
@@ -13,6 +14,7 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate
 import org.springframework.stereotype.Service
 
 const val ONE_SECOND_IN_MILLIS = 1000
+private const val CONFIRM_TIMEOUT_IN_MILLIS = 5_000L
 
 @Service
 class RabbitMQService(
@@ -37,6 +39,14 @@ class RabbitMQService(
         "",
         subNotificationId.toString(),
     )
+
+    /** Returns once the broker has accepted the message and throws an [AmqpException] otherwise. */
+    fun sendToProcessSubNotificationConfirmed(subNotificationId: ULong) {
+        rabbitTemplate.invoke {
+            it.convertAndSend(NOTIFICATION_EXCHANGE, "", subNotificationId.toString())
+            it.waitForConfirmsOrDie(CONFIRM_TIMEOUT_IN_MILLIS)
+        }
+    }
 
     fun sendToPush(teamId: ULong, pushDto: PushDto) {
         createPushExchangeAndQueue(teamId)

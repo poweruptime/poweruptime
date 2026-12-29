@@ -17,6 +17,8 @@ class MaintenanceSchedule(
 
     @Scheduled(fixedDelay = 5_000L, initialDelay = 10_000L)
     fun queuePendingNotifications() {
-        subNotificationService.queuePending()
+        while (subNotificationService.queueNextPending()) {
+            // Every notification is queued in its own transaction.
+        }
     }
 }

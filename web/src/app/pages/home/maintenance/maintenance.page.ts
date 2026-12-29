@@ -261,8 +261,10 @@ export class MaintenancePage {
     this.composing.set(undefined);
   }
 
-  private closeEditorOf(id: string) {
-    if (this.composing()?.id === id) this.closeEditor();
+  // Keeps a draft started on another tab while the request was pending.
+  private closeEditorIfUnlisted() {
+    const id = this.composing()?.id;
+    if (!this.maintenanceStore.maintenances().some((item) => item.id === id)) this.closeEditor();
   }
 
   protected saveUpdate() {
@@ -286,7 +288,7 @@ export class MaintenancePage {
 
   protected finish(id: string, title: string) {
     if (window.confirm(translate('maintenance.confirmFinish', {title}))) {
-      this.maintenanceStore.finish({id, onSuccess: () => this.closeEditorOf(id)});
+      this.maintenanceStore.finish({id, onSuccess: () => this.closeEditorIfUnlisted()});
     }
   }
 
@@ -316,7 +318,7 @@ export class MaintenancePage {
 
   protected remove(id: string, title: string) {
     if (window.confirm(translate('maintenance.confirm', {title}))) {
-      this.maintenanceStore.delete({id, onSuccess: () => this.closeEditorOf(id)});
+      this.maintenanceStore.delete({id, onSuccess: () => this.closeEditorIfUnlisted()});
     }
   }
 

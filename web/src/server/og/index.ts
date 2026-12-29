@@ -100,13 +100,15 @@ ogRouter.get('/monitor', async (req: Request<{}, {}, {}, {id?: string}>, res: Re
   const lastCheckResultTime =
     lastCheckResults.length > 9 ? format(lastCheckResults.at(-1)!.createdAt, 'HH:mm') : '';
   const isUp = monitor.status === 'UP';
+  const badge =
+    monitor.status === 'UP' || monitor.status === 'MAINTENANCE' ? monitor.status : 'DOWN';
 
   await sendImage(
     `<div tw="bg-gray-50 flex flex-col w-full h-full justify-between p-8">
         <div tw="flex flex-col">
           <div tw="flex items-center justify-between">
             <span tw="text-6xl">${monitor.name}</span>
-            ${statusBadge(isUp ? 'UP' : 'DOWN', isUp ? monitor.statistics.uptime.oneDay : monitor.status)}
+            ${statusBadge(badge, isUp ? monitor.statistics.uptime.oneDay : monitor.status)}
           </div>
           ${(monitor.description?.length ?? 0) > 0 ? `<span tw="text-3xl">${s_cut(monitor.description, 100)}</span>` : ''}
         </div>

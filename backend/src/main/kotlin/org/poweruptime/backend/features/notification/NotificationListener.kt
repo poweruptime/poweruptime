@@ -35,14 +35,22 @@ class NotificationListener(
     @RabbitListener(queues = [NOTIFICATION_QUEUE])
     @Transactional
     fun notificationQueueConsumer(subNotificationId: String) {
+        subNotificationService.lock(subNotificationId.toULong())
         val join = subNotificationService.getByIdJoin(subNotificationId.toULong())
+
+        // Without queuedAt, saving the handoff failed, so it is still pending and will be queued again.
+        val queuedAt = join.subNotification.queuedAt
+        if (queuedAt == null || join.subNotification.pickedUpAt != null) {
+            logger.info { "Skipping duplicate message for sub-notification $subNotificationId" }
+            return
+        }
 
         val pickedUpAt = Instant.now()
 
         try {
             validateNotification(join)
 
-            handleLatePickup(join, pickedUpAt)
+            handleLatePickup(join, queuedAt, pickedUpAt)
 
             val update = appriseSender.send(join)
             applyUpdate(join, update, pickedUpAt)
@@ -60,9 +68,11 @@ class NotificationListener(
         }
     }
 
-    private fun handleLatePickup(join: SubNotificationJoinMethodAndNotificationRecord, pickedUpAt: Instant) {
-        // Null means that the transaction which queued it has not committed yet.
-        val queuedAt = join.subNotification.queuedAt ?: pickedUpAt
+    private fun handleLatePickup(
+        join: SubNotificationJoinMethodAndNotificationRecord,
+        queuedAt: Instant,
+        pickedUpAt: Instant,
+    ) {
         val isLate = pickedUpAt
             .minusSeconds(QUEUE_NOTIFICATION_TIMEOUT_SECONDS)
             .isAfter(queuedAt)

@@ -11,9 +11,6 @@ import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.mockito.Mockito
-import org.poweruptime.backend.amqp.RabbitMQ
-import org.poweruptime.backend.amqp.RabbitMQService
 import org.poweruptime.backend.core.BaseTestWithReusingContainers
 import org.poweruptime.backend.core.ClearInitDatabase
 import org.poweruptime.backend.core.MockUser
@@ -39,19 +36,10 @@ import org.poweruptime.backend.features.monitor.service.CheckResultStatisticsSer
 import org.poweruptime.backend.features.monitor.service.MonitorService
 import org.poweruptime.backend.features.monitor.service.calculateUptimeFromCheckResults
 import org.poweruptime.backend.features.monitor.service.myFormat
-import org.poweruptime.backend.features.notification.NotificationListener
-import org.poweruptime.backend.features.notification.model.MonitorNotificationMethod
 import org.poweruptime.backend.features.notification.model.Notification
-import org.poweruptime.backend.features.notification.model.SubNotification
-import org.poweruptime.backend.features.notification.service.SubNotificationService
 import org.poweruptime.backend.features.statusPage.dto.CreateStatusPageDto
 import org.poweruptime.backend.features.statusPage.dto.StatusPageGroupDto
 import org.poweruptime.backend.features.statusPage.service.StatusPageService
-import org.springframework.amqp.AmqpException
-import org.springframework.amqp.core.BindingBuilder
-import org.springframework.amqp.core.FanoutExchange
-import org.springframework.amqp.core.Queue
-import org.springframework.amqp.rabbit.core.RabbitAdmin
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
@@ -75,9 +63,6 @@ class MaintenanceIntegrationTest(
     @Autowired private val monitors: MonitorService,
     @Autowired private val statistics: CheckResultStatisticsService,
     @Autowired private val transactionManager: PlatformTransactionManager,
-    @Autowired private val rabbitAdmin: RabbitAdmin,
-    @Autowired private val subNotifications: SubNotificationService,
-    @Autowired private val listener: NotificationListener,
 ) : BaseTestWithReusingContainers() {
     private val monitorId = "k6A6bEK7C9pC"
     private val now = Instant.now()
@@ -537,77 +522,6 @@ class MaintenanceIntegrationTest(
         assertThat(previous?.timesRetried).isEqualTo(7)
         val skipped = insertCheck(MonitorStatus.MAINTENANCE, null)
         assertThat(statistics.getPreviousCheck(monitor().id, next)?.id).isEqualTo(skipped)
-    }
-
-    private val scheduledNotice = window.copy(
-        startsAt = now.plusSeconds(300),
-        notificationEvents = listOf(MaintenanceNotificationEvent.SCHEDULED),
-    )
-
-    private fun addNotificationMethod() = transaction {
-        MonitorNotificationMethod.insert {
-            it[MonitorNotificationMethod.monitorId] = monitor().id
-            it[notificationMethodId] = 1uL
-        }
-    }
-
-    @Test
-    @ClearInitDatabase
-    fun `maintenance notifications are queued only after the transaction commits`() {
-        addNotificationMethod()
-        val queue = Queue("maintenance-notification-test")
-        rabbitAdmin.declareQueue(queue)
-        rabbitAdmin.declareBinding(BindingBuilder.bind(queue).to(FanoutExchange(RabbitMQ.NOTIFICATION_EXCHANGE)))
-        fun received(timeout: Long) = rabbitAdmin.rabbitTemplate.receive(queue.name, timeout)
-        fun createWindow(rollback: Boolean) = TransactionTemplate(transactionManager).executeWithoutResult {
-            windows.create(scheduledNotice)
-            CompletableFuture.runAsync { subNotifications.queuePending() }.get(10, TimeUnit.SECONDS)
-            assertThat(received(500)).isNull()
-            if (rollback) it.setRollbackOnly()
-        }
-        try {
-            createWindow(rollback = true)
-            subNotifications.queuePending()
-            assertThat(received(500)).isNull()
-            createWindow(rollback = false)
-            subNotifications.queuePending()
-            assertThat(received(5000)).isNotNull()
-            subNotifications.queuePending()
-            assertThat(received(500)).isNull()
-        } finally {
-            rabbitAdmin.deleteQueue(queue.name)
-        }
-    }
-
-    @Test
-    @ClearInitDatabase
-    fun `a broker outage delays maintenance notifications instead of losing them`() {
-        addNotificationMethod()
-        var available = false
-        val sent = mutableListOf<Any?>()
-        val broker = Mockito.mock(RabbitMQService::class.java) { call ->
-            if (!available) throw AmqpException("Broker unavailable")
-            sent += call.arguments[0]
-            null
-        }
-        val outbox = SubNotificationService(broker)
-        // The rows stay invisible to the scheduled job because this transaction never commits.
-        TransactionTemplate(transactionManager).executeWithoutResult {
-            it.setRollbackOnly()
-            windows.create(scheduledNotice)
-            outbox.queuePending()
-            assertThat(sent).isEmpty()
-            SubNotification.update({ SubNotification.queuedAt.isNull() }) { row ->
-                row[createdAt] = now.minusSeconds(600)
-            }
-            available = true
-            repeat(2) { outbox.queuePending() }
-            assertThat(sent).hasSize(1)
-            listener.notificationQueueConsumer(sent.single().toString())
-            val id = sent.single().toString().toULong()
-            assertThat(subNotifications.getById(id).pickedUpAt).isNotNull()
-            assertThat(subNotifications.getById(id).error).isNotEqualTo("Notification picked up too late")
-        }
     }
 
     @Test

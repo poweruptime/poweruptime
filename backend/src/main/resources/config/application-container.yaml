@@ -46,6 +46,7 @@ spring:
     port: ${RABBIT_PORT:5672}
     username: ${RABBIT_USERNAME:poweruptime}
     password: ${RABBIT_PASSWORD}
+    publisher-confirm-type: simple
     listener:
       simple:
         default-requeue-rejected: 'false'

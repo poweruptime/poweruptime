@@ -55,7 +55,7 @@ class NotificationService(private val notificationMethodService: NotificationMet
             )
         }.orThrowNotFound()
 
-    /** With [queueLater], [SubNotificationService.queuePending] queues the sub-notifications instead of the caller. */
+    /** With [queueLater], [SubNotificationService.queueNextPending] queues the sub-notifications, not the caller. */
     @Transactional
     fun send(
         monitorId: ULong,
