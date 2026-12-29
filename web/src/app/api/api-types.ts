@@ -371,6 +371,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/maintenance/{id}/active': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Edit active maintenance */
+    put: operations['editActive'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/instance-settings/versionCheck': {
     parameters: {
       query?: never;
@@ -563,6 +580,40 @@ export interface paths {
     post: operations['confirm'];
     /** Delete MFA */
     delete: operations['delete'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/maintenance/{id}/updates': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Publish a maintenance update */
+    post: operations['publishUpdate'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/maintenance/{id}/finish': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** End maintenance now */
+    post: operations['finish'];
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -2211,30 +2262,47 @@ export interface components {
     UpdateMaintenanceDto: {
       id: string;
       title: string;
-      description?: string;
+      internalDescription?: string;
+      publicDescription?: string;
       /** Format: date-time */
       startsAt: string;
-      /** Format: date-time */
-      endsAt: string;
+      /**
+       * Format: date-time
+       * @description Omit for indefinite maintenance. Must be in the future and after the start.
+       */
+      endsAt?: string;
       timeZone: string;
       /** @enum {string} */
       visibility: 'INTERNAL' | 'PUBLIC';
       /** @enum {string} */
       alertBehavior: 'SUPPRESS' | 'DOWNGRADE' | 'ALLOW';
+      /** @description Select at least one monitor belonging to this team. */
       monitorIds: string[];
-      notifyScheduled: boolean;
-      notifyStarted: boolean;
-      notifyEnded: boolean;
-      reminderOffsetsMinutes: number[];
+      /** @default false */
+      notifyScheduled?: boolean;
+      /** @default true */
+      notifyStarted?: boolean;
+      /** @default true */
+      notifyEnded?: boolean;
+      /**
+       * @default [
+       *       15
+       *     ]
+       */
+      reminderOffsetsMinutes?: number[];
     };
     MaintenanceResponse: {
       id: string;
+      /** @enum {string} */
+      state: 'UPCOMING' | 'ACTIVE' | 'COMPLETED';
       title: string;
-      description?: string;
+      internalDescription?: string;
+      publicDescription?: string;
+      updates: components['schemas']['MaintenanceUpdateRecord'][];
       /** Format: date-time */
       startsAt: string;
       /** Format: date-time */
-      endsAt: string;
+      endsAt?: string;
       timeZone: string;
       /** @enum {string} */
       visibility: 'INTERNAL' | 'PUBLIC';
@@ -2251,6 +2319,21 @@ export interface components {
       /** Format: date-time */
       deleted?: string;
       monitors: components['schemas']['MonitorMinResponse'][];
+    };
+    MaintenanceUpdateRecord: {
+      id: string;
+      /** Format: date-time */
+      publishedAt: string;
+      body: string;
+    };
+    EditActiveMaintenanceDto: {
+      /**
+       * Format: date-time
+       * @description Omit for indefinite maintenance. A scheduled end can only be extended.
+       */
+      endsAt?: string;
+      internalDescription?: string;
+      publicDescription?: string;
     };
     InstanceSettingVersionCheckDto: {
       versionCheckEnabled: boolean;
@@ -2363,22 +2446,42 @@ export interface components {
     CreateMaintenanceDto: {
       teamId: string;
       title: string;
-      description?: string;
-      /** Format: date-time */
+      internalDescription?: string;
+      publicDescription?: string;
+      /**
+       * Format: date-time
+       * @description Required unless startNow is true. Ignored for immediate starts.
+       */
       startsAt?: string;
-      /** Format: date-time */
-      endsAt: string;
+      /**
+       * Format: date-time
+       * @description Omit for indefinite maintenance. Must be in the future and after the start.
+       */
+      endsAt?: string;
       timeZone: string;
       /** @enum {string} */
       visibility: 'INTERNAL' | 'PUBLIC';
       /** @enum {string} */
       alertBehavior: 'SUPPRESS' | 'DOWNGRADE' | 'ALLOW';
+      /** @description Select at least one monitor belonging to this team. */
       monitorIds: string[];
-      startNow: boolean;
-      notifyScheduled: boolean;
-      notifyStarted: boolean;
-      notifyEnded: boolean;
-      reminderOffsetsMinutes: number[];
+      /** @default false */
+      startNow?: boolean;
+      /** @default false */
+      notifyScheduled?: boolean;
+      /** @default true */
+      notifyStarted?: boolean;
+      /** @default true */
+      notifyEnded?: boolean;
+      /**
+       * @default [
+       *       15
+       *     ]
+       */
+      reminderOffsetsMinutes?: number[];
+    };
+    PublishMaintenanceUpdateDto: {
+      body: string;
     };
     PasswordForgotRequestDto: {
       email: string;
@@ -2537,12 +2640,15 @@ export interface components {
     };
     PublicMaintenanceResponse: {
       id: string;
+      /** @enum {string} */
+      state: 'UPCOMING' | 'ACTIVE' | 'COMPLETED';
       title: string;
       description?: string;
+      updates: components['schemas']['MaintenanceUpdateRecord'][];
       /** Format: date-time */
       startsAt: string;
       /** Format: date-time */
-      endsAt: string;
+      endsAt?: string;
       timeZone: string;
       monitors: components['schemas']['MonitorMinResponse'][];
     };
@@ -3626,6 +3732,32 @@ export interface operations {
       };
     };
   };
+  editActive: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EditActiveMaintenanceDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['MaintenanceResponse'];
+        };
+      };
+    };
+  };
   versionCheck: {
     parameters: {
       query?: {
@@ -3917,6 +4049,52 @@ export interface operations {
     responses: {
       /** @description OK */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  publishUpdate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PublishMaintenanceUpdateDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['MaintenanceResponse'];
+        };
+      };
+    };
+  };
+  finish: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
         headers: {
           [name: string]: unknown;
         };

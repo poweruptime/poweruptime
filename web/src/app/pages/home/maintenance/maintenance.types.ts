@@ -1,5 +1,3 @@
-import type {paths} from '@app/api';
+import type {BackendType} from '@app/api';
 
-export type MaintenanceState = NonNullable<
-  paths['/v1/maintenance']['get']['parameters']['query']['state']
->;
+export type MaintenanceState = BackendType['MaintenanceResponse']['state'];

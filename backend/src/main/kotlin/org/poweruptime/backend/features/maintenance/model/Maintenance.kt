@@ -28,9 +28,10 @@ object Maintenance : ULongIdTable("maintenance"), HasPublicId, HasModifiers, Has
     override val name = name("title")
 
     val teamId = ulong("team_id").references(Team.id).index()
-    val description = text("description").nullable()
+    val internalDescription = text("description").nullable()
+    val publicDescription = text("public_description").nullable()
     val startsAt = timestamp("starts_at").index()
-    val endsAt = timestamp("ends_at").index()
+    val endsAt = timestamp("ends_at").nullable().index()
     val timeZone = varchar("time_zone", 64)
     val visibility = enumerationByCode<MaintenanceVisibility>("visibility")
     val alertBehavior = enumerationByCode<MaintenanceAlertBehavior>("alert_behavior")
@@ -46,6 +47,15 @@ object Maintenance : ULongIdTable("maintenance"), HasPublicId, HasModifiers, Has
     val endedNotifiedAt = timestamp("ended_notified_at").nullable()
 }
 
+object MaintenanceUpdate : ULongIdTable("maintenance_update"), HasPublicId {
+    override val publicId = nanoId("public_id", NANO_ID_SMALL_LENGTH)
+    val maintenanceId = ulong("maintenance_id").references(Maintenance.id)
+    val publishedAt = timestamp("published_at")
+    val body = text("body")
+}
+
+data class MaintenanceUpdateRecord(val id: String, val publishedAt: Instant, val body: String)
+
 object MaintenanceMonitor : ULongIdTable("maintenance_monitor") {
     val maintenanceId = ulong("maintenance_id").references(Maintenance.id).index()
     val monitorId = ulong("monitor_id").references(Monitor.id).index()
@@ -59,9 +69,11 @@ data class MaintenanceRecord(
     val deleted: Instant?,
     val title: String,
     val teamId: ULong,
-    val description: String?,
+    val internalDescription: String?,
+    val publicDescription: String?,
+    val updates: List<MaintenanceUpdateRecord> = emptyList(),
     val startsAt: Instant,
-    val endsAt: Instant,
+    val endsAt: Instant?,
     val timeZone: String,
     val visibility: MaintenanceVisibility,
     val alertBehavior: MaintenanceAlertBehavior,
@@ -87,7 +99,8 @@ fun Maintenance.rowToMaintenanceRecord(row: ResultRow): MaintenanceRecord = Main
     deleted = row[deleted],
     title = row[name],
     teamId = row[teamId],
-    description = row[description],
+    internalDescription = row[internalDescription],
+    publicDescription = row[publicDescription],
     startsAt = row[startsAt],
     endsAt = row[endsAt],
     timeZone = row[timeZone],
@@ -109,3 +122,15 @@ fun rowToMaintenanceJoinMonitorRecord(row: ResultRow): MaintenanceJoinMonitorRec
     maintenance = Maintenance.rowToMaintenanceRecord(row),
     monitor = Monitor.rowToMonitorRecord(row),
 )
+
+enum class MaintenanceState {
+    UPCOMING,
+    ACTIVE,
+    COMPLETED,
+}
+
+fun MaintenanceRecord.stateAt(now: Instant): MaintenanceState = when {
+    startsAt > now -> MaintenanceState.UPCOMING
+    endsAt != null && endsAt <= now -> MaintenanceState.COMPLETED
+    else -> MaintenanceState.ACTIVE
+}

@@ -1,5 +1,6 @@
 import {DatePipe} from '@angular/common';
-import {ChangeDetectionStrategy, Component, computed, inject} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
+import {FormControl, ReactiveFormsModule, Validators} from '@angular/forms';
 import {RouterLink} from '@angular/router';
 
 import {TranslocoPipe, translate} from '@jsverse/transloco';
@@ -8,6 +9,9 @@ import {HlmButtonImports} from '@spartan-ng/helm/button';
 import {HlmCardImports} from '@spartan-ng/helm/card';
 import {HlmTabsImports} from '@spartan-ng/helm/tabs';
 
+import {ShadowRender} from '@app/components';
+import {Editor} from '@app/components/editor';
+import {MaintenanceTimeline} from '@app/components/maintenance-timeline';
 import {IsTeamAdmin} from '@app/directives';
 import {SelectedTeamStore} from '@app/services';
 
@@ -61,7 +65,9 @@ import {MaintenanceState} from './maintenance.types';
                 <div class="flex flex-wrap items-start justify-between gap-3">
                   <div class="grid gap-1">
                     @if (
-                      !maintenance.startedAt && selectedTeamStore.selectedTeam()?.role === 'ADMIN'
+                      (maintenance.state === 'UPCOMING' ||
+                        (maintenance.state === 'ACTIVE' && maintenance.startedAt)) &&
+                      selectedTeamStore.selectedTeam()?.role === 'ADMIN'
                     ) {
                       <a
                         class="text-lg font-medium hover:underline"
@@ -73,7 +79,11 @@ import {MaintenanceState} from './maintenance.types';
                     }
                     <p class="text-muted-foreground text-sm">
                       {{ maintenance.startsAt | date: 'medium' }} -
-                      {{ maintenance.endsAt | date: 'medium' }}
+                      {{
+                        maintenance.endsAt
+                          ? (maintenance.endsAt | date: 'medium')
+                          : ('maintenance.openEnded' | transloco)
+                      }}
                     </p>
                   </div>
                   <div class="flex flex-wrap gap-2 text-sm">
@@ -83,6 +93,25 @@ import {MaintenanceState} from './maintenance.types';
                     <span class="rounded-md border px-2 py-1">
                       {{ 'maintenance.' + maintenance.alertBehavior | transloco }}
                     </span>
+                    <ng-container *isTeamAdmin>
+                      @if (maintenance.state === 'ACTIVE' && maintenance.startedAt) {
+                        <button
+                          (click)="finish(maintenance.id, maintenance.title)"
+                          hlmBtn
+                          type="button">
+                          {{ 'maintenance.finish' | transloco }}
+                        </button>
+                      }
+                      @if (maintenance.visibility === 'PUBLIC' && !composing()) {
+                        <button
+                          (click)="composing.set(maintenance.id)"
+                          hlmBtn
+                          variant="outline"
+                          type="button">
+                          {{ 'maintenance.addUpdate' | transloco }}
+                        </button>
+                      }
+                    </ng-container>
                     <button
                       *isTeamAdmin
                       (click)="remove(maintenance.id, maintenance.title)"
@@ -93,8 +122,43 @@ import {MaintenanceState} from './maintenance.types';
                     </button>
                   </div>
                 </div>
-                @if (maintenance.description) {
-                  <p class="text-sm">{{ maintenance.description }}</p>
+                @if (maintenance.internalDescription) {
+                  <div class="bg-muted rounded-md p-3">
+                    <h3 class="text-sm font-medium">
+                      {{ 'maintenance.internalDescription' | transloco }}
+                    </h3>
+                    <pu-shadow-render [html]="maintenance.internalDescription" />
+                  </div>
+                }
+                @if (maintenance.visibility === 'PUBLIC') {
+                  @if (maintenance.publicDescription) {
+                    <h3 class="text-sm font-medium">
+                      {{ 'maintenance.publicDescription' | transloco }}
+                    </h3>
+                  }
+                  <pu-maintenance-timeline
+                    [description]="maintenance.publicDescription"
+                    [updates]="maintenance.updates" />
+                  @if (composing() === maintenance.id) {
+                    <fieldset class="grid gap-3" *isTeamAdmin>
+                      <legend class="mb-2 text-sm font-medium">
+                        {{ 'maintenance.addUpdate' | transloco }}
+                      </legend>
+                      <pu-editor [formControl]="updateBody" />
+                      <div class="flex gap-2">
+                        <button
+                          [disabled]="updateBody.invalid"
+                          (click)="publish(maintenance.id)"
+                          hlmBtn
+                          type="button">
+                          {{ 'maintenance.publish' | transloco }}
+                        </button>
+                        <button (click)="closeEditor()" hlmBtn variant="outline" type="button">
+                          {{ 'general.cancel' | transloco }}
+                        </button>
+                      </div>
+                    </fieldset>
+                  }
                 }
                 <div class="text-muted-foreground text-sm">
                   {{ 'maintenance.count' | transloco: {count: maintenance.monitors.length} }}
@@ -111,6 +175,10 @@ import {MaintenanceState} from './maintenance.types';
   imports: [
     TranslocoPipe,
     IsTeamAdmin,
+    Editor,
+    ReactiveFormsModule,
+    ShadowRender,
+    MaintenanceTimeline,
     RouterLink,
     DatePipe,
     NgIcon,
@@ -124,6 +192,36 @@ export class MaintenancePage {
   protected readonly maintenanceStore = inject(MaintenanceStore);
   protected readonly selectedTeamStore = inject(SelectedTeamStore);
 
+  protected readonly composing = signal<string | undefined>(undefined);
+  protected readonly updateBody = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required],
+  });
+
+  protected closeEditor() {
+    this.updateBody.reset();
+    this.composing.set(undefined);
+  }
+
+  protected publish(id: string) {
+    const body = this.updateBody.value?.trim();
+    if (!body) return;
+    this.maintenanceStore.publish({
+      id,
+      body,
+      onPublished: () => {
+        if (this.composing() === id) this.closeEditor();
+      },
+    });
+  }
+
+  protected finish(id: string, title: string) {
+    if (window.confirm(translate('maintenance.confirmFinish', {title}))) {
+      this.maintenanceStore.finish(id);
+      if (this.composing() === id) this.closeEditor();
+    }
+  }
+
   constructor() {
     this.maintenanceStore.load(
       computed(() => ({
@@ -136,10 +234,12 @@ export class MaintenancePage {
   protected remove(id: string, title: string) {
     if (window.confirm(translate('maintenance.confirm', {title}))) {
       this.maintenanceStore.delete(id);
+      if (this.composing() === id) this.closeEditor();
     }
   }
 
   protected setState(state: string) {
+    this.closeEditor();
     this.maintenanceStore.setState(state as MaintenanceState);
   }
 }

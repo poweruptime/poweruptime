@@ -100,6 +100,52 @@ export const MaintenanceStore = signalStore(
         ),
       ),
     ),
+    editActive: rxMethod<{id: string; body: BackendType['EditActiveMaintenanceDto']}>(
+      exhaustMap(({id, body}) =>
+        api.put('/v1/maintenance/{id}/active', {params: {path: {id}}, body}).pipe(
+          tapResponse({
+            next: (maintenance) => {
+              patchState(store, {maintenance});
+              toast.success(translate('maintenance.updated'));
+            },
+            error: () => toast.error(translate('maintenance.error')),
+          }),
+        ),
+      ),
+    ),
+    finish: rxMethod<string>(
+      concatMap((id) =>
+        api.post('/v1/maintenance/{id}/finish', {params: {path: {id}}}).pipe(
+          tapResponse({
+            next: () => {
+              if (store.state() === 'ACTIVE') {
+                patchState(store, {
+                  maintenances: store.maintenances().filter((item) => item.id !== id),
+                });
+              }
+              toast.success(translate('maintenance.finished'));
+            },
+            error: () => toast.error(translate('maintenance.error')),
+          }),
+        ),
+      ),
+    ),
+    publish: rxMethod<{id: string; body: string; onPublished: () => void}>(
+      exhaustMap(({id, body, onPublished}) =>
+        api.post('/v1/maintenance/{id}/updates', {params: {path: {id}}, body: {body}}).pipe(
+          tapResponse({
+            next: (updated) => {
+              patchState(store, {
+                maintenances: store.maintenances().map((item) => (item.id === id ? updated : item)),
+              });
+              onPublished();
+              toast.success(translate('maintenance.published'));
+            },
+            error: () => toast.error(translate('maintenance.error')),
+          }),
+        ),
+      ),
+    ),
     delete: rxMethod<string>(
       concatMap((id) =>
         api.delete('/v1/maintenance/{id}', {params: {path: {id}}}).pipe(

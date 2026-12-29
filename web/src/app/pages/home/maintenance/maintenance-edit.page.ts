@@ -11,10 +11,10 @@ import {HlmCheckboxImports} from '@spartan-ng/helm/checkbox';
 import {HlmInputImports} from '@spartan-ng/helm/input';
 import {HlmLabelImports} from '@spartan-ng/helm/label';
 import {HlmSelectImports} from '@spartan-ng/helm/select';
-import {HlmTextareaImports} from '@spartan-ng/helm/textarea';
 
 import {BackendType, injectAPI} from '@app/api';
 import {TimezoneInput} from '@app/components';
+import {Editor} from '@app/components/editor';
 import {InstanceAvailableTimezonesStore, SelectedTeamStore} from '@app/services';
 
 import {allPages} from './all-pages';
@@ -23,6 +23,7 @@ import {MaintenanceStore} from './maintenance.store';
 
 @Component({
   template: `
+    @let active = maintenanceStore.maintenance()?.state === 'ACTIVE';
     <form class="grid gap-5" [formGroup]="form" (ngSubmit)="submit()">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2">
@@ -37,9 +38,13 @@ import {MaintenanceStore} from './maintenance.store';
         <button
           [disabled]="
             form.invalid ||
+            (!active && !form.controls.startNow.value && !form.controls.startsAt.value) ||
+            (!form.controls.openEnded.value && !form.controls.endsAt.value) ||
             !selectedMonitorIds().size ||
             maintenanceStore.loading() ||
-            !!maintenanceStore.maintenance()?.startedAt
+            maintenanceStore.maintenance()?.state === 'COMPLETED' ||
+            (active && !maintenanceStore.maintenance()?.startedAt) ||
+            !!maintenanceStore.error()
           "
           hlmBtn
           type="submit">
@@ -54,18 +59,30 @@ import {MaintenanceStore} from './maintenance.store';
         <div class="grid gap-4" hlmCardContent>
           <label class="grid gap-2" hlmLabel for="title">
             {{ 'general.title' | transloco }}
-            <input id="title" hlmInput formControlName="title" />
+            <input id="title" [readOnly]="active" hlmInput formControlName="title" />
           </label>
 
-          <label class="grid gap-2" hlmLabel for="description">
-            {{ 'general.description' | transloco }}
-            <textarea
-              id="description"
-              hlmInput
-              hlmTextarea
-              rows="4"
-              formControlName="description"></textarea>
-          </label>
+          @if (!active) {
+            <label class="grid gap-2" hlmLabel>
+              {{ 'maintenance.visibility' | transloco }}
+              <select
+                class="bg-background h-10 rounded-md border px-3"
+                formControlName="visibility">
+                <option value="INTERNAL">{{ 'maintenance.INTERNAL' | transloco }}</option>
+                <option value="PUBLIC">{{ 'maintenance.PUBLIC' | transloco }}</option>
+              </select>
+            </label>
+          }
+          <fieldset class="grid gap-2">
+            <legend hlmLabel>{{ 'maintenance.internalDescription' | transloco }}</legend>
+            <pu-editor formControlName="internalDescription" />
+          </fieldset>
+          @if (form.controls.visibility.value === 'PUBLIC') {
+            <fieldset class="grid gap-2">
+              <legend hlmLabel>{{ 'maintenance.publicDescription' | transloco }}</legend>
+              <pu-editor formControlName="publicDescription" />
+            </fieldset>
+          }
 
           @if (!maintenanceId()) {
             <label class="flex items-center gap-2" hlmLabel for="start-now">
@@ -73,89 +90,94 @@ import {MaintenanceStore} from './maintenance.store';
               {{ 'maintenance.startNow' | transloco }}
             </label>
           }
-          @if (!form.controls.startNow.value) {
+          @if (!active && !form.controls.startNow.value) {
             <label class="grid gap-2" hlmLabel>
               {{ 'maintenance.start' | transloco }}
-              <input hlmInput type="datetime-local" required formControlName="startsAt" />
+              <input hlmInput type="datetime-local" formControlName="startsAt" />
             </label>
           }
 
-          <label class="grid gap-2" hlmLabel>
-            {{ 'maintenance.end' | transloco }}
-            <input hlmInput type="datetime-local" formControlName="endsAt" />
+          <label class="flex items-center gap-2" hlmLabel for="open-ended">
+            <hlm-checkbox id="open-ended" formControlName="openEnded" />
+            {{ 'maintenance.openEnded' | transloco }}
           </label>
-
-          <fieldset class="grid gap-2">
-            <legend hlmLabel>{{ 'maintenance.zone' | transloco }}</legend>
-            <pu-timezone-input
-              [availableTimezones]="zones.availableTimezones()"
-              formControlName="timeZone" />
-          </fieldset>
+          @if (!form.controls.openEnded.value) {
+            <label class="grid gap-2" hlmLabel>
+              {{ 'maintenance.end' | transloco }}
+              <input hlmInput type="datetime-local" formControlName="endsAt" />
+            </label>
+          }
+          @if (active) {
+            <p class="text-muted-foreground text-sm">
+              {{ 'maintenance.activeHint' | transloco }} ({{ form.controls.timeZone.value }})
+            </p>
+          } @else {
+            <fieldset class="grid gap-2">
+              <legend hlmLabel>{{ 'maintenance.zone' | transloco }}</legend>
+              <pu-timezone-input
+                [availableTimezones]="zones.availableTimezones()"
+                formControlName="timeZone" />
+            </fieldset>
+          }
         </div>
       </section>
 
-      <section hlmCard>
-        <div class="grid gap-4" hlmCardContent>
-          <label class="grid gap-2" hlmLabel>
-            {{ 'maintenance.visibility' | transloco }}
-            <select class="bg-background h-10 rounded-md border px-3" formControlName="visibility">
-              <option value="INTERNAL">{{ 'maintenance.INTERNAL' | transloco }}</option>
-              <option value="PUBLIC">{{ 'maintenance.PUBLIC' | transloco }}</option>
-            </select>
-          </label>
+      @if (!active) {
+        <section hlmCard>
+          <div class="grid gap-4" hlmCardContent>
+            <label class="grid gap-2" hlmLabel>
+              {{ 'maintenance.behavior' | transloco }}
+              <select
+                class="bg-background h-10 rounded-md border px-3"
+                formControlName="alertBehavior">
+                <option value="SUPPRESS">{{ 'maintenance.SUPPRESS' | transloco }}</option>
+                <option value="DOWNGRADE">{{ 'maintenance.DOWNGRADE' | transloco }}</option>
+                <option value="ALLOW">{{ 'maintenance.ALLOW' | transloco }}</option>
+              </select>
+            </label>
 
-          <label class="grid gap-2" hlmLabel>
-            {{ 'maintenance.behavior' | transloco }}
-            <select
-              class="bg-background h-10 rounded-md border px-3"
-              formControlName="alertBehavior">
-              <option value="SUPPRESS">{{ 'maintenance.SUPPRESS' | transloco }}</option>
-              <option value="DOWNGRADE">{{ 'maintenance.DOWNGRADE' | transloco }}</option>
-              <option value="ALLOW">{{ 'maintenance.ALLOW' | transloco }}</option>
-            </select>
-          </label>
-
-          <div class="grid gap-2">
-            <span hlmLabel>{{ 'maintenance.monitors' | transloco }}</span>
-            <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              @for (monitor of monitors(); track monitor.id) {
-                <label class="flex items-center gap-2 rounded-md border p-3 text-sm" hlmLabel>
-                  <input
-                    [checked]="selectedMonitorIds().has(monitor.id)"
-                    (change)="toggleMonitor(monitor.id)"
-                    type="checkbox" />
-                  {{ monitor.name }}
-                </label>
-              }
+            <div class="grid gap-2">
+              <span hlmLabel>{{ 'maintenance.monitors' | transloco }}</span>
+              <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                @for (monitor of monitors(); track monitor.id) {
+                  <label class="flex items-center gap-2 rounded-md border p-3 text-sm" hlmLabel>
+                    <input
+                      [checked]="selectedMonitorIds().has(monitor.id)"
+                      (change)="toggleMonitor(monitor.id)"
+                      type="checkbox" />
+                    {{ monitor.name }}
+                  </label>
+                }
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section hlmCard>
-        <div class="grid gap-4" hlmCardContent>
-          <label class="flex items-center gap-2" hlmLabel for="notifyScheduled">
-            <hlm-checkbox id="notifyScheduled" formControlName="notifyScheduled" />
-            {{ 'maintenance.scheduled' | transloco }}
-          </label>
-          <label class="flex items-center gap-2" hlmLabel for="notifyStarted">
-            <hlm-checkbox id="notifyStarted" formControlName="notifyStarted" />
-            {{ 'maintenance.started' | transloco }}
-          </label>
-          <label class="flex items-center gap-2" hlmLabel for="notifyEnded">
-            <hlm-checkbox id="notifyEnded" formControlName="notifyEnded" />
-            {{ 'maintenance.ended' | transloco }}
-          </label>
-          <label class="grid gap-2" hlmLabel for="reminderOffsetsMinutes">
-            {{ 'maintenance.offsets' | transloco }}
-            <input
-              id="reminderOffsetsMinutes"
-              hlmInput
-              formControlName="reminderOffsetsMinutes"
-              placeholder="15,60" />
-          </label>
-        </div>
-      </section>
+        <section hlmCard>
+          <div class="grid gap-4" hlmCardContent>
+            <label class="flex items-center gap-2" hlmLabel for="notifyScheduled">
+              <hlm-checkbox id="notifyScheduled" formControlName="notifyScheduled" />
+              {{ 'maintenance.scheduled' | transloco }}
+            </label>
+            <label class="flex items-center gap-2" hlmLabel for="notifyStarted">
+              <hlm-checkbox id="notifyStarted" formControlName="notifyStarted" />
+              {{ 'maintenance.started' | transloco }}
+            </label>
+            <label class="flex items-center gap-2" hlmLabel for="notifyEnded">
+              <hlm-checkbox id="notifyEnded" formControlName="notifyEnded" />
+              {{ 'maintenance.ended' | transloco }}
+            </label>
+            <label class="grid gap-2" hlmLabel for="reminderOffsetsMinutes">
+              {{ 'maintenance.offsets' | transloco }}
+              <input
+                id="reminderOffsetsMinutes"
+                hlmInput
+                formControlName="reminderOffsetsMinutes"
+                placeholder="15,60" />
+            </label>
+          </div>
+        </section>
+      }
     </form>
   `,
   selector: 'pu-maintenance-edit-page',
@@ -171,7 +193,7 @@ import {MaintenanceStore} from './maintenance.store';
     HlmInputImports,
     HlmLabelImports,
     HlmSelectImports,
-    HlmTextareaImports,
+    Editor,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -188,10 +210,12 @@ export class MaintenanceEditPage {
 
   protected readonly form = this.formBuilder.group({
     title: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(70)]],
-    description: [''],
+    internalDescription: [''],
+    publicDescription: [''],
+    openEnded: [false],
     startNow: [false],
     startsAt: [''],
-    endsAt: ['', Validators.required],
+    endsAt: [''],
     timeZone: [Intl.DateTimeFormat().resolvedOptions().timeZone, Validators.required],
     visibility:
       this.formBuilder.control<BackendType['CreateMaintenanceDto']['visibility']>('INTERNAL'),
@@ -209,7 +233,12 @@ export class MaintenanceEditPage {
     effect((onCleanup) => {
       const teamId = this.selectedTeamStore.selectedTeamId();
       this.monitors.set([]);
-      if (!teamId) return;
+      if (
+        !teamId ||
+        (this.maintenanceId() && !this.maintenanceStore.maintenance()) ||
+        this.maintenanceStore.maintenance()?.state === 'ACTIVE'
+      )
+        return;
       const subscription = allPages((page) =>
         this.api.get('/v1/monitor', {
           params: {query: {teamId, page, size: 100, sort: ['name_asc']}},
@@ -228,10 +257,12 @@ export class MaintenanceEditPage {
       }
       this.form.patchValue({
         title: maintenance.title,
-        description: maintenance.description ?? '',
+        internalDescription: maintenance.internalDescription ?? '',
+        publicDescription: maintenance.publicDescription ?? '',
+        openEnded: !maintenance.endsAt,
         startNow: false,
         startsAt: toDateTimeLocal(maintenance.startsAt, maintenance.timeZone),
-        endsAt: toDateTimeLocal(maintenance.endsAt, maintenance.timeZone),
+        endsAt: maintenance.endsAt ? toDateTimeLocal(maintenance.endsAt, maintenance.timeZone) : '',
         timeZone: maintenance.timeZone,
         visibility: maintenance.visibility,
         alertBehavior: maintenance.alertBehavior,
@@ -262,21 +293,54 @@ export class MaintenanceEditPage {
     const teamId = this.selectedTeamStore.selectedTeamId();
     if (!teamId || this.form.invalid || !this.selectedMonitorIds().size) return;
     let startsAt: string | undefined;
-    let endsAt: string;
+    const current = this.maintenanceStore.maintenance();
+    let endsAt: string | undefined;
     try {
-      startsAt = value.startNow ? undefined : toInstant(value.startsAt, value.timeZone);
-      endsAt = toInstant(value.endsAt, value.timeZone);
-      if (Date.parse(endsAt) <= Math.max(Date.now(), startsAt ? Date.parse(startsAt) : 0)) {
+      startsAt =
+        current?.state === 'ACTIVE'
+          ? current.startsAt
+          : value.startNow
+            ? undefined
+            : toInstant(value.startsAt, value.timeZone);
+      endsAt = value.openEnded
+        ? undefined
+        : current?.endsAt &&
+            value.timeZone === current.timeZone &&
+            value.endsAt === toDateTimeLocal(current.endsAt, current.timeZone)
+          ? current.endsAt
+          : toInstant(value.endsAt, value.timeZone);
+      if (
+        current?.state === 'ACTIVE' &&
+        current.endsAt &&
+        endsAt &&
+        Date.parse(endsAt) < Date.parse(current.endsAt)
+      ) {
+        toast.error(translate('maintenance.cannotShorten'));
+        return;
+      }
+      if (
+        endsAt &&
+        Date.parse(endsAt) <= Math.max(Date.now(), startsAt ? Date.parse(startsAt) : 0)
+      ) {
         throw new RangeError();
       }
     } catch {
       toast.error(translate('maintenance.invalid'));
       return;
     }
-    const payload = {
-      title: value.title,
-      description: value.description || undefined,
+    const details = {
+      internalDescription: value.internalDescription || undefined,
+      publicDescription:
+        value.visibility === 'PUBLIC' ? value.publicDescription || undefined : undefined,
       endsAt,
+    };
+    if (id && current?.state === 'ACTIVE') {
+      this.maintenanceStore.editActive({id, body: details});
+      return;
+    }
+    const payload = {
+      ...details,
+      title: value.title,
       timeZone: value.timeZone,
       visibility: value.visibility,
       alertBehavior: value.alertBehavior,

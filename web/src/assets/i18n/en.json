@@ -291,6 +291,18 @@
     "mfa": "Multi-factor authentication"
   },
   "maintenance": {
+    "openEnded": "No scheduled end",
+    "finish": "End now",
+    "finished": "Maintenance ended.",
+    "confirmFinish": "End “{{title}}” now and keep it in the history?",
+    "activeHint": "Extend the end time or leave the window open until you end it manually.",
+    "cannotShorten": "Choose a later end time or use End now.",
+    "internalDescription": "Internal notes · Team only",
+    "publicDescription": "Public description · Status page",
+    "updates": "Public updates",
+    "addUpdate": "Add a public update",
+    "publish": "Publish on status page",
+    "published": "Update published.",
     "back": "Back",
     "edit": "Edit maintenance",
     "create": "New maintenance",

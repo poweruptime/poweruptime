@@ -15,10 +15,12 @@ import org.poweruptime.backend.features.authentication.permission.MAINTENANCE_ME
 import org.poweruptime.backend.features.authentication.permission.TEAM_ADMIN
 import org.poweruptime.backend.features.authentication.permission.TEAM_MEMBER
 import org.poweruptime.backend.features.maintenance.dto.CreateMaintenanceDto
+import org.poweruptime.backend.features.maintenance.dto.EditActiveMaintenanceDto
 import org.poweruptime.backend.features.maintenance.dto.MaintenanceResponse
+import org.poweruptime.backend.features.maintenance.dto.PublishMaintenanceUpdateDto
 import org.poweruptime.backend.features.maintenance.dto.UpdateMaintenanceDto
+import org.poweruptime.backend.features.maintenance.model.MaintenanceState
 import org.poweruptime.backend.features.maintenance.service.MaintenanceService
-import org.poweruptime.backend.features.maintenance.service.MaintenanceState
 import org.poweruptime.backend.features.team.service.TeamService
 import org.springdoc.core.annotations.ParameterObject
 import org.springframework.http.HttpStatus
@@ -106,5 +108,33 @@ class MaintenanceController(private val maintenanceService: MaintenanceService, 
     @ResponseStatus(HttpStatus.OK)
     fun delete(@PathVariable("id") publicId: String) {
         maintenanceService.delete(publicId)
+    }
+
+    @Operation(summary = "Edit active maintenance", security = [SecurityRequirement(name = BEARER_AUTH)])
+    @PreAuthorize("hasPermission(#publicId, '$MAINTENANCE_ADMIN')")
+    @PutMapping("/{id}/active")
+    fun editActive(
+        @PathVariable("id") publicId: String,
+        @RequestBody @Valid dto: EditActiveMaintenanceDto,
+    ): MaintenanceResponse {
+        maintenanceService.editActive(publicId, dto)
+        return get(publicId)
+    }
+
+    @Operation(summary = "End maintenance now", security = [SecurityRequirement(name = BEARER_AUTH)])
+    @PreAuthorize("hasPermission(#publicId, '$MAINTENANCE_ADMIN')")
+    @PostMapping("/{id}/finish")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun finish(@PathVariable("id") publicId: String) = maintenanceService.finish(publicId)
+
+    @Operation(summary = "Publish a maintenance update", security = [SecurityRequirement(name = BEARER_AUTH)])
+    @PreAuthorize("hasPermission(#publicId, '$MAINTENANCE_ADMIN')")
+    @PostMapping("/{id}/updates")
+    fun publishUpdate(
+        @PathVariable("id") publicId: String,
+        @RequestBody @Valid dto: PublishMaintenanceUpdateDto,
+    ): MaintenanceResponse {
+        maintenanceService.publish(publicId, dto.body)
+        return get(publicId)
     }
 }

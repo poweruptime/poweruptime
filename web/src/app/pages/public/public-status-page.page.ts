@@ -17,6 +17,7 @@ import {NgIcon} from '@ng-icons/core';
 import {HlmCardImports} from '@spartan-ng/helm/card';
 
 import {RefreshInComponent, ShadowRender} from '@app/components';
+import {MaintenanceTimeline} from '@app/components/maintenance-timeline';
 import {StatusPageMonitorList} from '@app/components/status-page';
 import {MonitorStatusText} from '@app/directives';
 import {BackendImagePipe} from '@app/pipes';
@@ -85,11 +86,15 @@ import {PublicStatusPageStore} from '@app/services';
                         <h3 class="font-medium">{{ maintenance.title }}</h3>
                         <p class="text-muted-foreground text-sm">
                           {{ maintenance.startsAt | date: 'medium' }} -
-                          {{ maintenance.endsAt | date: 'medium' }}
+                          {{
+                            maintenance.endsAt
+                              ? (maintenance.endsAt | date: 'medium')
+                              : ('maintenance.openEnded' | transloco)
+                          }}
                         </p>
-                        @if (maintenance.description) {
-                          <p class="text-sm">{{ maintenance.description }}</p>
-                        }
+                        <pu-maintenance-timeline
+                          [description]="maintenance.description"
+                          [updates]="maintenance.updates" />
                       </div>
                     }
                   </div>
@@ -107,8 +112,15 @@ import {PublicStatusPageStore} from '@app/services';
                         <h3 class="font-medium">{{ maintenance.title }}</h3>
                         <p class="text-muted-foreground text-sm">
                           {{ maintenance.startsAt | date: 'medium' }} -
-                          {{ maintenance.endsAt | date: 'medium' }}
+                          {{
+                            maintenance.endsAt
+                              ? (maintenance.endsAt | date: 'medium')
+                              : ('maintenance.openEnded' | transloco)
+                          }}
                         </p>
+                        <pu-maintenance-timeline
+                          [description]="maintenance.description"
+                          [updates]="maintenance.updates" />
                       </div>
                     }
                   </div>
@@ -148,8 +160,15 @@ import {PublicStatusPageStore} from '@app/services';
                     <h3 class="font-medium">{{ maintenance.title }}</h3>
                     <p class="text-muted-foreground text-sm">
                       {{ maintenance.startsAt | date: 'medium' }} -
-                      {{ maintenance.endsAt | date: 'medium' }}
+                      {{
+                        maintenance.endsAt
+                          ? (maintenance.endsAt | date: 'medium')
+                          : ('maintenance.openEnded' | transloco)
+                      }}
                     </p>
+                    <pu-maintenance-timeline
+                      [description]="maintenance.description"
+                      [updates]="maintenance.updates" />
                   </div>
                 }
               </div>
@@ -172,6 +191,7 @@ import {PublicStatusPageStore} from '@app/services';
   imports: [
     RefreshInComponent,
     StatusPageMonitorList,
+    MaintenanceTimeline,
     ShadowRender,
     TranslocoPipe,
     HlmCardImports,

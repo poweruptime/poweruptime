@@ -287,6 +287,18 @@
     "mfa": "Multi-Faktor-Authentifizierung"
   },
   "maintenance": {
+    "openEnded": "Kein geplantes Ende",
+    "finish": "Jetzt beenden",
+    "finished": "Wartung beendet.",
+    "confirmFinish": "„{{title}}“ jetzt beenden und im Verlauf behalten?",
+    "activeHint": "Verlängere die Wartung oder lasse sie bis zum manuellen Beenden offen.",
+    "cannotShorten": "Wähle ein späteres Ende oder nutze „Jetzt beenden“.",
+    "internalDescription": "Interne Notizen · Nur für das Team",
+    "publicDescription": "Öffentliche Beschreibung · Statusseite",
+    "updates": "Öffentliche Updates",
+    "addUpdate": "Öffentliches Update verfassen",
+    "publish": "Auf der Statusseite veröffentlichen",
+    "published": "Update veröffentlicht.",
     "back": "Zurück",
     "edit": "Wartung bearbeiten",
     "create": "Neue Wartung",

@@ -14,6 +14,8 @@ import org.poweruptime.backend.core.MockUsers
 import org.poweruptime.backend.core.exceptions.BadRequestException
 import org.poweruptime.backend.core.exceptions.NotFoundException
 import org.poweruptime.backend.features.maintenance.dto.CreateMaintenanceDto
+import org.poweruptime.backend.features.maintenance.dto.EditActiveMaintenanceDto
+import org.poweruptime.backend.features.maintenance.dto.PublicMaintenanceResponse
 import org.poweruptime.backend.features.maintenance.model.MaintenanceAlertBehavior
 import org.poweruptime.backend.features.maintenance.model.MaintenanceVisibility
 import org.poweruptime.backend.features.maintenance.service.MaintenanceService
@@ -24,12 +26,20 @@ import org.poweruptime.backend.features.monitor.model.MonitorStatus
 import org.poweruptime.backend.features.monitor.service.CheckResultService
 import org.poweruptime.backend.features.monitor.service.MonitorService
 import org.poweruptime.backend.features.notification.model.Notification
+import org.poweruptime.backend.features.statusPage.dto.CreateStatusPageDto
+import org.poweruptime.backend.features.statusPage.dto.StatusPageGroupDto
+import org.poweruptime.backend.features.statusPage.service.StatusPageService
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.delete
+import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.post
+import org.springframework.test.web.servlet.put
 import java.time.Instant
 
 class MaintenanceIntegrationTest(
+    @Autowired private val pages: StatusPageService,
     @Autowired private val mockMvc: MockMvc,
     @Autowired private val handler: MonitorNotificationHandler,
     @Autowired private val checks: CheckResultService,
@@ -42,7 +52,7 @@ class MaintenanceIntegrationTest(
         teamId = "4Lxhu5YKWPBr",
         monitorIds = listOf(monitorId),
         title = "Upgrade",
-        description = null,
+        internalDescription = null,
         startsAt = now.minusSeconds(5),
         endsAt = now.plusSeconds(600),
         timeZone = "Europe/Vienna",
@@ -159,6 +169,154 @@ class MaintenanceIntegrationTest(
                 assertThat(checks.getById(id).status).isEqualTo(MonitorStatus.DOWN)
             }
             windows.delete(active.publicId)
+        }
+    }
+
+    @Test
+    @ClearInitDatabase
+    @MockUser
+    fun `indefinite maintenance survives the scheduler and can be finished without deleting history`() {
+        val active = windows.create(window.copy(endsAt = null))
+        windows.processDueMaintenances(now.plusSeconds(86400))
+        assertThat(windows.findActiveByMonitorId(monitor().id, now.plusSeconds(86400))?.id).isEqualTo(active.id)
+        assertThat(monitor().status).isEqualTo(MonitorStatus.MAINTENANCE)
+        mockMvc.post("/v1/maintenance/${active.publicId}/finish").andExpect { status { isNoContent() } }
+        val finished = windows.getByPublicId(active.publicId)
+        assertThat(finished.endedAt).isNotNull().isEqualTo(finished.endsAt)
+        assertThat(monitor().status).isEqualTo(MonitorStatus.PENDING)
+        assertThat(windows.findPublicByStatusPageMonitorIds(listOf(monitor().id)).completed).hasSize(1)
+        assertThrows<BadRequestException> { windows.finish(active.publicId) }
+    }
+
+    @Test
+    @ClearInitDatabase
+    fun `an extension delays completion and an open window keeps overlapping checks suppressed`() {
+        val active = windows.create(window)
+        val edit = EditActiveMaintenanceDto(now.plusSeconds(1200), null, null)
+        windows.editActive(active.publicId, edit)
+        assertThrows<BadRequestException> { windows.editActive(active.publicId, edit.copy(endsAt = window.endsAt)) }
+        windows.processDueMaintenances(now.plusSeconds(601))
+        assertThat(monitor().status).isEqualTo(MonitorStatus.MAINTENANCE)
+        val overlap = windows.create(window.copy(endsAt = null))
+        windows.processDueMaintenances(now.plusSeconds(1201))
+        assertThat(monitor().status).isEqualTo(MonitorStatus.MAINTENANCE)
+        windows.editActive(overlap.publicId, edit)
+        windows.processDueMaintenances(now.plusSeconds(1202))
+        assertThat(monitor().status).isEqualTo(MonitorStatus.PENDING)
+    }
+
+    @Test
+    @ClearInitDatabase
+    @MockUser
+    fun `public timeline preserves the announcement and never falls back to private notes`() {
+        val active = windows.create(window.copy(internalDescription = "<p>Private</p>"))
+        fun published(): PublicMaintenanceResponse {
+            val (record, affected) = windows.findPublicByStatusPageMonitorIds(listOf(monitor().id)).active.single()
+            return PublicMaintenanceResponse(record, affected)
+        }
+        assertThat(published().description).isNull()
+        val path = "/v1/maintenance/${active.publicId}"
+        mockMvc.put("$path/active") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"internalDescription":"<p>Private</p>","publicDescription":"<p>Announcement</p>","endsAt":null}"""
+        }.andExpect { status { isOk() } }
+        mockMvc.get(path).andExpect {
+            jsonPath("$.internalDescription") { value("<p>Private</p>") }
+            jsonPath("$.description") { doesNotExist() }
+            jsonPath("$.state") { value("ACTIVE") }
+        }
+        for (text in listOf("First", "Second")) {
+            mockMvc.post("$path/updates") {
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"body":"<p>$text</p>"}"""
+            }.andExpect { status { isOk() } }
+        }
+        val result = published()
+        assertThat(result.description).isEqualTo("<p>Announcement</p>")
+        val ids = result.updates.map { it.id }
+        assertThat(ids).hasSize(2).doesNotHaveDuplicates().doesNotContain("")
+        assertThat(windows.getByPublicId(active.publicId).updates.map { it.id }).isEqualTo(ids)
+        assertThat(result.updates.map { it.body }).containsExactly("<p>Second</p>", "<p>First</p>")
+        assertThat(result.updates.first().publishedAt).isAfterOrEqualTo(result.updates.last().publishedAt)
+        assertThat(windows.getByPublicId(active.publicId).internalDescription).isEqualTo("<p>Private</p>")
+        val internal = windows.create(window.copy(visibility = MaintenanceVisibility.INTERNAL))
+        assertThrows<BadRequestException> { windows.publish(internal.publicId, "No") }
+    }
+
+    @Test
+    @ClearInitDatabase
+    @MockUser(MockUsers.USER2)
+    fun `members cannot publish extend or finish`() {
+        val path = "/v1/maintenance/${windows.create(window).publicId}"
+        mockMvc.post("$path/updates") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"body":"Test"}"""
+        }.andExpect { status { isForbidden() } }
+        mockMvc.put("$path/active") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"endsAt":null}"""
+        }.andExpect { status { isForbidden() } }
+        mockMvc.post("$path/finish").andExpect { status { isForbidden() } }
+    }
+
+    @Test
+    @ClearInitDatabase
+    fun `anonymous status page shows only public HTML and retains updates on completion`() {
+        pages.create(
+            CreateStatusPageDto(
+                teamId = window.teamId,
+                name = "Maintenance test",
+                slug = "maintenance-test",
+                groups = listOf(StatusPageGroupDto(name = "Servers", description = null, monitorIds = listOf(monitorId))),
+                description = null,
+                footer = null,
+                imageId = null,
+                domainNames = emptySet(),
+            ),
+        )
+        val active = windows.create(
+            window.copy(endsAt = null, internalDescription = "<p>Confidential</p>", publicDescription = "<b>Planned</b>"),
+        )
+        windows.publish(active.publicId, "<p>Working</p>")
+        windows.create(window.copy(title = "Hidden window", visibility = MaintenanceVisibility.INTERNAL))
+        fun verify(state: String) {
+            val result = mockMvc.get("/v1/public/status-page/maintenance-test").andExpect {
+                status { isOk() }
+                jsonPath("$.${state}Maintenances[0].state") { value(state.uppercase()) }
+                jsonPath("$.${state}Maintenances[0].internalDescription") { doesNotExist() }
+                jsonPath("$.${state}Maintenances[0].description") { value("<b>Planned</b>") }
+                jsonPath("$.${state}Maintenances[0].updates[0].body") { value("<p>Working</p>") }
+            }.andReturn()
+            assertThat(result.response.contentAsString).doesNotContain("Confidential", "Hidden window")
+        }
+        verify("active")
+        windows.finish(active.publicId)
+        verify("completed")
+    }
+
+    @Test
+    @ClearInitDatabase
+    @MockUser
+    fun `API accepts omitted end time and lists open windows as active`() {
+        val upcoming = windows.create(window.copy(startsAt = now.plusSeconds(300)))
+        mockMvc.get("/v1/maintenance/${upcoming.publicId}").andExpect {
+            jsonPath("$.state") { value("UPCOMING") }
+        }
+        mockMvc.post("/v1/maintenance") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """
+                {
+                    "teamId": "${window.teamId}", "monitorIds": ["$monitorId"], "title": "Open window",
+                    "startNow": true, "timeZone": "UTC", "visibility": "PUBLIC", "alertBehavior": "SUPPRESS",
+                    "notifyStarted": false, "notifyEnded": false
+                }
+            """.trimIndent()
+        }.andExpect { status { isCreated() } }
+        mockMvc.get("/v1/maintenance?teamId=${window.teamId}&state=ACTIVE").andExpect {
+            status { isOk() }
+            jsonPath("$.data[0].state") { value("ACTIVE") }
+            jsonPath("$.data[0].title") { value("Open window") }
+            jsonPath("$.data[0].endsAt") { doesNotExist() }
         }
     }
 }

@@ -51,6 +51,18 @@ class SwaggerDisabledIntegrationTest(@Autowired private val mockMvc: MockMvc) : 
 )
 class SwaggerEnabledIntegrationTest(@Autowired private val mockMvc: MockMvc) : BaseTestWithReusingContainers() {
     @Test
+    fun `maintenance request schema documents defaults and scheduling rules`() {
+        val create = "$.components.schemas.CreateMaintenanceDto"
+        mockMvc.get("/swagger/docs-json").andExpect {
+            status { isOk() }
+            jsonPath("$create.properties.startNow.default") { value(false) }
+            jsonPath("$create.properties.startsAt.description") { exists() }
+            jsonPath("$create.properties.notifyStarted.default") { value(true) }
+            jsonPath("$create.properties.reminderOffsetsMinutes.default[0]") { value(15) }
+        }
+    }
+
+    @Test
     fun `check if swagger redirection url is working`() {
         mockMvc.get("/swagger/docs").andExpect {
             status { is3xxRedirection() }
