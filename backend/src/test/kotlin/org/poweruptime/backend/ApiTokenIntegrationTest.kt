@@ -1,6 +1,7 @@
 package org.poweruptime.backend
 
 import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matchers.greaterThanOrEqualTo
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -24,9 +25,9 @@ import org.poweruptime.backend.features.apiToken.UpdateApiTokenDto
 import org.poweruptime.backend.features.authentication.model.SystemRole
 import org.poweruptime.backend.features.authentication.model.User
 import org.poweruptime.backend.features.authentication.model.rowToUserRecord
-import org.poweruptime.backend.features.maintenance.dto.CreateMaintenanceDto
-import org.poweruptime.backend.features.maintenance.model.MaintenanceAlertBehavior
-import org.poweruptime.backend.features.maintenance.model.MaintenanceVisibility
+import org.poweruptime.backend.features.maintenance.model.Maintenance
+import org.poweruptime.backend.features.monitor.model.Monitor
+import org.poweruptime.backend.features.statusPage.model.StatusPage
 import org.poweruptime.backend.features.team.dto.UpdateTeamUserDto
 import org.poweruptime.backend.features.team.model.Team
 import org.poweruptime.backend.features.team.model.TeamRole
@@ -306,22 +307,62 @@ class ApiTokenIntegrationTest(
 
     @Test
     @ClearInitDatabase
+    fun `creates and lists entities of its own team without naming the team`() {
+        transaction { addTeamUser(userId = USER1_ID, teamId = TEAM_2_ID) }
+        val token = token(*ApiTokenScope.entries.toTypedArray())
+
+        createBodies.forEach { (url, body) ->
+            call(url, token, HttpMethod.POST, body.withTeam(TEAM_2)).andExpect { status { isForbidden() } }
+            call(url, token, HttpMethod.POST, body.withTeam(TEAM_1)).andExpect { status { isCreated() } }
+        }
+        createBodies.forEach { (url, body) ->
+            call(url, token, HttpMethod.POST, body.replace("from-token", "without-team"))
+                .andExpect { status { isCreated() } }
+        }
+
+        val teams = transaction {
+            listOf(
+                Monitor.selectAll().where { Monitor.name eq "without-team" }.single()[Monitor.teamId],
+                Maintenance.selectAll().where { Maintenance.name eq "without-team" }.single()[Maintenance.teamId],
+                StatusPage.selectAll().where { StatusPage.name eq "without-team" }.single()[StatusPage.teamId],
+            )
+        }
+        assertThat(teams).containsOnly(1u)
+
+        listOf("/v1/maintenance", "/v1/status-page").forEach { url ->
+            val withTeam = call("$url?teamId=$TEAM_1", token).andExpect { status { isOk() } }
+            val withoutTeam = call(url, token).andExpect {
+                status { isOk() }
+                jsonPath("$.numberOfItems") { value(greaterThanOrEqualTo(2)) }
+            }
+            assertThat(withoutTeam.andReturn().response.contentAsString)
+                .isEqualTo(withTeam.andReturn().response.contentAsString)
+        }
+    }
+
+    @Test
+    @MockUser
+    @ClearInitDatabase
+    fun `logins still have to name the team`() {
+        createBodies.forEach { (url, body) ->
+            mockMvc.post(url) {
+                contentType = MediaType.APPLICATION_JSON
+                content = body
+            }.andExpect { status { isBadRequest() } }
+        }
+        listOf("/v1/maintenance", "/v1/status-page").forEach { url ->
+            mockMvc.get(url).andExpect { status { isBadRequest() } }
+            mockMvc.get("$url?teamId=$TEAM_1").andExpect { status { isOk() } }
+            mockMvc.get("$url?teamId=$TEAM_2").andExpect { status { isForbidden() } }
+        }
+    }
+
+    @Test
+    @ClearInitDatabase
     fun `pipeline starts and finishes a maintenance`() {
         val token = token(ApiTokenScope.MAINTENANCE_WRITE)
-        val dto = CreateMaintenanceDto(
-            teamId = TEAM_1,
-            title = "Deployment",
-            internalDescription = null,
-            startsAt = null,
-            endsAt = null,
-            timeZone = "UTC",
-            visibility = MaintenanceVisibility.INTERNAL,
-            alertBehavior = MaintenanceAlertBehavior.SUPPRESS,
-            monitorIds = listOf(TEAM_1_MONITOR),
-            startNow = true,
-        )
 
-        val response = call("/v1/maintenance", token, HttpMethod.POST, dto.toJSON())
+        val response = call("/v1/maintenance", token, HttpMethod.POST, createBodies.getValue("/v1/maintenance"))
             .andExpect { status { isCreated() } }
             .andReturn().response.contentAsString
         val id = puJsonMapper.readTree(response)["id"].asString()
@@ -404,6 +445,33 @@ class ApiTokenIntegrationTest(
         mockMvc.delete("/v1/api-token").andExpect { status { isOk() } }
         assertThat(transaction { ApiToken.selectAll().count() }).isZero()
     }
+
+    /** Bodies without a `teamId` */
+    private val createBodies = mapOf(
+        "/v1/monitor" to """
+            {
+              "name": "from-token",
+              "testIntervalSeconds": 60,
+              "upsideDown": false,
+              "data": {"_type": "PING", "ip": "127.0.0.1", "port": 80},
+              "notificationMethodIds": [],
+              "tags": []
+            }
+        """,
+        "/v1/maintenance" to """
+            {
+              "title": "from-token",
+              "monitorIds": ["$TEAM_1_MONITOR"],
+              "startNow": true,
+              "timeZone": "UTC",
+              "visibility": "INTERNAL",
+              "alertBehavior": "SUPPRESS"
+            }
+        """,
+        "/v1/status-page" to """{"name": "from-token", "slug": "from-token", "groups": [], "domainNames": []}""",
+    )
+
+    private fun String.withTeam(teamId: String) = replaceFirst("{", """{"teamId": "$teamId",""")
 
     private fun createDto(
         scopes: Set<ApiTokenScope> = setOf(ApiTokenScope.MONITOR_READ),

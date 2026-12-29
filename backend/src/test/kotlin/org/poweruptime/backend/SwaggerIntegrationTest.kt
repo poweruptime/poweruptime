@@ -1,5 +1,7 @@
 package org.poweruptime.backend
 
+import org.hamcrest.Matchers.hasItem
+import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.Test
 import org.poweruptime.backend.core.BaseTestWithReusingContainers
 import org.springframework.beans.factory.annotation.Autowired
@@ -60,6 +62,16 @@ class SwaggerEnabledIntegrationTest(@Autowired private val mockMvc: MockMvc) : B
             jsonPath("$create.properties.notificationEvents.default") { isEmpty() }
             jsonPath("$create.properties.notificationEvents.items.enum[0]") { value("SCHEDULED") }
             jsonPath("$create.properties.reminderOffsetsMinutes.default[0]") { value(15) }
+        }
+    }
+
+    @Test
+    fun `team is documented as optional, because API tokens can leave it out`() {
+        mockMvc.get("/swagger/docs-json").andExpect {
+            listOf("CreateMonitorDto", "CreateMaintenanceDto", "CreateStatusPageDto").forEach { dto ->
+                jsonPath("$.components.schemas.$dto.required") { value(not(hasItem("teamId"))) }
+                jsonPath("$.components.schemas.$dto.properties.teamId.description") { exists() }
+            }
         }
     }
 

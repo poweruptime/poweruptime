@@ -1,6 +1,7 @@
 package org.poweruptime.backend.features.maintenance.resource
 
 import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
@@ -12,10 +13,15 @@ import org.poweruptime.backend.core.dto.PaginatedResponse
 import org.poweruptime.backend.core.dto.toDto
 import org.poweruptime.backend.features.apiToken.ApiTokenScope
 import org.poweruptime.backend.features.apiToken.RequiresApiTokenScope
+import org.poweruptime.backend.features.apiToken.TEAM_ID_DESCRIPTION
+import org.poweruptime.backend.features.apiToken.teamIdOrOfApiToken
 import org.poweruptime.backend.features.authentication.permission.MAINTENANCE_ADMIN
 import org.poweruptime.backend.features.authentication.permission.MAINTENANCE_MEMBER
+import org.poweruptime.backend.features.authentication.permission.Permission
+import org.poweruptime.backend.features.authentication.permission.PermissionsService
 import org.poweruptime.backend.features.authentication.permission.TEAM_ADMIN
 import org.poweruptime.backend.features.authentication.permission.TEAM_MEMBER
+import org.poweruptime.backend.features.authentication.permission.throwIfNotPartOf
 import org.poweruptime.backend.features.maintenance.dto.CreateMaintenanceDto
 import org.poweruptime.backend.features.maintenance.dto.EditActiveMaintenanceDto
 import org.poweruptime.backend.features.maintenance.dto.MaintenanceResponse
@@ -27,6 +33,7 @@ import org.poweruptime.backend.features.team.service.TeamService
 import org.springdoc.core.annotations.ParameterObject
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
+import org.springframework.security.core.Authentication
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -41,21 +48,29 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 @RequestMapping("/v1/maintenance")
 @Tag(name = "Maintenance API")
-class MaintenanceController(private val maintenanceService: MaintenanceService, private val teamService: TeamService) {
+class MaintenanceController(
+    private val maintenanceService: MaintenanceService,
+    private val teamService: TeamService,
+    private val permissionsService: PermissionsService,
+) {
     @Operation(
         summary = "Get all maintenances of team",
         security = [SecurityRequirement(name = BEARER_AUTH)],
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $TEAM_MEMBER",
     )
-    @PreAuthorize("hasPermission(#publicTeamId, '$TEAM_MEMBER')")
     @RequiresApiTokenScope(ApiTokenScope.MAINTENANCE_READ)
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
     fun getAll(
+        auth: Authentication,
         @ParameterObject pageable: Pageable,
-        @RequestParam("teamId") publicTeamId: String,
+        @Parameter(description = TEAM_ID_DESCRIPTION)
+        @RequestParam("teamId") requestedTeamId: String?,
         @RequestParam("state") state: MaintenanceState?,
     ): PaginatedResponse<MaintenanceResponse> {
+        val publicTeamId = auth.teamIdOrOfApiToken(requestedTeamId)
+        auth.throwIfNotPartOf { permissionsService.isPartOf(it, publicTeamId, Permission.Team) }
+
         val teamId = teamService.getIdByPublicId(publicTeamId)
         return maintenanceService.getAllPaginated(pageable, teamId, state).toDto {
             MaintenanceResponse(it, maintenanceService.getMonitors(it.id))

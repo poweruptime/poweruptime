@@ -1,6 +1,7 @@
 package org.poweruptime.backend.features.statusPage.resource
 
 import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
@@ -13,10 +14,15 @@ import org.poweruptime.backend.core.dto.PaginatedResponse
 import org.poweruptime.backend.core.dto.toDto
 import org.poweruptime.backend.features.apiToken.ApiTokenScope
 import org.poweruptime.backend.features.apiToken.RequiresApiTokenScope
+import org.poweruptime.backend.features.apiToken.TEAM_ID_DESCRIPTION
+import org.poweruptime.backend.features.apiToken.teamIdOrOfApiToken
+import org.poweruptime.backend.features.authentication.permission.Permission
+import org.poweruptime.backend.features.authentication.permission.PermissionsService
 import org.poweruptime.backend.features.authentication.permission.STATUS_PAGE_ADMIN
 import org.poweruptime.backend.features.authentication.permission.STATUS_PAGE_MEMBER
 import org.poweruptime.backend.features.authentication.permission.TEAM_ADMIN
 import org.poweruptime.backend.features.authentication.permission.TEAM_MEMBER
+import org.poweruptime.backend.features.authentication.permission.throwIfNotPartOf
 import org.poweruptime.backend.features.statusPage.domain.findByStatusPage
 import org.poweruptime.backend.features.statusPage.dto.CreateStatusPageDto
 import org.poweruptime.backend.features.statusPage.dto.StatusPageResponse
@@ -33,6 +39,7 @@ import org.poweruptime.backend.features.team.service.TeamService
 import org.springdoc.core.annotations.ParameterObject
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
+import org.springframework.security.core.Authentication
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
@@ -49,7 +56,11 @@ import org.springframework.web.bind.annotation.RestController
 @RequestMapping("/v1/status-page")
 @Tag(name = "Status Page API")
 @Transactional(readOnly = true)
-class StatusPageController(private val statusPageService: StatusPageService, private val teamService: TeamService) {
+class StatusPageController(
+    private val statusPageService: StatusPageService,
+    private val teamService: TeamService,
+    private val permissionsService: PermissionsService,
+) {
     @Operation(
         summary = "Get status page",
         security = [SecurityRequirement(name = BEARER_AUTH)],
@@ -67,17 +78,21 @@ class StatusPageController(private val statusPageService: StatusPageService, pri
         security = [SecurityRequirement(name = BEARER_AUTH)],
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $TEAM_MEMBER",
     )
-    @PreAuthorize("hasPermission(#publicTeamId, '$TEAM_MEMBER')")
     @RequiresApiTokenScope(ApiTokenScope.STATUS_PAGE_READ)
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
     @Transactional(readOnly = true)
     fun getAll(
+        auth: Authentication,
         @ParameterObject pageable: Pageable,
-        @RequestParam("teamId") publicTeamId: String,
+        @Parameter(description = TEAM_ID_DESCRIPTION)
+        @RequestParam("teamId") requestedTeamId: String?,
         @RequestParam("name") name: String?,
         @RequestParam("deleted") deleted: Boolean = false,
     ): PaginatedResponse<StatusPageResponse> {
+        val publicTeamId = auth.teamIdOrOfApiToken(requestedTeamId)
+        auth.throwIfNotPartOf { permissionsService.isPartOf(it, publicTeamId, Permission.Team) }
+
         val statusPages = statusPageService.getAllPaginated(
             pageable = pageable,
             teamId = teamService.getIdByPublicId(publicTeamId),

@@ -2479,7 +2479,8 @@ export interface components {
       id: string;
     };
     CreateStatusPageDto: {
-      teamId: string;
+      /** @description Required unless the request is made with an API token, which uses its own team. */
+      teamId?: string;
       name: string;
       slug: string;
       groups: components['schemas']['StatusPageGroupDto'][];
@@ -2514,7 +2515,8 @@ export interface components {
       bodyTemplate?: string;
     };
     CreateMonitorDto: {
-      teamId: string;
+      /** @description Required unless the request is made with an API token, which uses its own team. */
+      teamId?: string;
       name: string;
       description?: string;
       /** Format: int64 */
@@ -2534,7 +2536,8 @@ export interface components {
       tags: components['schemas']['TagDto'][];
     };
     CreateMaintenanceDto: {
-      teamId: string;
+      /** @description Required unless the request is made with an API token, which uses its own team. */
+      teamId?: string;
       title: string;
       internalDescription?: string;
       publicDescription?: string;
@@ -3340,7 +3343,7 @@ export interface operations {
   };
   getAll_2: {
     parameters: {
-      query: {
+      query?: {
         /**
          * @description Zero-based page index (0..N)
          * @example 0
@@ -3353,7 +3356,8 @@ export interface operations {
         size?: number;
         /** @description Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported. */
         sort?: components['schemas']['sort'];
-        teamId: string;
+        /** @description Required unless the request is made with an API token, which uses its own team. */
+        teamId?: string;
         name?: string;
         deleted?: boolean;
       };
@@ -3764,7 +3768,7 @@ export interface operations {
   };
   getAll_5: {
     parameters: {
-      query: {
+      query?: {
         /**
          * @description Zero-based page index (0..N)
          * @example 0
@@ -3777,7 +3781,8 @@ export interface operations {
         size?: number;
         /** @description Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported. */
         sort?: components['schemas']['sort'];
-        teamId: string;
+        /** @description Required unless the request is made with an API token, which uses its own team. */
+        teamId?: string;
         state?: 'UPCOMING' | 'ACTIVE' | 'COMPLETED';
       };
       header?: never;

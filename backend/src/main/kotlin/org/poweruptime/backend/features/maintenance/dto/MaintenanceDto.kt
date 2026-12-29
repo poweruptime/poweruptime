@@ -5,6 +5,8 @@ import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
 import org.poweruptime.backend.core.utils.Database
+import org.poweruptime.backend.features.apiToken.TEAM_ID_DESCRIPTION
+import org.poweruptime.backend.features.apiToken.teamIdOfApiToken
 import org.poweruptime.backend.features.maintenance.model.MaintenanceAlertBehavior
 import org.poweruptime.backend.features.maintenance.model.MaintenanceNotificationEvent
 import org.poweruptime.backend.features.maintenance.model.MaintenanceRecord
@@ -81,7 +83,8 @@ data class PublicMaintenanceResponse(
 }
 
 data class CreateMaintenanceDto(
-    @get:NotNull val teamId: String,
+    @get:Schema(description = TEAM_ID_DESCRIPTION, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    @get:NotBlank val teamId: String = teamIdOfApiToken(),
     @get:NotBlank @get:Size(min = Database.MIN_NAME_LENGTH, max = Database.MAX_NAME_LENGTH) val title: String,
     val internalDescription: String?,
     val publicDescription: String? = null,

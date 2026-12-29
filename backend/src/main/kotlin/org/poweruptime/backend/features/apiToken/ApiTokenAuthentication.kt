@@ -9,6 +9,7 @@ import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException
 import org.springframework.security.oauth2.server.resource.authentication.BearerTokenAuthenticationToken
 import org.springframework.stereotype.Component
+import org.springframework.web.bind.MissingServletRequestParameterException
 
 /** Always has the USER role, even if the owner is a system admin, so that every team permission check applies */
 class ApiTokenAuthentication(
@@ -36,6 +37,16 @@ class ApiTokenAuthentication(
 
 /** Null if the request was made with a login instead of an API token */
 fun Authentication?.apiToken(): ApiTokenAuthentication? = this as? ApiTokenAuthentication
+
+/** A token works for one team only, so it can leave out the `teamId` parameter. Logins have to send it. */
+fun Authentication.teamIdOrOfApiToken(publicTeamId: String?): String = publicTeamId
+    ?: apiToken()?.publicTeamId
+    ?: throw MissingServletRequestParameterException("teamId", "String")
+
+/** Same as [teamIdOrOfApiToken] as a default value in request bodies. Blank for logins, so validation rejects it. */
+fun teamIdOfApiToken(): String = ApiTokenAuthentication.current()?.publicTeamId.orEmpty()
+
+const val TEAM_ID_DESCRIPTION = "Required unless the request is made with an API token, which uses its own team."
 
 @Component
 class ApiTokenAuthenticationProvider(private val apiTokenService: ApiTokenService) : AuthenticationProvider {
