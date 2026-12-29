@@ -291,6 +291,10 @@
     "mfa": "Multi-factor authentication"
   },
   "maintenance": {
+    "editUpdate": "Edit public update",
+    "updateSaved": "Changes published.",
+    "confirmDeleteUpdate": "Delete this public update from the status page?",
+    "updateDeleted": "Update deleted.",
     "openEnded": "No scheduled end",
     "finish": "End now",
     "finished": "Maintenance ended.",

@@ -23,3 +23,9 @@ enum class MaintenanceAlertBehavior : ADatabaseEnumConvertable {
         override val code = "A"
     },
 }
+
+enum class MaintenanceNotificationEvent {
+    SCHEDULED,
+    STARTED,
+    ENDED,
+}

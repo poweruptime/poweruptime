@@ -371,6 +371,24 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/maintenance/{id}/updates/{updateId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Edit a maintenance update */
+    put: operations['editUpdate'];
+    post?: never;
+    /** Delete a maintenance update */
+    delete: operations['deleteUpdate'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/maintenance/{id}/active': {
     parameters: {
       query?: never;
@@ -2278,12 +2296,11 @@ export interface components {
       alertBehavior: 'SUPPRESS' | 'DOWNGRADE' | 'ALLOW';
       /** @description Select at least one monitor belonging to this team. */
       monitorIds: string[];
-      /** @default false */
-      notifyScheduled?: boolean;
-      /** @default true */
-      notifyStarted?: boolean;
-      /** @default true */
-      notifyEnded?: boolean;
+      /**
+       * @description Lifecycle notifications to send. Omit or send an empty list to disable all three events.
+       * @default []
+       */
+      notificationEvents?: ('SCHEDULED' | 'STARTED' | 'ENDED')[];
       /**
        * @default [
        *       15
@@ -2308,9 +2325,7 @@ export interface components {
       visibility: 'INTERNAL' | 'PUBLIC';
       /** @enum {string} */
       alertBehavior: 'SUPPRESS' | 'DOWNGRADE' | 'ALLOW';
-      notifyScheduled: boolean;
-      notifyStarted: boolean;
-      notifyEnded: boolean;
+      notificationEvents: ('SCHEDULED' | 'STARTED' | 'ENDED')[];
       reminderOffsetsMinutes: number[];
       /** Format: date-time */
       startedAt?: string;
@@ -2324,6 +2339,9 @@ export interface components {
       id: string;
       /** Format: date-time */
       publishedAt: string;
+      body: string;
+    };
+    PublishMaintenanceUpdateDto: {
       body: string;
     };
     EditActiveMaintenanceDto: {
@@ -2467,21 +2485,17 @@ export interface components {
       monitorIds: string[];
       /** @default false */
       startNow?: boolean;
-      /** @default false */
-      notifyScheduled?: boolean;
-      /** @default true */
-      notifyStarted?: boolean;
-      /** @default true */
-      notifyEnded?: boolean;
+      /**
+       * @description Lifecycle notifications to send. Omit or send an empty list to disable all three events.
+       * @default []
+       */
+      notificationEvents?: ('SCHEDULED' | 'STARTED' | 'ENDED')[];
       /**
        * @default [
        *       15
        *     ]
        */
       reminderOffsetsMinutes?: number[];
-    };
-    PublishMaintenanceUpdateDto: {
-      body: string;
     };
     PasswordForgotRequestDto: {
       email: string;
@@ -3729,6 +3743,54 @@ export interface operations {
         content: {
           '*/*': components['schemas']['MaintenanceResponse'];
         };
+      };
+    };
+  };
+  editUpdate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        updateId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PublishMaintenanceUpdateDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['MaintenanceResponse'];
+        };
+      };
+    };
+  };
+  deleteUpdate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        updateId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

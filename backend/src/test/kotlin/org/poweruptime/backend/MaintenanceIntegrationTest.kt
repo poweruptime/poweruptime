@@ -17,6 +17,7 @@ import org.poweruptime.backend.features.maintenance.dto.CreateMaintenanceDto
 import org.poweruptime.backend.features.maintenance.dto.EditActiveMaintenanceDto
 import org.poweruptime.backend.features.maintenance.dto.PublicMaintenanceResponse
 import org.poweruptime.backend.features.maintenance.model.MaintenanceAlertBehavior
+import org.poweruptime.backend.features.maintenance.model.MaintenanceNotificationEvent
 import org.poweruptime.backend.features.maintenance.model.MaintenanceVisibility
 import org.poweruptime.backend.features.maintenance.service.MaintenanceService
 import org.poweruptime.backend.features.monitor.checker.MonitorCheckContext
@@ -58,8 +59,6 @@ class MaintenanceIntegrationTest(
         timeZone = "Europe/Vienna",
         visibility = MaintenanceVisibility.PUBLIC,
         alertBehavior = MaintenanceAlertBehavior.SUPPRESS,
-        notifyStarted = false,
-        notifyEnded = false,
         reminderOffsetsMinutes = emptyList(),
     )
 
@@ -307,16 +306,110 @@ class MaintenanceIntegrationTest(
             content = """
                 {
                     "teamId": "${window.teamId}", "monitorIds": ["$monitorId"], "title": "Open window",
-                    "startNow": true, "timeZone": "UTC", "visibility": "PUBLIC", "alertBehavior": "SUPPRESS",
-                    "notifyStarted": false, "notifyEnded": false
+                    "startNow": true, "timeZone": "UTC", "visibility": "PUBLIC", "alertBehavior": "SUPPRESS"
                 }
             """.trimIndent()
-        }.andExpect { status { isCreated() } }
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.notificationEvents") { isEmpty() }
+            jsonPath("$.notifyStarted") { doesNotExist() }
+        }
         mockMvc.get("/v1/maintenance?teamId=${window.teamId}&state=ACTIVE").andExpect {
             status { isOk() }
             jsonPath("$.data[0].state") { value("ACTIVE") }
             jsonPath("$.data[0].title") { value("Open window") }
             jsonPath("$.data[0].endsAt") { doesNotExist() }
+        }
+    }
+
+    @Test
+    @ClearInitDatabase
+    @MockUser
+    fun `admin edits and deletes only the specified update in its own window`() {
+        val id = windows.create(window).publicId
+        val other = windows.create(window).publicId
+        windows.publish(id, "<p>Original</p>")
+        windows.publish(id, "<p>Latest</p>")
+        val (latest, original) = windows.getByPublicId(id).updates
+        val path = "/v1/maintenance/$id/updates/${original.id}"
+        val wrongPath = "/v1/maintenance/$other/updates/${original.id}"
+        fun edit(url: String, text: String) = mockMvc.put(url) {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"body":"$text"}"""
+        }
+        edit(wrongPath, "Wrong window").andExpect { status { isNotFound() } }
+        mockMvc.delete(wrongPath).andExpect { status { isNotFound() } }
+        edit(path, "  ").andExpect { status { isBadRequest() } }
+        edit(path, "<b>Corrected</b>").andExpect {
+            status { isOk() }
+            jsonPath("$.updates[1].body") { value("<b>Corrected</b>") }
+        }
+        fun timeline() = windows.findPublicByStatusPageMonitorIds(listOf(monitor().id))
+            .active.single { it.first.publicId == id }.first.updates
+        assertThat(timeline()).containsExactly(latest, original.copy(body = "<b>Corrected</b>"))
+        mockMvc.delete(path).andExpect { status { isNoContent() } }
+        assertThat(timeline()).containsExactly(latest)
+        mockMvc.delete(path).andExpect { status { isNotFound() } }
+        edit(path, "Missing").andExpect { status { isNotFound() } }
+    }
+
+    @Test
+    @ClearInitDatabase
+    @MockUser(MockUsers.USER2)
+    fun `members cannot change published updates`() {
+        val id = windows.create(window).publicId
+        windows.publish(id, "Original")
+        val update = windows.getByPublicId(id).updates.single()
+        val path = "/v1/maintenance/$id/updates/${update.id}"
+        mockMvc.put(path) {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"body":"Changed"}"""
+        }.andExpect { status { isForbidden() } }
+        mockMvc.delete(path).andExpect { status { isForbidden() } }
+        assertThat(windows.getByPublicId(id).updates).containsExactly(update)
+    }
+
+    @Test
+    @ClearInitDatabase
+    @MockUser
+    fun `event list round trips and omission or an empty list disables all lifecycle notifications`() {
+        val upcoming = windows.create(window.copy(startsAt = now.plusSeconds(300)))
+        fun change(events: String) = mockMvc.put("/v1/maintenance") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """
+                {
+                    "id": "${upcoming.publicId}", "monitorIds": ["$monitorId"], "title": "Scheduled",
+                    "startsAt": "${upcoming.startsAt}", "timeZone": "UTC", "visibility": "PUBLIC",
+                    "alertBehavior": "SUPPRESS" $events
+                }
+            """.trimIndent()
+        }
+        for (off in listOf("", """, "notificationEvents":[]""")) {
+            change(""", "notificationEvents":["ENDED","STARTED","ENDED"]""").andExpect {
+                status { isOk() }
+                jsonPath("$.notificationEvents.length()") { value(2) }
+                jsonPath("$.notificationEvents[0]") { value("ENDED") }
+                jsonPath("$.notificationEvents[1]") { value("STARTED") }
+            }
+            change(off).andExpect {
+                status { isOk() }
+                jsonPath("$.notificationEvents") { isEmpty() }
+            }
+            assertThat(windows.getByPublicId(upcoming.publicId).notificationEvents).isEmpty()
+        }
+        change(""", "notificationEvents":["UNKNOWN"]""").andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    @ClearInitDatabase
+    fun `only selected events create lifecycle notifications`() {
+        for (event in MaintenanceNotificationEvent.entries) {
+            val id = windows.create(window.copy(notificationEvents = listOf(event))).publicId
+            windows.finish(id)
+            val finished = windows.getByPublicId(id)
+            assertThat(finished.scheduledNotifiedAt != null).isEqualTo(event == MaintenanceNotificationEvent.SCHEDULED)
+            assertThat(finished.startedNotifiedAt != null).isEqualTo(event == MaintenanceNotificationEvent.STARTED)
+            assertThat(finished.endedNotifiedAt != null).isEqualTo(event == MaintenanceNotificationEvent.ENDED)
         }
     }
 }

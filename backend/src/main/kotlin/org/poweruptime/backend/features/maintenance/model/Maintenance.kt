@@ -35,9 +35,7 @@ object Maintenance : ULongIdTable("maintenance"), HasPublicId, HasModifiers, Has
     val timeZone = varchar("time_zone", 64)
     val visibility = enumerationByCode<MaintenanceVisibility>("visibility")
     val alertBehavior = enumerationByCode<MaintenanceAlertBehavior>("alert_behavior")
-    val notifyScheduled = bool("notify_scheduled")
-    val notifyStarted = bool("notify_started")
-    val notifyEnded = bool("notify_ended")
+    val notificationEvents = array<String>("notification_events")
     val reminderOffsetsMinutes = array<Int>("reminder_offsets_minutes")
     val reminderSentOffsetsMinutes = array<Int>("reminder_sent_offsets_minutes")
     val startedAt = timestamp("started_at").nullable()
@@ -77,9 +75,7 @@ data class MaintenanceRecord(
     val timeZone: String,
     val visibility: MaintenanceVisibility,
     val alertBehavior: MaintenanceAlertBehavior,
-    val notifyScheduled: Boolean,
-    val notifyStarted: Boolean,
-    val notifyEnded: Boolean,
+    val notificationEvents: List<MaintenanceNotificationEvent>,
     val reminderOffsetsMinutes: List<Int>,
     val reminderSentOffsetsMinutes: List<Int>,
     val startedAt: Instant?,
@@ -106,9 +102,7 @@ fun Maintenance.rowToMaintenanceRecord(row: ResultRow): MaintenanceRecord = Main
     timeZone = row[timeZone],
     visibility = row[visibility],
     alertBehavior = row[alertBehavior],
-    notifyScheduled = row[notifyScheduled],
-    notifyStarted = row[notifyStarted],
-    notifyEnded = row[notifyEnded],
+    notificationEvents = row[notificationEvents].map(MaintenanceNotificationEvent::valueOf),
     reminderOffsetsMinutes = row[reminderOffsetsMinutes].toList(),
     reminderSentOffsetsMinutes = row[reminderSentOffsetsMinutes].toList(),
     startedAt = row[startedAt],

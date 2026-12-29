@@ -137,4 +137,23 @@ class MaintenanceController(private val maintenanceService: MaintenanceService, 
         maintenanceService.publish(publicId, dto.body)
         return get(publicId)
     }
+
+    @Operation(summary = "Edit a maintenance update", security = [SecurityRequirement(name = BEARER_AUTH)])
+    @PreAuthorize("hasPermission(#publicId, '$MAINTENANCE_ADMIN')")
+    @PutMapping("/{id}/updates/{updateId}")
+    fun editUpdate(
+        @PathVariable("id") publicId: String,
+        @PathVariable updateId: String,
+        @RequestBody @Valid dto: PublishMaintenanceUpdateDto,
+    ): MaintenanceResponse {
+        maintenanceService.editUpdate(publicId, updateId, dto.body)
+        return get(publicId)
+    }
+
+    @Operation(summary = "Delete a maintenance update", security = [SecurityRequirement(name = BEARER_AUTH)])
+    @PreAuthorize("hasPermission(#publicId, '$MAINTENANCE_ADMIN')")
+    @DeleteMapping("/{id}/updates/{updateId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun deleteUpdate(@PathVariable("id") publicId: String, @PathVariable updateId: String) =
+        maintenanceService.deleteUpdate(publicId, updateId)
 }

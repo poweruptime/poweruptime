@@ -1,5 +1,5 @@
-import {DatePipe} from '@angular/common';
-import {ChangeDetectionStrategy, Component, input} from '@angular/core';
+import {DatePipe, NgTemplateOutlet} from '@angular/common';
+import {ChangeDetectionStrategy, Component, TemplateRef, input} from '@angular/core';
 
 import {TranslocoPipe} from '@jsverse/transloco';
 
@@ -9,7 +9,7 @@ import {ShadowRender} from './shadow-render.component';
 
 @Component({
   selector: 'pu-maintenance-timeline',
-  imports: [DatePipe, TranslocoPipe, ShadowRender],
+  imports: [DatePipe, NgTemplateOutlet, TranslocoPipe, ShadowRender],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (description(); as html) {
@@ -25,6 +25,9 @@ import {ShadowRender} from './shadow-render.component';
               {{ update.publishedAt | date: 'medium' }}
             </time>
             <pu-shadow-render [html]="update.body" />
+            <ng-container
+              [ngTemplateOutlet]="actions() ?? null"
+              [ngTemplateOutletContext]="{$implicit: update}" />
           </li>
         }
       </ol>
@@ -32,6 +35,7 @@ import {ShadowRender} from './shadow-render.component';
   `,
 })
 export class MaintenanceTimeline {
+  readonly actions = input<TemplateRef<{$implicit: BackendType['MaintenanceUpdateRecord']}>>();
   readonly description = input<string>();
   readonly updates = input.required<BackendType['PublicMaintenanceResponse']['updates']>();
 }

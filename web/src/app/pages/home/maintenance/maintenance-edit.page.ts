@@ -21,6 +21,8 @@ import {allPages} from './all-pages';
 import {toDateTimeLocal, toInstant} from './maintenance-time';
 import {MaintenanceStore} from './maintenance.store';
 
+type NotificationEvent = BackendType['MaintenanceResponse']['notificationEvents'][number];
+
 @Component({
   template: `
     @let active = maintenanceStore.maintenance()?.state === 'ACTIVE';
@@ -155,18 +157,15 @@ import {MaintenanceStore} from './maintenance.store';
 
         <section hlmCard>
           <div class="grid gap-4" hlmCardContent>
-            <label class="flex items-center gap-2" hlmLabel for="notifyScheduled">
-              <hlm-checkbox id="notifyScheduled" formControlName="notifyScheduled" />
-              {{ 'maintenance.scheduled' | transloco }}
-            </label>
-            <label class="flex items-center gap-2" hlmLabel for="notifyStarted">
-              <hlm-checkbox id="notifyStarted" formControlName="notifyStarted" />
-              {{ 'maintenance.started' | transloco }}
-            </label>
-            <label class="flex items-center gap-2" hlmLabel for="notifyEnded">
-              <hlm-checkbox id="notifyEnded" formControlName="notifyEnded" />
-              {{ 'maintenance.ended' | transloco }}
-            </label>
+            @for (event of notificationOptions; track event.value) {
+              <label class="flex items-center gap-2" [for]="event.value" hlmLabel>
+                <hlm-checkbox
+                  [id]="event.value"
+                  [checked]="form.controls.notificationEvents.value.includes(event.value)"
+                  (checkedChange)="toggleNotification(event.value)" />
+                {{ event.label | transloco }}
+              </label>
+            }
             <label class="grid gap-2" hlmLabel for="reminderOffsetsMinutes">
               {{ 'maintenance.offsets' | transloco }}
               <input
@@ -208,6 +207,12 @@ export class MaintenanceEditPage {
   protected readonly monitors = signal<BackendType['MonitorMinResponse'][]>([]);
   protected readonly selectedMonitorIds = signal(new Set<string>());
 
+  protected readonly notificationOptions = [
+    {value: 'SCHEDULED', label: 'maintenance.scheduled'},
+    {value: 'STARTED', label: 'maintenance.started'},
+    {value: 'ENDED', label: 'maintenance.ended'},
+  ] as const;
+
   protected readonly form = this.formBuilder.group({
     title: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(70)]],
     internalDescription: [''],
@@ -221,9 +226,7 @@ export class MaintenanceEditPage {
       this.formBuilder.control<BackendType['CreateMaintenanceDto']['visibility']>('INTERNAL'),
     alertBehavior:
       this.formBuilder.control<BackendType['CreateMaintenanceDto']['alertBehavior']>('SUPPRESS'),
-    notifyScheduled: [false],
-    notifyStarted: [true],
-    notifyEnded: [true],
+    notificationEvents: this.formBuilder.control<NotificationEvent[]>(['STARTED', 'ENDED']),
     reminderOffsetsMinutes: ['15'],
   });
 
@@ -266,13 +269,20 @@ export class MaintenanceEditPage {
         timeZone: maintenance.timeZone,
         visibility: maintenance.visibility,
         alertBehavior: maintenance.alertBehavior,
-        notifyScheduled: maintenance.notifyScheduled,
-        notifyStarted: maintenance.notifyStarted,
-        notifyEnded: maintenance.notifyEnded,
+        notificationEvents: maintenance.notificationEvents,
         reminderOffsetsMinutes: maintenance.reminderOffsetsMinutes.join(','),
       });
       this.selectedMonitorIds.set(new Set(maintenance.monitors.map((monitor) => monitor.id)));
     });
+  }
+
+  protected toggleNotification(event: NotificationEvent) {
+    const control = this.form.controls.notificationEvents;
+    const selected = control.value;
+    control.setValue(
+      selected.includes(event) ? selected.filter((item) => item !== event) : [...selected, event],
+    );
+    control.markAsDirty();
   }
 
   protected toggleMonitor(id: string) {
@@ -345,9 +355,7 @@ export class MaintenanceEditPage {
       visibility: value.visibility,
       alertBehavior: value.alertBehavior,
       monitorIds: [...this.selectedMonitorIds()],
-      notifyScheduled: value.notifyScheduled,
-      notifyStarted: value.notifyStarted,
-      notifyEnded: value.notifyEnded,
+      notificationEvents: value.notificationEvents,
       reminderOffsetsMinutes: value.reminderOffsetsMinutes
         .split(',')
         .map((it) => Number.parseInt(it.trim(), 10))

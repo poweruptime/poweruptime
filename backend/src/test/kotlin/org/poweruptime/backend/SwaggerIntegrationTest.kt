@@ -57,7 +57,8 @@ class SwaggerEnabledIntegrationTest(@Autowired private val mockMvc: MockMvc) : B
             status { isOk() }
             jsonPath("$create.properties.startNow.default") { value(false) }
             jsonPath("$create.properties.startsAt.description") { exists() }
-            jsonPath("$create.properties.notifyStarted.default") { value(true) }
+            jsonPath("$create.properties.notificationEvents.default") { isEmpty() }
+            jsonPath("$create.properties.notificationEvents.items.enum[0]") { value("SCHEDULED") }
             jsonPath("$create.properties.reminderOffsetsMinutes.default[0]") { value(15) }
         }
     }

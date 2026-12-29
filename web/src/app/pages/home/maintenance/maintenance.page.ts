@@ -1,4 +1,4 @@
-import {DatePipe} from '@angular/common';
+import {DatePipe, NgTemplateOutlet} from '@angular/common';
 import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
 import {FormControl, ReactiveFormsModule, Validators} from '@angular/forms';
 import {RouterLink} from '@angular/router';
@@ -9,6 +9,7 @@ import {HlmButtonImports} from '@spartan-ng/helm/button';
 import {HlmCardImports} from '@spartan-ng/helm/card';
 import {HlmTabsImports} from '@spartan-ng/helm/tabs';
 
+import type {BackendType} from '@app/api';
 import {ShadowRender} from '@app/components';
 import {Editor} from '@app/components/editor';
 import {MaintenanceTimeline} from '@app/components/maintenance-timeline';
@@ -104,7 +105,7 @@ import {MaintenanceState} from './maintenance.types';
                       }
                       @if (maintenance.visibility === 'PUBLIC' && !composing()) {
                         <button
-                          (click)="composing.set(maintenance.id)"
+                          (click)="openEditor(maintenance.id)"
                           hlmBtn
                           variant="outline"
                           type="button">
@@ -136,29 +137,72 @@ import {MaintenanceState} from './maintenance.types';
                       {{ 'maintenance.publicDescription' | transloco }}
                     </h3>
                   }
-                  <pu-maintenance-timeline
-                    [description]="maintenance.publicDescription"
-                    [updates]="maintenance.updates" />
-                  @if (composing() === maintenance.id) {
+                  <ng-template #composer>
                     <fieldset class="grid gap-3" *isTeamAdmin>
                       <legend class="mb-2 text-sm font-medium">
-                        {{ 'maintenance.addUpdate' | transloco }}
+                        {{
+                          (composing()?.updateId
+                            ? 'maintenance.editUpdate'
+                            : 'maintenance.addUpdate'
+                          ) | transloco
+                        }}
                       </legend>
                       <pu-editor [formControl]="updateBody" />
                       <div class="flex gap-2">
                         <button
-                          [disabled]="updateBody.invalid"
-                          (click)="publish(maintenance.id)"
+                          [disabled]="updateBody.invalid || maintenanceStore.savingUpdate()"
+                          (click)="saveUpdate()"
                           hlmBtn
                           type="button">
-                          {{ 'maintenance.publish' | transloco }}
+                          {{
+                            (composing()?.updateId ? 'general.save' : 'maintenance.publish')
+                              | transloco
+                          }}
                         </button>
-                        <button (click)="closeEditor()" hlmBtn variant="outline" type="button">
+                        <button
+                          [disabled]="maintenanceStore.savingUpdate()"
+                          (click)="closeEditor()"
+                          hlmBtn
+                          variant="outline"
+                          type="button">
                           {{ 'general.cancel' | transloco }}
                         </button>
                       </div>
                     </fieldset>
+                  </ng-template>
+                  <ng-template #actions let-update>
+                    @if (composing()?.updateId === update.id) {
+                      <ng-container [ngTemplateOutlet]="composer" />
+                    } @else if (!composing()) {
+                      <div class="mt-1 flex gap-1">
+                        <button
+                          (click)="openEditor(maintenance.id, update)"
+                          type="button"
+                          hlmBtn
+                          size="sm"
+                          variant="outline">
+                          {{ 'general.edit' | transloco }}
+                        </button>
+                        <button
+                          (click)="removeUpdate(maintenance.id, update.id)"
+                          type="button"
+                          hlmBtn
+                          size="sm"
+                          variant="ghost">
+                          {{ 'general.delete' | transloco }}
+                        </button>
+                      </div>
+                    }
+                  </ng-template>
+                  @if (composing()?.id === maintenance.id && !composing()?.updateId) {
+                    <ng-container [ngTemplateOutlet]="composer" />
                   }
+                  <pu-maintenance-timeline
+                    [actions]="
+                      selectedTeamStore.selectedTeam()?.role === 'ADMIN' ? actions : undefined
+                    "
+                    [description]="maintenance.publicDescription"
+                    [updates]="maintenance.updates" />
                 }
                 <div class="text-muted-foreground text-sm">
                   {{ 'maintenance.count' | transloco: {count: maintenance.monitors.length} }}
@@ -181,6 +225,7 @@ import {MaintenanceState} from './maintenance.types';
     MaintenanceTimeline,
     RouterLink,
     DatePipe,
+    NgTemplateOutlet,
     NgIcon,
     HlmButtonImports,
     HlmCardImports,
@@ -192,33 +237,45 @@ export class MaintenancePage {
   protected readonly maintenanceStore = inject(MaintenanceStore);
   protected readonly selectedTeamStore = inject(SelectedTeamStore);
 
-  protected readonly composing = signal<string | undefined>(undefined);
+  protected readonly composing = signal<{id: string; updateId?: string} | undefined>(undefined);
   protected readonly updateBody = new FormControl('', {
     nonNullable: true,
     validators: [Validators.required],
   });
+
+  protected openEditor(id: string, update?: BackendType['MaintenanceUpdateRecord']) {
+    this.updateBody.reset(update?.body ?? '');
+    this.composing.set({id, updateId: update?.id});
+  }
 
   protected closeEditor() {
     this.updateBody.reset();
     this.composing.set(undefined);
   }
 
-  protected publish(id: string) {
+  protected saveUpdate() {
+    const draft = this.composing();
     const body = this.updateBody.value?.trim();
-    if (!body) return;
-    this.maintenanceStore.publish({
-      id,
+    if (!draft || !body) return;
+    this.maintenanceStore.saveUpdate({
+      ...draft,
       body,
-      onPublished: () => {
-        if (this.composing() === id) this.closeEditor();
+      onSaved: () => {
+        if (this.composing() === draft) this.closeEditor();
       },
     });
+  }
+
+  protected removeUpdate(id: string, updateId: string) {
+    if (window.confirm(translate('maintenance.confirmDeleteUpdate'))) {
+      this.maintenanceStore.deleteUpdate({id, updateId});
+    }
   }
 
   protected finish(id: string, title: string) {
     if (window.confirm(translate('maintenance.confirmFinish', {title}))) {
       this.maintenanceStore.finish(id);
-      if (this.composing() === id) this.closeEditor();
+      if (this.composing()?.id === id) this.closeEditor();
     }
   }
 
@@ -234,7 +291,7 @@ export class MaintenancePage {
   protected remove(id: string, title: string) {
     if (window.confirm(translate('maintenance.confirm', {title}))) {
       this.maintenanceStore.delete(id);
-      if (this.composing() === id) this.closeEditor();
+      if (this.composing()?.id === id) this.closeEditor();
     }
   }
 

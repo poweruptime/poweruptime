@@ -20,6 +20,7 @@ import org.poweruptime.backend.core.domain.Page
 import org.poweruptime.backend.core.domain.findIdByPublicIdOrThrow
 import org.poweruptime.backend.core.dto.Pageable
 import org.poweruptime.backend.core.exceptions.BadRequestException
+import org.poweruptime.backend.core.exceptions.NotFoundException
 import org.poweruptime.backend.core.utils.orThrowNotFound
 import org.poweruptime.backend.features.maintenance.dto.CreateMaintenanceDto
 import org.poweruptime.backend.features.maintenance.dto.EditActiveMaintenanceDto
@@ -27,6 +28,7 @@ import org.poweruptime.backend.features.maintenance.dto.UpdateMaintenanceDto
 import org.poweruptime.backend.features.maintenance.model.Maintenance
 import org.poweruptime.backend.features.maintenance.model.MaintenanceAlertBehavior
 import org.poweruptime.backend.features.maintenance.model.MaintenanceMonitor
+import org.poweruptime.backend.features.maintenance.model.MaintenanceNotificationEvent
 import org.poweruptime.backend.features.maintenance.model.MaintenanceRecord
 import org.poweruptime.backend.features.maintenance.model.MaintenanceUpdate
 import org.poweruptime.backend.features.maintenance.model.MaintenanceState
@@ -197,16 +199,14 @@ class MaintenanceService(
             it[Maintenance.timeZone] = dto.timeZone
             it[Maintenance.visibility] = dto.visibility
             it[Maintenance.alertBehavior] = dto.alertBehavior
-            it[Maintenance.notifyScheduled] = dto.notifyScheduled
-            it[Maintenance.notifyStarted] = dto.notifyStarted
-            it[Maintenance.notifyEnded] = dto.notifyEnded
+            it[Maintenance.notificationEvents] = dto.notificationEvents.distinct().map { event -> event.name }
             it[Maintenance.reminderOffsetsMinutes] = normalizeReminderOffsets(dto.reminderOffsetsMinutes)
             it[Maintenance.reminderSentOffsetsMinutes] = emptyList()
         }.let { getById(it.value) }
 
         replaceMonitors(maintenance.id, monitors)
 
-        if (dto.notifyScheduled) {
+        if (MaintenanceNotificationEvent.SCHEDULED in dto.notificationEvents) {
             sendMaintenanceNotifications(maintenance, monitors, "Maintenance scheduled")
             markScheduledNotified(maintenance.id)
         }
@@ -236,9 +236,7 @@ class MaintenanceService(
             it[timeZone] = dto.timeZone
             it[visibility] = dto.visibility
             it[alertBehavior] = dto.alertBehavior
-            it[notifyScheduled] = dto.notifyScheduled
-            it[notifyStarted] = dto.notifyStarted
-            it[notifyEnded] = dto.notifyEnded
+            it[Maintenance.notificationEvents] = dto.notificationEvents.distinct().map { event -> event.name }
             it[reminderOffsetsMinutes] = normalizeReminderOffsets(dto.reminderOffsetsMinutes)
             it[reminderSentOffsetsMinutes] = emptyList()
         }
@@ -277,17 +275,43 @@ class MaintenanceService(
         complete(window, now)
     }
 
+    private fun publicWindow(publicId: String): MaintenanceRecord {
+        val window = lookup(publicId, lock = true)
+        if (window.visibility != MaintenanceVisibility.PUBLIC) {
+            throw BadRequestException("Updates require a public maintenance window")
+        }
+        return window
+    }
+
     @Transactional
     fun publish(publicId: String, html: String) {
-        val window = lookup(publicId, lock = true)
-        if (window.visibility != MaintenanceVisibility.PUBLIC || html.isBlank()) {
-            throw BadRequestException("A public maintenance window and update text are required")
-        }
+        val window = publicWindow(publicId)
+        if (html.isBlank()) throw BadRequestException("Update text is required")
         MaintenanceUpdate.insertAndGetId {
             it[maintenanceId] = window.id
             it[publishedAt] = Instant.now()
             it[body] = html
         }
+    }
+
+    private fun updateInWindow(windowId: ULong, updateId: String) =
+        (MaintenanceUpdate.maintenanceId eq windowId) and (MaintenanceUpdate.publicId eq updateId)
+
+    @Transactional
+    fun editUpdate(publicId: String, updateId: String, html: String) {
+        val window = publicWindow(publicId)
+        if (html.isBlank()) throw BadRequestException("Update text is required")
+        val changed = MaintenanceUpdate.update({ updateInWindow(window.id, updateId) }) {
+            it[body] = html
+        }
+        if (changed == 0) throw NotFoundException("Maintenance update not found")
+    }
+
+    @Transactional
+    fun deleteUpdate(publicId: String, updateId: String) {
+        val window = publicWindow(publicId)
+        val deleted = MaintenanceUpdate.deleteWhere { updateInWindow(window.id, updateId) }
+        if (deleted == 0) throw NotFoundException("Maintenance update not found")
     }
 
     @Transactional
@@ -341,7 +365,7 @@ class MaintenanceService(
             Maintenance.update({ Maintenance.id eq maintenance.id }) {
                 it[startedAt] = now
             }
-            if (maintenance.notifyStarted) {
+            if (MaintenanceNotificationEvent.STARTED in maintenance.notificationEvents) {
                 sendMaintenanceNotifications(maintenance, monitors, "Maintenance started")
                 Maintenance.update({ Maintenance.id eq maintenance.id }) {
                     it[startedNotifiedAt] = now
@@ -372,7 +396,7 @@ class MaintenanceService(
             it[endedAt] = now
         }
         releaseMonitors(monitors, now)
-        if (maintenance.notifyEnded) {
+        if (MaintenanceNotificationEvent.ENDED in maintenance.notificationEvents) {
             sendMaintenanceNotifications(maintenance, monitors, "Maintenance ended")
             Maintenance.update({ Maintenance.id eq maintenance.id }) {
                 it[endedNotifiedAt] = now

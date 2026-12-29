@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
 import org.poweruptime.backend.core.utils.Database
 import org.poweruptime.backend.features.maintenance.model.MaintenanceAlertBehavior
+import org.poweruptime.backend.features.maintenance.model.MaintenanceNotificationEvent
 import org.poweruptime.backend.features.maintenance.model.MaintenanceRecord
 import org.poweruptime.backend.features.maintenance.model.MaintenanceState
 import org.poweruptime.backend.features.maintenance.model.MaintenanceUpdateRecord
@@ -27,9 +28,7 @@ data class MaintenanceResponse(
     val timeZone: String,
     val visibility: MaintenanceVisibility,
     val alertBehavior: MaintenanceAlertBehavior,
-    val notifyScheduled: Boolean,
-    val notifyStarted: Boolean,
-    val notifyEnded: Boolean,
+    val notificationEvents: List<MaintenanceNotificationEvent>,
     val reminderOffsetsMinutes: List<Int>,
     val startedAt: Instant?,
     val endedAt: Instant?,
@@ -48,9 +47,7 @@ data class MaintenanceResponse(
         timeZone = maintenance.timeZone,
         visibility = maintenance.visibility,
         alertBehavior = maintenance.alertBehavior,
-        notifyScheduled = maintenance.notifyScheduled,
-        notifyStarted = maintenance.notifyStarted,
-        notifyEnded = maintenance.notifyEnded,
+        notificationEvents = maintenance.notificationEvents,
         reminderOffsetsMinutes = maintenance.reminderOffsetsMinutes,
         startedAt = maintenance.startedAt,
         endedAt = maintenance.endedAt,
@@ -99,12 +96,12 @@ data class CreateMaintenanceDto(
     @get:NotNull val monitorIds: List<String>,
     @get:Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, defaultValue = "false")
     val startNow: Boolean = false,
-    @get:Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, defaultValue = "false")
-    val notifyScheduled: Boolean = false,
-    @get:Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, defaultValue = "true")
-    val notifyStarted: Boolean = true,
-    @get:Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, defaultValue = "true")
-    val notifyEnded: Boolean = true,
+    @get:Schema(
+        description = "Lifecycle notifications to send. Omit or send an empty list to disable all three events.",
+        requiredMode = Schema.RequiredMode.NOT_REQUIRED,
+        defaultValue = "[]",
+    )
+    val notificationEvents: List<MaintenanceNotificationEvent> = emptyList(),
     @get:Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, defaultValue = "[15]")
     val reminderOffsetsMinutes: List<Int> = listOf(15),
 )
@@ -122,12 +119,12 @@ data class UpdateMaintenanceDto(
     @get:NotNull val alertBehavior: MaintenanceAlertBehavior,
     @get:Schema(description = "Select at least one monitor belonging to this team.")
     @get:NotNull val monitorIds: List<String>,
-    @get:Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, defaultValue = "false")
-    val notifyScheduled: Boolean = false,
-    @get:Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, defaultValue = "true")
-    val notifyStarted: Boolean = true,
-    @get:Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, defaultValue = "true")
-    val notifyEnded: Boolean = true,
+    @get:Schema(
+        description = "Lifecycle notifications to send. Omit or send an empty list to disable all three events.",
+        requiredMode = Schema.RequiredMode.NOT_REQUIRED,
+        defaultValue = "[]",
+    )
+    val notificationEvents: List<MaintenanceNotificationEvent> = emptyList(),
     @get:Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, defaultValue = "[15]")
     val reminderOffsetsMinutes: List<Int> = listOf(15),
 )
