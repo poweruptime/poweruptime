@@ -167,6 +167,7 @@ object ModelFactory {
         methodId = methodId,
         title = title,
         message = "Test Message",
+        queuedAt = Instant.now(),
         pickedUpAt = pickedUpAt,
         id = getId(),
         publicId = RandomGenerator.nanoId(NANO_ID_MAX_LENGTH),

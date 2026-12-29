@@ -290,6 +290,7 @@ private fun NotificationMethodRecord.getTestSubNotification():
             methodId = this.id,
             title = title,
             message = message,
+            queuedAt = now,
             pickedUpAt = now,
             sentAt = null,
             error = null,

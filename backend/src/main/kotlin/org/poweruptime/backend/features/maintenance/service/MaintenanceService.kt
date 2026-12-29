@@ -1,5 +1,6 @@
 package org.poweruptime.backend.features.maintenance.service
 
+import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
@@ -14,6 +15,7 @@ import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insertAndGetId
+import org.jetbrains.exposed.v1.jdbc.orWhere
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
@@ -23,6 +25,8 @@ import org.poweruptime.backend.core.dto.Pageable
 import org.poweruptime.backend.core.exceptions.BadRequestException
 import org.poweruptime.backend.core.exceptions.NotFoundException
 import org.poweruptime.backend.core.utils.orThrowNotFound
+import org.poweruptime.backend.features.maintenance.domain.findSuppressedMonitorIds
+import org.poweruptime.backend.features.maintenance.domain.hasNotEnded
 import org.poweruptime.backend.features.maintenance.dto.CreateMaintenanceDto
 import org.poweruptime.backend.features.maintenance.dto.EditActiveMaintenanceDto
 import org.poweruptime.backend.features.maintenance.dto.UpdateMaintenanceDto
@@ -37,6 +41,7 @@ import org.poweruptime.backend.features.maintenance.model.MaintenanceUpdateRecor
 import org.poweruptime.backend.features.maintenance.model.MaintenanceVisibility
 import org.poweruptime.backend.features.maintenance.model.rowToMaintenanceJoinMonitorRecord
 import org.poweruptime.backend.features.maintenance.model.rowToMaintenanceRecord
+import org.poweruptime.backend.features.monitor.domain.lockByIds
 import org.poweruptime.backend.features.monitor.model.CheckResult
 import org.poweruptime.backend.features.monitor.model.Monitor
 import org.poweruptime.backend.features.monitor.model.MonitorRecord
@@ -46,7 +51,6 @@ import org.poweruptime.backend.features.monitor.model.rowToMonitorRecord
 import org.poweruptime.backend.features.monitor.service.MonitorService
 import org.poweruptime.backend.features.monitor.service.ensureAllMonitorsInTeam
 import org.poweruptime.backend.features.notification.service.NotificationService
-import org.poweruptime.backend.features.notification.service.SubNotificationService
 import org.poweruptime.backend.features.team.model.Team
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -60,7 +64,6 @@ import java.time.ZoneId
 class MaintenanceService(
     private val monitorService: MonitorService,
     private val notificationService: NotificationService,
-    private val subNotificationService: SubNotificationService,
 ) {
     fun getIdByPublicId(publicId: String): ULong = Maintenance.findIdByPublicIdOrThrow(publicId)
 
@@ -88,7 +91,7 @@ class MaintenanceService(
     private fun lookup(publicId: String, lock: Boolean): MaintenanceRecord {
         val query = Maintenance.selectAll()
             .where { (Maintenance.publicId eq publicId) and Maintenance.deleted.isNull() }
-        if (lock) query.forUpdate()
+        if (lock) query.forUpdate(rowLock)
         return query.firstOrNull()?.let { Maintenance.rowToMaintenanceRecord(it) }.orThrowNotFound()
     }
 
@@ -97,8 +100,6 @@ class MaintenanceService(
         .selectAll()
         .where { MaintenanceMonitor.maintenanceId eq maintenanceId }
         .map { Monitor.rowToMonitorRecord(it) }
-
-    private fun Maintenance.hasNotEnded(now: Instant) = endsAt.isNull() or (endsAt greater now)
 
     fun getAllPaginated(pageable: Pageable, teamId: ULong, state: MaintenanceState?): Page<MaintenanceRecord> {
         val now = Instant.now()
@@ -223,6 +224,9 @@ class MaintenanceService(
 
     @Transactional
     fun update(dto: UpdateMaintenanceDto): MaintenanceRecord {
+        val now = Instant.now()
+        val startsNow = dto.startsAt <= now
+        if (startsNow) lockProcessableWindows(now, dto.id)
         val old = lookup(dto.id, lock = true)
         if (old.startedAt != null) {
             throw BadRequestException("Started maintenance cannot be edited")
@@ -245,7 +249,7 @@ class MaintenanceService(
             if (dto.startsAt != old.startsAt) it[reminderSentOffsetsMinutes] = emptyList()
         }
         replaceMonitors(old.id, monitors)
-        if (dto.startsAt <= Instant.now()) processDueMaintenances()
+        if (startsNow) processDueMaintenances(now)
         return getByPublicId(dto.id)
     }
 
@@ -342,16 +346,7 @@ class MaintenanceService(
      * delete locks in the same order, so it neither deadlocks nor releases a monitor that a starting window suppresses.
      */
     private fun lockDueWindows(now: Instant) {
-        val due = Maintenance
-            .select(Maintenance.id, Maintenance.startsAt)
-            .where {
-                Maintenance.deleted.isNull() and
-                    Maintenance.endedAt.isNull() and
-                    (Maintenance.startedAt.isNull() or (Maintenance.endsAt lessEq now))
-            }
-            .orderBy(Maintenance.id)
-            .forUpdate()
-            .toList()
+        val due = lockProcessableWindows(now)
             .filter { it[Maintenance.startsAt] <= now }
             .map { it[Maintenance.id].value }
         if (due.isEmpty()) return
@@ -361,16 +356,20 @@ class MaintenanceService(
             .where { MaintenanceMonitor.maintenanceId inList due }
             .map { it[MaintenanceMonitor.monitorId] }
             .distinct()
-        lockMonitors(monitorIds)
+        Monitor.lockByIds(monitorIds)
     }
 
-    // Unlike FOR UPDATE, this does not conflict with the foreign key locks of concurrent inserts.
-    private fun lockMonitors(ids: List<ULong>) {
-        Monitor.select(Monitor.id)
-            .where { Monitor.id inList ids }
-            .orderBy(Monitor.id)
-            .forUpdate(ForUpdateOption.PostgreSQL.ForNoKeyUpdate())
-            .toList()
+    /** An edit that starts its window right away passes it as [including], so that it is locked in id order too. */
+    private fun lockProcessableWindows(now: Instant, including: String? = null): List<ResultRow> {
+        val query = Maintenance
+            .select(Maintenance.id, Maintenance.startsAt)
+            .where {
+                Maintenance.deleted.isNull() and
+                    Maintenance.endedAt.isNull() and
+                    (Maintenance.startedAt.isNull() or (Maintenance.endsAt lessEq now))
+            }
+        including?.let { publicId -> query.orWhere { Maintenance.publicId eq publicId } }
+        return query.orderBy(Maintenance.id).forUpdate(rowLock).toList()
     }
 
     private fun startDueMaintenances(now: Instant) {
@@ -382,7 +381,7 @@ class MaintenanceService(
                     (Maintenance.startsAt lessEq now)
             }
             .orderBy(Maintenance.id)
-            .forUpdate()
+            .forUpdate(rowLock)
             .map { Maintenance.rowToMaintenanceRecord(it) }
 
         due.forEach { maintenance ->
@@ -425,7 +424,7 @@ class MaintenanceService(
                     (Maintenance.endsAt lessEq now)
             }
             .orderBy(Maintenance.id)
-            .forUpdate()
+            .forUpdate(rowLock)
             .map { Maintenance.rowToMaintenanceRecord(it) }
 
         due.forEach { complete(it, now) }
@@ -447,7 +446,7 @@ class MaintenanceService(
 
     private fun releaseMonitors(monitors: List<MonitorRecord>, now: Instant) {
         // Serialize overlapping starts and cancellations before checking which windows still own the pause.
-        lockMonitors(monitors.map { it.id })
+        Monitor.lockByIds(monitors.map { it.id })
         val owned = Monitor.select(Monitor.id)
             .where {
                 (Monitor.id inList monitors.map { it.id }) and
@@ -455,17 +454,7 @@ class MaintenanceService(
             }
             .map { it[Monitor.id].value }
         if (owned.isEmpty()) return
-        val stillSuppressed = Maintenance.innerJoin(MaintenanceMonitor)
-            .select(MaintenanceMonitor.monitorId)
-            .where {
-                (MaintenanceMonitor.monitorId inList owned) and Maintenance.deleted.isNull() and
-                    Maintenance.startedAt.isNotNull() and Maintenance.endedAt.isNull() and
-                    (Maintenance.alertBehavior eq MaintenanceAlertBehavior.SUPPRESS) and
-                    Maintenance.hasNotEnded(now)
-            }
-            .map { it[MaintenanceMonitor.monitorId] }
-            .toSet()
-        val release = owned - stillSuppressed
+        val release = owned - Maintenance.findSuppressedMonitorIds(owned, now)
         if (release.isNotEmpty()) {
             Monitor.update({ Monitor.id inList release }) {
                 it[status] = MonitorStatus.PENDING
@@ -483,7 +472,7 @@ class MaintenanceService(
                     (Maintenance.startsAt greater now)
             }
             .orderBy(Maintenance.id)
-            .forUpdate()
+            .forUpdate(rowLock)
             .map { Maintenance.rowToMaintenanceRecord(it) }
 
         upcoming.forEach { maintenance ->
@@ -516,7 +505,7 @@ class MaintenanceService(
         monitors: List<MonitorRecord>,
         title: String,
     ) {
-        monitors.forEach { monitor ->
+        monitors.filter { it.deleted == null }.forEach { monitor ->
             val checkResultId = CheckResult.insertAndGetId {
                 it[monitorId] = monitor.id
                 it[status] = MonitorStatus.MAINTENANCE
@@ -531,12 +520,7 @@ class MaintenanceService(
             val checkResult = CheckResult.rowToCheckResultRecord(
                 CheckResult.selectAll().where { CheckResult.id eq checkResultId }.first(),
             )
-            val notificationJoin = notificationService.send(monitor.id, checkResult, maintenance.id)
-            subNotificationService.queueNotificationsAfterCommit(
-                subNotificationService.getByNotificationId(notificationJoin.notification.id).map {
-                    it.subNotification.id
-                },
-            )
+            notificationService.send(monitor.id, checkResult, maintenance.id, queueLater = true)
         }
     }
 
@@ -596,6 +580,9 @@ class MaintenanceService(
 }
 
 private const val MILLIS_PER_MINUTE = 60_000L
+
+// Unlike FOR UPDATE, this does not conflict with the foreign key locks of concurrent inserts.
+private val rowLock = ForUpdateOption.PostgreSQL.ForNoKeyUpdate()
 
 data class PublicMaintenances(
     val upcoming: List<Pair<MaintenanceRecord, List<MonitorRecord>>> = emptyList(),

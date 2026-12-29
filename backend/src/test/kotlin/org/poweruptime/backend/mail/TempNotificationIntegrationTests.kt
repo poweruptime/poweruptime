@@ -12,7 +12,10 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import java.time.Instant
 
-class TempNotificationIntegrationTests(@Autowired val mockMvc: MockMvc) : BaseTestWithReusingContainers() {
+class TempNotificationIntegrationTests(
+    @Autowired val mockMvc: MockMvc,
+    @Autowired val tempNotificationService: TempNotificationService,
+) : BaseTestWithReusingContainers() {
     @Test
     fun `test auto removal success`() {
         val tempNotificationService = TempNotificationService()
@@ -44,6 +47,9 @@ class TempNotificationIntegrationTests(@Autowired val mockMvc: MockMvc) : BaseTe
 
     @Test
     fun `test get`() {
+        tempNotificationService.addNotification(
+            TempNotification(to = "test", subject = "test", body = "test", bodyHTML = "<div>test</div>"),
+        )
         mockMvc.get("/v1/public/temp-notification").andExpect {
             status { isOk() }
             content {

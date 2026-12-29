@@ -3,13 +3,17 @@ package org.poweruptime.backend
 import org.assertj.core.api.Assertions.assertThat
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.insertAndGetId
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import org.jetbrains.exposed.v1.jdbc.update
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.mockito.Mockito
 import org.poweruptime.backend.amqp.RabbitMQ
+import org.poweruptime.backend.amqp.RabbitMQService
 import org.poweruptime.backend.core.BaseTestWithReusingContainers
 import org.poweruptime.backend.core.ClearInitDatabase
 import org.poweruptime.backend.core.MockUser
@@ -22,20 +26,28 @@ import org.poweruptime.backend.features.maintenance.dto.PublicMaintenanceRespons
 import org.poweruptime.backend.features.maintenance.dto.UpdateMaintenanceDto
 import org.poweruptime.backend.features.maintenance.model.MaintenanceAlertBehavior
 import org.poweruptime.backend.features.maintenance.model.MaintenanceNotificationEvent
+import org.poweruptime.backend.features.maintenance.model.MaintenanceRecord
 import org.poweruptime.backend.features.maintenance.model.MaintenanceVisibility
 import org.poweruptime.backend.features.maintenance.service.MaintenanceService
 import org.poweruptime.backend.features.monitor.checker.MonitorCheckContext
 import org.poweruptime.backend.features.monitor.checker.MonitorNotificationHandler
+import org.poweruptime.backend.features.monitor.domain.findByMonitorIdAndPickedUpBetween
 import org.poweruptime.backend.features.monitor.model.CheckResult
 import org.poweruptime.backend.features.monitor.model.MonitorStatus
 import org.poweruptime.backend.features.monitor.service.CheckResultService
 import org.poweruptime.backend.features.monitor.service.CheckResultStatisticsService
 import org.poweruptime.backend.features.monitor.service.MonitorService
+import org.poweruptime.backend.features.monitor.service.calculateUptimeFromCheckResults
+import org.poweruptime.backend.features.monitor.service.myFormat
+import org.poweruptime.backend.features.notification.NotificationListener
 import org.poweruptime.backend.features.notification.model.MonitorNotificationMethod
 import org.poweruptime.backend.features.notification.model.Notification
+import org.poweruptime.backend.features.notification.model.SubNotification
+import org.poweruptime.backend.features.notification.service.SubNotificationService
 import org.poweruptime.backend.features.statusPage.dto.CreateStatusPageDto
 import org.poweruptime.backend.features.statusPage.dto.StatusPageGroupDto
 import org.poweruptime.backend.features.statusPage.service.StatusPageService
+import org.springframework.amqp.AmqpException
 import org.springframework.amqp.core.BindingBuilder
 import org.springframework.amqp.core.FanoutExchange
 import org.springframework.amqp.core.Queue
@@ -64,6 +76,8 @@ class MaintenanceIntegrationTest(
     @Autowired private val statistics: CheckResultStatisticsService,
     @Autowired private val transactionManager: PlatformTransactionManager,
     @Autowired private val rabbitAdmin: RabbitAdmin,
+    @Autowired private val subNotifications: SubNotificationService,
+    @Autowired private val listener: NotificationListener,
 ) : BaseTestWithReusingContainers() {
     private val monitorId = "k6A6bEK7C9pC"
     private val now = Instant.now()
@@ -454,29 +468,30 @@ class MaintenanceIntegrationTest(
             .map { it[CheckResult.title] }
     }
 
+    private fun edit(maintenance: MaintenanceRecord, startsAt: Instant) = windows.update(
+        UpdateMaintenanceDto(
+            id = maintenance.publicId,
+            title = "Renamed",
+            internalDescription = null,
+            startsAt = startsAt,
+            endsAt = window.endsAt,
+            timeZone = window.timeZone,
+            visibility = window.visibility,
+            alertBehavior = window.alertBehavior,
+            monitorIds = window.monitorIds,
+            reminderOffsetsMinutes = listOf(15),
+        ),
+    )
+
     @Test
     @ClearInitDatabase
     fun `reminders show the remaining time and repeat only when the start changes`() {
         val upcoming = windows.create(window.copy(startsAt = now.plusSeconds(290), reminderOffsetsMinutes = listOf(15)))
-        fun edit(startsAt: Instant) = windows.update(
-            UpdateMaintenanceDto(
-                id = upcoming.publicId,
-                title = "Renamed",
-                internalDescription = null,
-                startsAt = startsAt,
-                endsAt = window.endsAt,
-                timeZone = window.timeZone,
-                visibility = window.visibility,
-                alertBehavior = window.alertBehavior,
-                monitorIds = window.monitorIds,
-                reminderOffsetsMinutes = listOf(15),
-            ),
-        )
         windows.processDueMaintenances(now)
-        edit(upcoming.startsAt)
+        edit(upcoming, upcoming.startsAt)
         windows.processDueMaintenances(now)
         assertThat(noticeTitles(upcoming.id)).containsExactly("Maintenance starts in 5 minutes")
-        edit(now.plusSeconds(350))
+        edit(upcoming, now.plusSeconds(350))
         windows.processDueMaintenances(now.plusSeconds(320))
         assertThat(noticeTitles(upcoming.id))
             .containsExactly("Maintenance starts in 5 minutes", "Maintenance starts in 1 minute")
@@ -524,37 +539,163 @@ class MaintenanceIntegrationTest(
         assertThat(statistics.getPreviousCheck(monitor().id, next)?.id).isEqualTo(skipped)
     }
 
+    private val scheduledNotice = window.copy(
+        startsAt = now.plusSeconds(300),
+        notificationEvents = listOf(MaintenanceNotificationEvent.SCHEDULED),
+    )
+
+    private fun addNotificationMethod() = transaction {
+        MonitorNotificationMethod.insert {
+            it[MonitorNotificationMethod.monitorId] = monitor().id
+            it[notificationMethodId] = 1uL
+        }
+    }
+
     @Test
     @ClearInitDatabase
     fun `maintenance notifications are queued only after the transaction commits`() {
-        transaction {
-            MonitorNotificationMethod.insert {
-                it[MonitorNotificationMethod.monitorId] = monitor().id
-                it[notificationMethodId] = 1uL
-            }
-        }
+        addNotificationMethod()
         val queue = Queue("maintenance-notification-test")
         rabbitAdmin.declareQueue(queue)
         rabbitAdmin.declareBinding(BindingBuilder.bind(queue).to(FanoutExchange(RabbitMQ.NOTIFICATION_EXCHANGE)))
         fun received(timeout: Long) = rabbitAdmin.rabbitTemplate.receive(queue.name, timeout)
         fun createWindow(rollback: Boolean) = TransactionTemplate(transactionManager).executeWithoutResult {
-            windows.create(
-                window.copy(
-                    startsAt = now.plusSeconds(300),
-                    notificationEvents = listOf(MaintenanceNotificationEvent.SCHEDULED),
-                ),
-            )
+            windows.create(scheduledNotice)
+            CompletableFuture.runAsync { subNotifications.queuePending() }.get(10, TimeUnit.SECONDS)
             assertThat(received(500)).isNull()
             if (rollback) it.setRollbackOnly()
         }
         try {
             createWindow(rollback = true)
+            subNotifications.queuePending()
             assertThat(received(500)).isNull()
             createWindow(rollback = false)
+            subNotifications.queuePending()
             assertThat(received(5000)).isNotNull()
+            subNotifications.queuePending()
             assertThat(received(500)).isNull()
         } finally {
             rabbitAdmin.deleteQueue(queue.name)
+        }
+    }
+
+    @Test
+    @ClearInitDatabase
+    fun `a broker outage delays maintenance notifications instead of losing them`() {
+        addNotificationMethod()
+        var available = false
+        val sent = mutableListOf<Any?>()
+        val broker = Mockito.mock(RabbitMQService::class.java) { call ->
+            if (!available) throw AmqpException("Broker unavailable")
+            sent += call.arguments[0]
+            null
+        }
+        val outbox = SubNotificationService(broker)
+        // The rows stay invisible to the scheduled job because this transaction never commits.
+        TransactionTemplate(transactionManager).executeWithoutResult {
+            it.setRollbackOnly()
+            windows.create(scheduledNotice)
+            outbox.queuePending()
+            assertThat(sent).isEmpty()
+            SubNotification.update({ SubNotification.queuedAt.isNull() }) { row ->
+                row[createdAt] = now.minusSeconds(600)
+            }
+            available = true
+            repeat(2) { outbox.queuePending() }
+            assertThat(sent).hasSize(1)
+            listener.notificationQueueConsumer(sent.single().toString())
+            val id = sent.single().toString().toULong()
+            assertThat(subNotifications.getById(id).pickedUpAt).isNotNull()
+            assertThat(subNotifications.getById(id).error).isNotEqualTo("Notification picked up too late")
+        }
+    }
+
+    @Test
+    @ClearInitDatabase
+    fun `resuming a paused monitor keeps an active window in effect`() {
+        monitors.pause(monitor().id)
+        windows.create(window)
+        assertThat(monitors.start(monitor().id).monitor.status).isEqualTo(MonitorStatus.MAINTENANCE)
+        assertThat(monitor().status).isEqualTo(MonitorStatus.MAINTENANCE)
+        windows.processDueMaintenances(now.plusSeconds(610))
+        assertThat(monitor().status).isEqualTo(MonitorStatus.PENDING)
+        monitors.pause(monitor().id)
+        assertThat(monitors.start(monitor().id).monitor.status).isEqualTo(MonitorStatus.PENDING)
+    }
+
+    @Test
+    @ClearInitDatabase
+    fun `deleted monitors receive no lifecycle notices`() {
+        val upcoming = windows.create(
+            window.copy(
+                startsAt = now.plusSeconds(60),
+                notificationEvents = listOf(MaintenanceNotificationEvent.STARTED, MaintenanceNotificationEvent.ENDED),
+            ),
+        )
+        monitors.deleteById(monitor().id)
+        windows.processDueMaintenances(now.plusSeconds(61))
+        windows.processDueMaintenances(now.plusSeconds(610))
+        assertThat(windows.getByPublicId(upcoming.publicId).endedAt).isNotNull()
+        assertThat(windows.getMonitors(upcoming.id)).hasSize(1)
+        assertThat(noticeTitles(upcoming.id)).isEmpty()
+    }
+
+    @Test
+    @ClearInitDatabase
+    fun `lifecycle notices do not change the measured uptime`() = transaction {
+        val id = monitor().id
+        // A range without seeded checks.
+        val start = now.plusSeconds(86_400)
+        val end = start.plusSeconds(180)
+        fun insertCheck(minute: Long, result: MonitorStatus, notice: Boolean = false) = CheckResult.insert {
+            it[CheckResult.monitorId] = id
+            it[status] = result
+            it[previousStatus] = MonitorStatus.DOWN
+            it[pickedUpAt] = start.plusSeconds(minute * 60)
+            it[maintenanceNotice] = notice
+        }
+        insertCheck(0, MonitorStatus.DOWN)
+        insertCheck(1, MonitorStatus.MAINTENANCE, notice = true)
+        insertCheck(2, MonitorStatus.DOWN)
+        for (results in listOf(
+            CheckResult.findByMonitorIdAndPickedUpBetween(id, start, end),
+            CheckResult.findByMonitorIdAndPickedUpBetween(listOf(id), start, end).getValue(id),
+        )) {
+            assertThat(calculateUptimeFromCheckResults(results, start, end)?.myFormat()).isEqualTo("33.30%")
+        }
+    }
+
+    @Test
+    @ClearInitDatabase
+    fun `an edit that starts a window locks all windows in the same order as the scheduler`() {
+        val first = windows.create(window.copy(startsAt = now.plusSeconds(60)))
+        val second = windows.create(window.copy(startsAt = now.plusSeconds(120)))
+        val edit = TransactionTemplate(transactionManager).execute {
+            windows.publish(first.publicId, "<p>Locks the first window</p>")
+            CompletableFuture.runAsync { edit(second, startsAt = now) }.also {
+                assertThrows<TimeoutException> { it.get(1, TimeUnit.SECONDS) }
+                windows.publish(second.publicId, "<p>The edit must not hold this lock yet</p>")
+            }
+        }!!
+        edit.get(10, TimeUnit.SECONDS)
+        assertThat(monitor().status).isEqualTo(MonitorStatus.MAINTENANCE)
+    }
+
+    @Test
+    @ClearInitDatabase
+    fun `checks can reference a window while it is being changed`() {
+        val active = windows.create(window)
+        TransactionTemplate(transactionManager).executeWithoutResult {
+            windows.publish(active.publicId, "<p>Locks the window</p>")
+            CompletableFuture.runAsync {
+                transaction {
+                    CheckResult.insert {
+                        it[CheckResult.monitorId] = monitor().id
+                        it[status] = MonitorStatus.MAINTENANCE
+                        it[maintenanceId] = active.id
+                    }
+                }
+            }.get(5, TimeUnit.SECONDS)
         }
     }
 }

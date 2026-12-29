@@ -100,3 +100,10 @@ alter table notification
 
 create index notification_maintenance_id
     on notification (maintenance_id);
+
+alter table sub_notification
+    add column queued_at timestamp default now();
+
+create index sub_notification_pending
+    on sub_notification (id)
+    where queued_at is null;

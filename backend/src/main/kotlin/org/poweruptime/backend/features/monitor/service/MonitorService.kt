@@ -18,6 +18,8 @@ import org.poweruptime.backend.core.domain.undeleteById
 import org.poweruptime.backend.core.dto.Pageable
 import org.poweruptime.backend.core.exceptions.BadRequestException
 import org.poweruptime.backend.features.authentication.permission.ensureAllInTeam
+import org.poweruptime.backend.features.maintenance.domain.findSuppressedMonitorIds
+import org.poweruptime.backend.features.maintenance.model.Maintenance
 import org.poweruptime.backend.features.monitor.MonitorScheduler
 import org.poweruptime.backend.features.monitor.domain.countMonitorsByTeamIdsGrouped
 import org.poweruptime.backend.features.monitor.domain.countMonitorsByUserGrouped
@@ -25,6 +27,7 @@ import org.poweruptime.backend.features.monitor.domain.findAll
 import org.poweruptime.backend.features.monitor.domain.findAllNoneDeleted
 import org.poweruptime.backend.features.monitor.domain.findByNotificationMethodId
 import org.poweruptime.backend.features.monitor.domain.findJoinTeamByIdOrThrow
+import org.poweruptime.backend.features.monitor.domain.lockByIds
 import org.poweruptime.backend.features.monitor.domain.updateStatus
 import org.poweruptime.backend.features.monitor.dto.CreateMonitorDto
 import org.poweruptime.backend.features.monitor.dto.MonitorDashboardResponse
@@ -45,6 +48,7 @@ import org.poweruptime.backend.features.tag.TagService
 import org.poweruptime.backend.features.team.model.Team
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.Instant
 
 @Suppress("TooManyFunctions")
 @Service
@@ -295,19 +299,20 @@ class MonitorService(
         }
 
     @Transactional
-    fun start(id: ULong): MonitorRecordJoinTeamRecord = getJoinTeamById(id)
-        .also {
+    fun start(id: ULong): MonitorRecordJoinTeamRecord {
+        // A window that is starting or ending holds this lock, so its change is visible below.
+        Monitor.lockByIds(listOf(id))
+        return getJoinTeamById(id).also {
             if (it.monitor.status !== MonitorStatus.MAINTENANCE && it.monitor.status !== MonitorStatus.PAUSED) {
                 throw BadRequestException("Monitor can only start if it's paused or in maintenance")
             }
 
-            Monitor.updateStatus(it.monitor.id, MonitorStatus.PENDING)
-        }.let {
-            it.monitor.status = MonitorStatus.PENDING
-            it
-        }.also {
+            val suppressed = Maintenance.findSuppressedMonitorIds(listOf(id), Instant.now()).isNotEmpty()
+            it.monitor.status = if (suppressed) MonitorStatus.MAINTENANCE else MonitorStatus.PENDING
+            Monitor.updateStatus(id, it.monitor.status, scheduledMaintenance = suppressed)
             it.monitor.start()
         }
+    }
 
     @Transactional
     fun startAll(monitors: List<MonitorRecord> = getAllNoneDeleted()) {

@@ -42,8 +42,9 @@ type NotificationEvent = BackendType['MaintenanceResponse']['notificationEvents'
             form.invalid ||
             (!active && !form.controls.startNow.value && !form.controls.startsAt.value) ||
             (!form.controls.openEnded.value && !form.controls.endsAt.value) ||
-            !selectedMonitorIds().size ||
+            (!active && !selectedMonitorIds().size) ||
             maintenanceStore.loading() ||
+            maintenanceStore.saving() ||
             maintenanceStore.maintenance()?.state === 'COMPLETED' ||
             (active && !maintenanceStore.maintenance()?.startedAt) ||
             !!maintenanceStore.error()
@@ -145,6 +146,7 @@ type NotificationEvent = BackendType['MaintenanceResponse']['notificationEvents'
                   <label class="flex items-center gap-2 rounded-md border p-3 text-sm" hlmLabel>
                     <input
                       [checked]="selectedMonitorIds().has(monitor.id)"
+                      [disabled]="maintenanceStore.saving()"
                       (change)="toggleMonitor(monitor.id)"
                       type="checkbox" />
                     {{ monitor.name }}
@@ -162,6 +164,7 @@ type NotificationEvent = BackendType['MaintenanceResponse']['notificationEvents'
                 <hlm-checkbox
                   [id]="event.value"
                   [checked]="form.controls.notificationEvents.value.includes(event.value)"
+                  [disabled]="maintenanceStore.saving()"
                   (checkedChange)="toggleNotification(event.value)" />
                 {{ event.label | transloco }}
               </label>
@@ -206,6 +209,7 @@ export class MaintenanceEditPage {
 
   protected readonly monitors = signal<BackendType['MonitorMinResponse'][]>([]);
   protected readonly selectedMonitorIds = signal(new Set<string>());
+  private monitorsTeamId?: string;
 
   protected readonly notificationOptions = [
     {value: 'SCHEDULED', label: 'maintenance.scheduled'},
@@ -236,8 +240,11 @@ export class MaintenanceEditPage {
     effect((onCleanup) => {
       const teamId = this.selectedTeamStore.selectedTeamId();
       this.monitors.set([]);
-      // An existing window sets its own selection when it loads.
-      if (!this.maintenanceId()) this.selectedMonitorIds.set(new Set());
+      // The list no longer shows monitors selected for the previous team.
+      if (teamId && this.monitorsTeamId && teamId !== this.monitorsTeamId) {
+        this.selectedMonitorIds.set(new Set());
+      }
+      this.monitorsTeamId = teamId ?? this.monitorsTeamId;
       if (
         !teamId ||
         (this.maintenanceId() && !this.maintenanceStore.maintenance()) ||
@@ -276,6 +283,15 @@ export class MaintenanceEditPage {
       });
       this.selectedMonitorIds.set(new Set(maintenance.monitors.map((monitor) => monitor.id)));
     });
+
+    // The saved record replaces the form values, so changes made while saving would be lost.
+    effect(() => {
+      if (this.maintenanceStore.saving()) {
+        this.form.disable();
+      } else {
+        this.form.enable();
+      }
+    });
   }
 
   protected toggleNotification(event: NotificationEvent) {
@@ -303,9 +319,10 @@ export class MaintenanceEditPage {
     const value = this.form.getRawValue();
     const id = this.maintenanceId();
     const teamId = this.selectedTeamStore.selectedTeamId();
-    if (!teamId || this.form.invalid || !this.selectedMonitorIds().size) return;
-    let startsAt: string | undefined;
     const current = this.maintenanceStore.maintenance();
+    if (!teamId || this.form.invalid || this.maintenanceStore.saving()) return;
+    if (current?.state !== 'ACTIVE' && !this.selectedMonitorIds().size) return;
+    let startsAt: string | undefined;
     let endsAt: string | undefined;
     try {
       startsAt =

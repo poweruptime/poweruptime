@@ -14,12 +14,20 @@ import {BackendType, injectAPI} from '@app/api';
 import {allPages} from './all-pages';
 import {MaintenanceState} from './maintenance.types';
 
+// A save can finish after another record was opened. That record must stay loaded.
+const replaceLoaded =
+  (saved: BackendType['MaintenanceResponse']) =>
+  ({maintenance}: {maintenance: BackendType['MaintenanceResponse'] | undefined}) => ({
+    maintenance: maintenance?.id === saved.id ? saved : maintenance,
+  });
+
 export const MaintenanceStore = signalStore(
   withState<{
     maintenances: BackendType['MaintenanceResponse'][];
     maintenance: BackendType['MaintenanceResponse'] | undefined;
     state: MaintenanceState;
     loading: boolean;
+    saving: boolean;
     savingUpdate: boolean;
     error: unknown;
   }>({
@@ -27,6 +35,7 @@ export const MaintenanceStore = signalStore(
     maintenance: undefined,
     state: 'UPCOMING',
     loading: false,
+    saving: false,
     savingUpdate: false,
     error: undefined,
   }),
@@ -77,46 +86,52 @@ export const MaintenanceStore = signalStore(
       ),
     ),
     create: rxMethod<BackendType['CreateMaintenanceDto']>(
-      exhaustMap((body) =>
-        api.post('/v1/maintenance', {body}).pipe(
+      exhaustMap((body) => {
+        patchState(store, {saving: true});
+        return api.post('/v1/maintenance', {body}).pipe(
           tapResponse({
             next: () => {
               toast.success(translate('maintenance.created'));
               void router.navigate(['/t', body.teamId, 'maintenance']);
             },
             error: () => toast.error(translate('maintenance.error')),
+            finalize: () => patchState(store, {saving: false}),
           }),
-        ),
-      ),
+        );
+      }),
     ),
     update: rxMethod<BackendType['UpdateMaintenanceDto']>(
-      exhaustMap((body) =>
-        api.put('/v1/maintenance', {body}).pipe(
+      exhaustMap((body) => {
+        patchState(store, {saving: true});
+        return api.put('/v1/maintenance', {body}).pipe(
           tapResponse({
             next: (maintenance) => {
-              patchState(store, {maintenance});
+              patchState(store, replaceLoaded(maintenance));
               toast.success(translate('maintenance.updated'));
             },
             error: () => toast.error(translate('maintenance.error')),
+            finalize: () => patchState(store, {saving: false}),
           }),
-        ),
-      ),
+        );
+      }),
     ),
     editActive: rxMethod<{id: string; body: BackendType['EditActiveMaintenanceDto']}>(
-      exhaustMap(({id, body}) =>
-        api.put('/v1/maintenance/{id}/active', {params: {path: {id}}, body}).pipe(
+      exhaustMap(({id, body}) => {
+        patchState(store, {saving: true});
+        return api.put('/v1/maintenance/{id}/active', {params: {path: {id}}, body}).pipe(
           tapResponse({
             next: (maintenance) => {
-              patchState(store, {maintenance});
+              patchState(store, replaceLoaded(maintenance));
               toast.success(translate('maintenance.updated'));
             },
             error: () => toast.error(translate('maintenance.error')),
+            finalize: () => patchState(store, {saving: false}),
           }),
-        ),
-      ),
+        );
+      }),
     ),
-    finish: rxMethod<string>(
-      concatMap((id) =>
+    finish: rxMethod<{id: string; onSuccess: () => void}>(
+      concatMap(({id, onSuccess}) =>
         api.post('/v1/maintenance/{id}/finish', {params: {path: {id}}}).pipe(
           tapResponse({
             next: () => {
@@ -125,6 +140,7 @@ export const MaintenanceStore = signalStore(
                   maintenances: store.maintenances().filter((item) => item.id !== id),
                 });
               }
+              onSuccess();
               toast.success(translate('maintenance.finished'));
             },
             error: () => toast.error(translate('maintenance.error')),
@@ -182,14 +198,15 @@ export const MaintenanceStore = signalStore(
           ),
       ),
     ),
-    delete: rxMethod<string>(
-      concatMap((id) =>
+    delete: rxMethod<{id: string; onSuccess: () => void}>(
+      concatMap(({id, onSuccess}) =>
         api.delete('/v1/maintenance/{id}', {params: {path: {id}}}).pipe(
           tapResponse({
             next: () => {
               patchState(store, {
                 maintenances: store.maintenances().filter((maintenance) => maintenance.id !== id),
               });
+              onSuccess();
               toast.success(translate('maintenance.deleted'));
             },
             error: () => toast.error(translate('maintenance.error')),

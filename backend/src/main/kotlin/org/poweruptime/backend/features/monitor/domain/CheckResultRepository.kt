@@ -182,13 +182,17 @@ fun CheckResult.findLastByMonitorIds(monitorIds: List<ULong>, limit: Int): List<
         }
 }
 
+/** Finds the processed checks in the range. Maintenance notices are not measurements and would distort the uptime. */
 fun CheckResult.findByMonitorIdAndPickedUpBetween(
     monitorId: ULong,
     start: Instant,
     end: Instant,
 ): List<CheckResultRecord> = selectAll()
     .where {
-        (pickedUpAt greaterEq start) and (pickedUpAt less end) and (CheckResult.monitorId eq monitorId)
+        (pickedUpAt greaterEq start) and
+            (pickedUpAt less end) and
+            (CheckResult.monitorId eq monitorId) and
+            (maintenanceNotice eq false)
     }.orderBy(pickedUpAt, SortOrder.ASC)
     .map {
         rowToCheckResultRecord(it)
@@ -200,7 +204,10 @@ fun CheckResult.findByMonitorIdAndPickedUpBetween(
     end: Instant,
 ): Map<ULong, List<CheckResultRecord>> = selectAll()
     .where {
-        (pickedUpAt greaterEq start) and (pickedUpAt less end) and (CheckResult.monitorId inList monitorId)
+        (pickedUpAt greaterEq start) and
+            (pickedUpAt less end) and
+            (CheckResult.monitorId inList monitorId) and
+            (maintenanceNotice eq false)
     }.orderBy(pickedUpAt, SortOrder.ASC)
     .map {
         rowToCheckResultRecord(it)

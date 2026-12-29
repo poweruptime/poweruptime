@@ -61,13 +61,15 @@ class NotificationListener(
     }
 
     private fun handleLatePickup(join: SubNotificationJoinMethodAndNotificationRecord, pickedUpAt: Instant) {
+        // Null means that the transaction which queued it has not committed yet.
+        val queuedAt = join.subNotification.queuedAt ?: pickedUpAt
         val isLate = pickedUpAt
             .minusSeconds(QUEUE_NOTIFICATION_TIMEOUT_SECONDS)
-            .isAfter(join.subNotification.createdAt)
+            .isAfter(queuedAt)
 
         val duration = Duration
             .between(
-                join.subNotification.createdAt,
+                queuedAt,
                 pickedUpAt,
             ).toMillis()
 

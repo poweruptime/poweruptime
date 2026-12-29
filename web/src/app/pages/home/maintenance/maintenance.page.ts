@@ -261,6 +261,10 @@ export class MaintenancePage {
     this.composing.set(undefined);
   }
 
+  private closeEditorOf(id: string) {
+    if (this.composing()?.id === id) this.closeEditor();
+  }
+
   protected saveUpdate() {
     const draft = this.composing();
     const body = this.updateBody.value?.trim();
@@ -282,8 +286,7 @@ export class MaintenancePage {
 
   protected finish(id: string, title: string) {
     if (window.confirm(translate('maintenance.confirmFinish', {title}))) {
-      this.maintenanceStore.finish(id);
-      if (this.composing()?.id === id) this.closeEditor();
+      this.maintenanceStore.finish({id, onSuccess: () => this.closeEditorOf(id)});
     }
   }
 
@@ -313,8 +316,7 @@ export class MaintenancePage {
 
   protected remove(id: string, title: string) {
     if (window.confirm(translate('maintenance.confirm', {title}))) {
-      this.maintenanceStore.delete(id);
-      if (this.composing()?.id === id) this.closeEditor();
+      this.maintenanceStore.delete({id, onSuccess: () => this.closeEditorOf(id)});
     }
   }
 

@@ -10,6 +10,7 @@ import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.leftJoin
 import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.core.lowerCase
+import org.jetbrains.exposed.v1.core.vendors.ForUpdateOption
 import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -38,9 +39,19 @@ fun Monitor.updateStatus(ids: List<ULong>, newStatus: MonitorStatus): Int = upda
     it[scheduledMaintenance] = false
 }
 
-fun Monitor.updateStatus(id: ULong, newStatus: MonitorStatus): Int = update({ Monitor.id eq id }) {
-    it[status] = newStatus
-    it[scheduledMaintenance] = false
+fun Monitor.updateStatus(id: ULong, newStatus: MonitorStatus, scheduledMaintenance: Boolean = false): Int =
+    update({ Monitor.id eq id }) {
+        it[status] = newStatus
+        it[Monitor.scheduledMaintenance] = scheduledMaintenance
+    }
+
+/** Locks the monitors in id order, without blocking inserts that reference them. */
+fun Monitor.lockByIds(ids: List<ULong>) {
+    select(Monitor.id)
+        .where { Monitor.id inList ids }
+        .orderBy(Monitor.id)
+        .forUpdate(ForUpdateOption.PostgreSQL.ForNoKeyUpdate())
+        .toList()
 }
 
 fun Monitor.findJoinTeamByIdOrThrow(id: ULong): MonitorRecordJoinTeamRecord = innerJoin(Team)

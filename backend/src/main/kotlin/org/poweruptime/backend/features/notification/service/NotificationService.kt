@@ -55,11 +55,13 @@ class NotificationService(private val notificationMethodService: NotificationMet
             )
         }.orThrowNotFound()
 
+    /** With [queueLater], [SubNotificationService.queuePending] queues the sub-notifications instead of the caller. */
     @Transactional
     fun send(
         monitorId: ULong,
         checkResult: CheckResultRecord,
         maintenanceId: ULong? = checkResult.maintenanceId,
+        queueLater: Boolean = false,
     ): NotificationJoinMonitorAndTeamRecord {
         assert(listOf(MonitorStatus.UP, MonitorStatus.DOWN, MonitorStatus.MAINTENANCE).contains(checkResult.status))
 
@@ -78,6 +80,7 @@ class NotificationService(private val notificationMethodService: NotificationMet
             this[SubNotification.methodId] = notificationMethod.id
             this[SubNotification.title] = checkResult.title!!
             this[SubNotification.message] = checkResult.message
+            if (queueLater) this[SubNotification.queuedAt] = null
         }
 
         return getByIdJoinMonitorAndTeam(notificationId)
