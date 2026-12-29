@@ -50,7 +50,7 @@ import {SelectedTeamStore} from '@app/services';
             routerLink="/t/{{ selectedTeamId() }}/maintenance"
             routerLinkActive>
             <ng-icon name="lucideCalendarClock" />
-            Maintenance
+            {{ 'general.maintenance' | transloco }}
           </a>
         </li>
         <ng-container *isTeamAdmin>

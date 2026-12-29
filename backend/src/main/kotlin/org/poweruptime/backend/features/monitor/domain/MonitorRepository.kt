@@ -35,10 +35,12 @@ import org.poweruptime.backend.features.team.model.rowToTeamRecord
 
 fun Monitor.updateStatus(ids: List<ULong>, newStatus: MonitorStatus): Int = update({ id inList ids }) {
     it[status] = newStatus
+    it[scheduledMaintenance] = false
 }
 
 fun Monitor.updateStatus(id: ULong, newStatus: MonitorStatus): Int = update({ Monitor.id eq id }) {
     it[status] = newStatus
+    it[scheduledMaintenance] = false
 }
 
 fun Monitor.findJoinTeamByIdOrThrow(id: ULong): MonitorRecordJoinTeamRecord = innerJoin(Team)

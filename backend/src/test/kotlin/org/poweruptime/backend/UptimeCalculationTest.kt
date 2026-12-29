@@ -36,6 +36,7 @@ class UptimeCalculationTest {
             createdAt = Instant.now(),
             updatedAt = Instant.now(),
             monitorId = 1UL,
+            maintenanceId = null,
             timesRetried = null,
             checkedAt = null,
             pingMs = null,

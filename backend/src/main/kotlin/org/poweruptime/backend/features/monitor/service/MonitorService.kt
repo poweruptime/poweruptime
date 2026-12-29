@@ -1,7 +1,9 @@
 package org.poweruptime.backend.features.monitor.service
 
 import kotlinx.coroutines.runBlocking
+import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insertAndGetId
@@ -245,7 +247,10 @@ class MonitorService(
         }
 
     @Transactional
-    fun updateStatus(monitorId: ULong, status: MonitorStatus): Int = Monitor.updateStatus(monitorId, status)
+    fun updateStatus(monitorId: ULong, status: MonitorStatus): Int = Monitor.update({
+        (Monitor.id eq monitorId) and
+            (Monitor.status inList listOf(MonitorStatus.UP, MonitorStatus.DOWN, MonitorStatus.PENDING))
+    }) { it[Monitor.status] = status }
 
     @Transactional
     fun deleteById(id: ULong): Int {

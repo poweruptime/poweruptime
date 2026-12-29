@@ -343,6 +343,34 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/maintenance': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get all maintenances of team
+     * @description <b>Required auth:</b> ROLE_ADMIN | TEAM_MEMBER
+     */
+    get: operations['getAll_5'];
+    /**
+     * Update maintenance
+     * @description <b>Required auth:</b> ROLE_ADMIN | MAINTENANCE_ADMIN
+     */
+    put: operations['update_5'];
+    /**
+     * Create maintenance
+     * @description <b>Required auth:</b> ROLE_ADMIN | TEAM_ADMIN
+     */
+    post: operations['create_5'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/instance-settings/versionCheck': {
     parameters: {
       query?: never;
@@ -811,7 +839,7 @@ export interface paths {
      * Get tags
      * @description <b>Required auth:</b> ROLE_ADMIN | TEAM_MEMBER
      */
-    get: operations['getAll_5'];
+    get: operations['getAll_6'];
     put?: never;
     post?: never;
     delete?: never;
@@ -831,7 +859,7 @@ export interface paths {
      * Get sub notifications
      * @description <b>Required auth:</b> ROLE_ADMIN | TEAM_MEMBER
      */
-    get: operations['getAll_6'];
+    get: operations['getAll_7'];
     put?: never;
     post?: never;
     delete?: never;
@@ -956,7 +984,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations['getAll_7'];
+    get: operations['getAll_8'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1040,7 +1068,7 @@ export interface paths {
       cookie?: never;
     };
     /** Add push monitor entry */
-    get: operations['create_5'];
+    get: operations['create_6'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1298,7 +1326,7 @@ export interface paths {
      * Get notifications
      * @description <b>Required auth:</b> ROLE_ADMIN | TEAM_MEMBER
      */
-    get: operations['getAll_8'];
+    get: operations['getAll_9'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1410,6 +1438,30 @@ export interface paths {
     put?: never;
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/maintenance/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get maintenance
+     * @description <b>Required auth:</b> ROLE_ADMIN | TEAM_MEMBER
+     */
+    get: operations['get_9'];
+    put?: never;
+    post?: never;
+    /**
+     * Delete maintenance
+     * @description <b>Required auth:</b> ROLE_ADMIN | MAINTENANCE_ADMIN
+     */
+    delete: operations['delete_5'];
     options?: never;
     head?: never;
     patch?: never;
@@ -1531,7 +1583,7 @@ export interface paths {
      * Get all dead letters
      * @description <b>Required auth:</b> ROLE_ADMIN
      */
-    get: operations['getAll_9'];
+    get: operations['getAll_10'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1551,7 +1603,7 @@ export interface paths {
      * Get check results
      * @description <b>Required auth:</b> ROLE_ADMIN | TEAM_MEMBER
      */
-    get: operations['getAll_10'];
+    get: operations['getAll_11'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1571,7 +1623,7 @@ export interface paths {
      * Get check result
      * @description <b>Required auth:</b> ROLE_ADMIN | TEAM_MEMBER
      */
-    get: operations['get_9'];
+    get: operations['get_10'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1591,7 +1643,7 @@ export interface paths {
      * Get check result logs
      * @description <b>Required auth:</b> ROLE_ADMIN | TEAM_MEMBER
      */
-    get: operations['getAll_11'];
+    get: operations['getAll_12'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1771,7 +1823,7 @@ export interface paths {
      * Delete dead letter
      * @description <b>Required auth:</b> ROLE_ADMIN
      */
-    delete: operations['delete_5'];
+    delete: operations['delete_6'];
     options?: never;
     head?: never;
     patch?: never;
@@ -2156,6 +2208,50 @@ export interface components {
       name: string;
       image?: components['schemas']['FileResponse'];
     };
+    UpdateMaintenanceDto: {
+      id: string;
+      title: string;
+      description?: string;
+      /** Format: date-time */
+      startsAt: string;
+      /** Format: date-time */
+      endsAt: string;
+      timeZone: string;
+      /** @enum {string} */
+      visibility: 'INTERNAL' | 'PUBLIC';
+      /** @enum {string} */
+      alertBehavior: 'SUPPRESS' | 'DOWNGRADE' | 'ALLOW';
+      monitorIds: string[];
+      notifyScheduled: boolean;
+      notifyStarted: boolean;
+      notifyEnded: boolean;
+      reminderOffsetsMinutes: number[];
+    };
+    MaintenanceResponse: {
+      id: string;
+      title: string;
+      description?: string;
+      /** Format: date-time */
+      startsAt: string;
+      /** Format: date-time */
+      endsAt: string;
+      timeZone: string;
+      /** @enum {string} */
+      visibility: 'INTERNAL' | 'PUBLIC';
+      /** @enum {string} */
+      alertBehavior: 'SUPPRESS' | 'DOWNGRADE' | 'ALLOW';
+      notifyScheduled: boolean;
+      notifyStarted: boolean;
+      notifyEnded: boolean;
+      reminderOffsetsMinutes: number[];
+      /** Format: date-time */
+      startedAt?: string;
+      /** Format: date-time */
+      endedAt?: string;
+      /** Format: date-time */
+      deleted?: string;
+      monitors: components['schemas']['MonitorMinResponse'][];
+    };
     InstanceSettingVersionCheckDto: {
       versionCheckEnabled: boolean;
       versionCheckAdminMailEnabled: boolean;
@@ -2263,6 +2359,26 @@ export interface components {
         | components['schemas']['SSLCertificateMonitorDataRecord'];
       notificationMethodIds: string[];
       tags: components['schemas']['TagDto'][];
+    };
+    CreateMaintenanceDto: {
+      teamId: string;
+      title: string;
+      description?: string;
+      /** Format: date-time */
+      startsAt?: string;
+      /** Format: date-time */
+      endsAt: string;
+      timeZone: string;
+      /** @enum {string} */
+      visibility: 'INTERNAL' | 'PUBLIC';
+      /** @enum {string} */
+      alertBehavior: 'SUPPRESS' | 'DOWNGRADE' | 'ALLOW';
+      monitorIds: string[];
+      startNow: boolean;
+      notifyScheduled: boolean;
+      notifyStarted: boolean;
+      notifyEnded: boolean;
+      reminderOffsetsMinutes: number[];
     };
     PasswordForgotRequestDto: {
       email: string;
@@ -2419,6 +2535,17 @@ export interface components {
       bodyHTML?: string;
       appriseDto?: components['schemas']['AppriseNotificationRequest'];
     };
+    PublicMaintenanceResponse: {
+      id: string;
+      title: string;
+      description?: string;
+      /** Format: date-time */
+      startsAt: string;
+      /** Format: date-time */
+      endsAt: string;
+      timeZone: string;
+      monitors: components['schemas']['MonitorMinResponse'][];
+    };
     PublicMonitorMinResponse: {
       name: string;
       id: string;
@@ -2442,6 +2569,9 @@ export interface components {
       footer?: string;
       image?: components['schemas']['FileResponse'];
       groups: components['schemas']['PublicStatusPageGroupResponse'][];
+      upcomingMaintenances: components['schemas']['PublicMaintenanceResponse'][];
+      activeMaintenances: components['schemas']['PublicMaintenanceResponse'][];
+      completedMaintenances: components['schemas']['PublicMaintenanceResponse'][];
     };
     PublicMonitorResponse: {
       name: string;
@@ -2566,6 +2696,13 @@ export interface components {
         | components['schemas']['PushMonitorDataRecord']
         | components['schemas']['SSLCertificateMonitorDataRecord'];
       statistics: components['schemas']['PublicMonitorStatistics'];
+    };
+    PaginatedResponseMaintenanceResponse: {
+      /** Format: int64 */
+      numberOfItems: number;
+      /** Format: int32 */
+      numberOfPages: number;
+      data: components['schemas']['MaintenanceResponse'][];
     };
     VersionCheckResponse: {
       version: string;
@@ -3406,6 +3543,89 @@ export interface operations {
       };
     };
   };
+  getAll_5: {
+    parameters: {
+      query: {
+        /**
+         * @description Zero-based page index (0..N)
+         * @example 0
+         */
+        page?: number;
+        /**
+         * @description The size of the page to be returned
+         * @example 10
+         */
+        size?: number;
+        /** @description Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported. */
+        sort?: components['schemas']['sort'];
+        teamId: string;
+        state?: 'UPCOMING' | 'ACTIVE' | 'COMPLETED';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['PaginatedResponseMaintenanceResponse'];
+        };
+      };
+    };
+  };
+  update_5: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateMaintenanceDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['MaintenanceResponse'];
+        };
+      };
+    };
+  };
+  create_5: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateMaintenanceDto'];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['MaintenanceResponse'];
+        };
+      };
+    };
+  };
   versionCheck: {
     parameters: {
       query?: {
@@ -4078,7 +4298,7 @@ export interface operations {
       };
     };
   };
-  getAll_5: {
+  getAll_6: {
     parameters: {
       query?: {
         /**
@@ -4113,7 +4333,7 @@ export interface operations {
       };
     };
   };
-  getAll_6: {
+  getAll_7: {
     parameters: {
       query?: {
         /**
@@ -4297,7 +4517,7 @@ export interface operations {
       };
     };
   };
-  getAll_7: {
+  getAll_8: {
     parameters: {
       query?: never;
       header?: never;
@@ -4403,7 +4623,7 @@ export interface operations {
       };
     };
   };
-  create_5: {
+  create_6: {
     parameters: {
       query: {
         status: 'UP' | 'DOWN' | 'PENDING' | 'MAINTENANCE' | 'PAUSED';
@@ -4730,7 +4950,7 @@ export interface operations {
       };
     };
   };
-  getAll_8: {
+  getAll_9: {
     parameters: {
       query?: {
         /**
@@ -4918,6 +5138,48 @@ export interface operations {
       };
     };
   };
+  get_9: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['MaintenanceResponse'];
+        };
+      };
+    };
+  };
+  delete_5: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   getSettings_1: {
     parameters: {
       query?: never;
@@ -5038,7 +5300,7 @@ export interface operations {
       };
     };
   };
-  getAll_9: {
+  getAll_10: {
     parameters: {
       query?: never;
       header?: never;
@@ -5058,7 +5320,7 @@ export interface operations {
       };
     };
   };
-  getAll_10: {
+  getAll_11: {
     parameters: {
       query?: {
         /**
@@ -5098,7 +5360,7 @@ export interface operations {
       };
     };
   };
-  get_9: {
+  get_10: {
     parameters: {
       query?: never;
       header?: never;
@@ -5120,7 +5382,7 @@ export interface operations {
       };
     };
   };
-  getAll_11: {
+  getAll_12: {
     parameters: {
       query?: {
         stages?: ('SETUP' | 'CHECK' | 'MONITOR_STATUS_UPDATE' | 'NOTIFICATION')[];
@@ -5318,7 +5580,7 @@ export interface operations {
       };
     };
   };
-  delete_5: {
+  delete_6: {
     parameters: {
       query?: never;
       header?: never;

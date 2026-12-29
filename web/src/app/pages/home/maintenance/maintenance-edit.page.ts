@@ -1,9 +1,10 @@
-import {HttpClient} from '@angular/common/http';
 import {ChangeDetectionStrategy, Component, effect, inject, input, signal} from '@angular/core';
 import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
 import {RouterLink} from '@angular/router';
 
+import {TranslocoPipe, translate} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
+import {toast} from '@spartan-ng/brain/sonner';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
 import {HlmCardImports} from '@spartan-ng/helm/card';
 import {HlmCheckboxImports} from '@spartan-ng/helm/checkbox';
@@ -12,12 +13,13 @@ import {HlmLabelImports} from '@spartan-ng/helm/label';
 import {HlmSelectImports} from '@spartan-ng/helm/select';
 import {HlmTextareaImports} from '@spartan-ng/helm/textarea';
 
-import {BackendType} from '@app/api';
-import {SelectedTeamStore} from '@app/services';
-import {BACKEND_API_URL} from '@app/util';
+import {BackendType, injectAPI} from '@app/api';
+import {TimezoneInput} from '@app/components';
+import {InstanceAvailableTimezonesStore, SelectedTeamStore} from '@app/services';
 
+import {allPages} from './all-pages';
+import {toDateTimeLocal, toInstant} from './maintenance-time';
 import {MaintenanceStore} from './maintenance.store';
-import {MaintenancePayload} from './maintenance.types';
 
 @Component({
   template: `
@@ -26,24 +28,37 @@ import {MaintenancePayload} from './maintenance.types';
         <div class="flex items-center gap-2">
           <a hlmBtn variant="outline" routerLink="../">
             <ng-icon name="bootstrapArrowLeft" hlm size="sm" />
-            Back
+            {{ 'maintenance.back' | transloco }}
           </a>
           <h1 class="text-3xl font-semibold">
-            {{ maintenanceId() ? 'Edit maintenance' : 'New maintenance' }}
+            {{ (maintenanceId() ? 'maintenance.edit' : 'maintenance.create') | transloco }}
           </h1>
         </div>
-        <button [disabled]="form.invalid" hlmBtn type="submit">Save</button>
+        <button
+          [disabled]="
+            form.invalid ||
+            !selectedMonitorIds().size ||
+            maintenanceStore.loading() ||
+            !!maintenanceStore.maintenance()?.startedAt
+          "
+          hlmBtn
+          type="submit">
+          {{ 'general.save' | transloco }}
+        </button>
       </div>
 
+      @if (maintenanceStore.error()) {
+        <p role="alert">{{ 'maintenance.error' | transloco }}</p>
+      }
       <section hlmCard>
         <div class="grid gap-4" hlmCardContent>
           <label class="grid gap-2" hlmLabel for="title">
-            Title
+            {{ 'general.title' | transloco }}
             <input id="title" hlmInput formControlName="title" />
           </label>
 
           <label class="grid gap-2" hlmLabel for="description">
-            Description
+            {{ 'general.description' | transloco }}
             <textarea
               id="description"
               hlmInput
@@ -52,53 +67,56 @@ import {MaintenancePayload} from './maintenance.types';
               formControlName="description"></textarea>
           </label>
 
-          <label class="flex items-center gap-2" hlmLabel for="start-now">
-            <hlm-checkbox id="start-now" formControlName="startNow" />
-            Start now
-          </label>
-
+          @if (!maintenanceId()) {
+            <label class="flex items-center gap-2" hlmLabel for="start-now">
+              <hlm-checkbox id="start-now" formControlName="startNow" />
+              {{ 'maintenance.startNow' | transloco }}
+            </label>
+          }
           @if (!form.controls.startNow.value) {
             <label class="grid gap-2" hlmLabel>
-              Start time
-              <input hlmInput type="datetime-local" formControlName="startsAt" />
+              {{ 'maintenance.start' | transloco }}
+              <input hlmInput type="datetime-local" required formControlName="startsAt" />
             </label>
           }
 
           <label class="grid gap-2" hlmLabel>
-            End time
+            {{ 'maintenance.end' | transloco }}
             <input hlmInput type="datetime-local" formControlName="endsAt" />
           </label>
 
-          <label class="grid gap-2" hlmLabel>
-            Time zone
-            <input hlmInput formControlName="timeZone" />
-          </label>
+          <fieldset class="grid gap-2">
+            <legend hlmLabel>{{ 'maintenance.zone' | transloco }}</legend>
+            <pu-timezone-input
+              [availableTimezones]="zones.availableTimezones()"
+              formControlName="timeZone" />
+          </fieldset>
         </div>
       </section>
 
       <section hlmCard>
         <div class="grid gap-4" hlmCardContent>
           <label class="grid gap-2" hlmLabel>
-            Visibility
+            {{ 'maintenance.visibility' | transloco }}
             <select class="bg-background h-10 rounded-md border px-3" formControlName="visibility">
-              <option value="INTERNAL">Internal only</option>
-              <option value="PUBLIC">Public</option>
+              <option value="INTERNAL">{{ 'maintenance.INTERNAL' | transloco }}</option>
+              <option value="PUBLIC">{{ 'maintenance.PUBLIC' | transloco }}</option>
             </select>
           </label>
 
           <label class="grid gap-2" hlmLabel>
-            Alert behavior
+            {{ 'maintenance.behavior' | transloco }}
             <select
               class="bg-background h-10 rounded-md border px-3"
               formControlName="alertBehavior">
-              <option value="SUPPRESS">Suppress</option>
-              <option value="DOWNGRADE">Downgrade</option>
-              <option value="ALLOW">Allow</option>
+              <option value="SUPPRESS">{{ 'maintenance.SUPPRESS' | transloco }}</option>
+              <option value="DOWNGRADE">{{ 'maintenance.DOWNGRADE' | transloco }}</option>
+              <option value="ALLOW">{{ 'maintenance.ALLOW' | transloco }}</option>
             </select>
           </label>
 
           <div class="grid gap-2">
-            <span hlmLabel>Affected monitors</span>
+            <span hlmLabel>{{ 'maintenance.monitors' | transloco }}</span>
             <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               @for (monitor of monitors(); track monitor.id) {
                 <label class="flex items-center gap-2 rounded-md border p-3 text-sm" hlmLabel>
@@ -118,18 +136,18 @@ import {MaintenancePayload} from './maintenance.types';
         <div class="grid gap-4" hlmCardContent>
           <label class="flex items-center gap-2" hlmLabel for="notifyScheduled">
             <hlm-checkbox id="notifyScheduled" formControlName="notifyScheduled" />
-            Notify when scheduled
+            {{ 'maintenance.scheduled' | transloco }}
           </label>
           <label class="flex items-center gap-2" hlmLabel for="notifyStarted">
             <hlm-checkbox id="notifyStarted" formControlName="notifyStarted" />
-            Notify when started
+            {{ 'maintenance.started' | transloco }}
           </label>
           <label class="flex items-center gap-2" hlmLabel for="notifyEnded">
             <hlm-checkbox id="notifyEnded" formControlName="notifyEnded" />
-            Notify when ended
+            {{ 'maintenance.ended' | transloco }}
           </label>
           <label class="grid gap-2" hlmLabel for="reminderOffsetsMinutes">
-            Reminder offsets in minutes
+            {{ 'maintenance.offsets' | transloco }}
             <input
               id="reminderOffsetsMinutes"
               hlmInput
@@ -142,6 +160,8 @@ import {MaintenancePayload} from './maintenance.types';
   `,
   selector: 'pu-maintenance-edit-page',
   imports: [
+    TranslocoPipe,
+    TimezoneInput,
     ReactiveFormsModule,
     RouterLink,
     NgIcon,
@@ -158,22 +178,25 @@ import {MaintenancePayload} from './maintenance.types';
 export class MaintenanceEditPage {
   readonly maintenanceId = input<string>();
   protected readonly maintenanceStore = inject(MaintenanceStore);
+  protected readonly zones = inject(InstanceAvailableTimezonesStore);
   private readonly selectedTeamStore = inject(SelectedTeamStore);
-  private readonly http = inject(HttpClient);
+  private readonly api = injectAPI();
   private readonly formBuilder = inject(FormBuilder).nonNullable;
 
   protected readonly monitors = signal<BackendType['MonitorMinResponse'][]>([]);
   protected readonly selectedMonitorIds = signal(new Set<string>());
 
   protected readonly form = this.formBuilder.group({
-    title: ['', [Validators.required, Validators.minLength(2)]],
+    title: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(70)]],
     description: [''],
     startNow: [false],
     startsAt: [''],
     endsAt: ['', Validators.required],
     timeZone: [Intl.DateTimeFormat().resolvedOptions().timeZone, Validators.required],
-    visibility: this.formBuilder.control<'INTERNAL' | 'PUBLIC'>('INTERNAL'),
-    alertBehavior: this.formBuilder.control<'SUPPRESS' | 'DOWNGRADE' | 'ALLOW'>('SUPPRESS'),
+    visibility:
+      this.formBuilder.control<BackendType['CreateMaintenanceDto']['visibility']>('INTERNAL'),
+    alertBehavior:
+      this.formBuilder.control<BackendType['CreateMaintenanceDto']['alertBehavior']>('SUPPRESS'),
     notifyScheduled: [false],
     notifyStarted: [true],
     notifyEnded: [true],
@@ -181,8 +204,22 @@ export class MaintenanceEditPage {
   });
 
   constructor() {
+    this.zones.load();
     this.maintenanceStore.loadById(this.maintenanceId);
-    this.loadMonitors();
+    effect((onCleanup) => {
+      const teamId = this.selectedTeamStore.selectedTeamId();
+      this.monitors.set([]);
+      if (!teamId) return;
+      const subscription = allPages((page) =>
+        this.api.get('/v1/monitor', {
+          params: {query: {teamId, page, size: 100, sort: ['name_asc']}},
+        }),
+      ).subscribe({
+        next: (monitors) => this.monitors.set(monitors),
+        error: () => toast.error(translate('maintenance.error')),
+      });
+      onCleanup(() => subscription.unsubscribe());
+    });
 
     effect(() => {
       const maintenance = this.maintenanceStore.maintenance();
@@ -193,8 +230,8 @@ export class MaintenanceEditPage {
         title: maintenance.title,
         description: maintenance.description ?? '',
         startNow: false,
-        startsAt: this.toDateTimeLocal(maintenance.startsAt),
-        endsAt: this.toDateTimeLocal(maintenance.endsAt),
+        startsAt: toDateTimeLocal(maintenance.startsAt, maintenance.timeZone),
+        endsAt: toDateTimeLocal(maintenance.endsAt, maintenance.timeZone),
         timeZone: maintenance.timeZone,
         visibility: maintenance.visibility,
         alertBehavior: maintenance.alertBehavior,
@@ -221,14 +258,25 @@ export class MaintenanceEditPage {
 
   protected submit() {
     const value = this.form.getRawValue();
-    const payload: MaintenancePayload = {
-      id: this.maintenanceId(),
-      teamId: this.selectedTeamStore.selectedTeamId(),
+    const id = this.maintenanceId();
+    const teamId = this.selectedTeamStore.selectedTeamId();
+    if (!teamId || this.form.invalid || !this.selectedMonitorIds().size) return;
+    let startsAt: string | undefined;
+    let endsAt: string;
+    try {
+      startsAt = value.startNow ? undefined : toInstant(value.startsAt, value.timeZone);
+      endsAt = toInstant(value.endsAt, value.timeZone);
+      if (Date.parse(endsAt) <= Math.max(Date.now(), startsAt ? Date.parse(startsAt) : 0)) {
+        throw new RangeError();
+      }
+    } catch {
+      toast.error(translate('maintenance.invalid'));
+      return;
+    }
+    const payload = {
       title: value.title,
-      description: value.description || null,
-      startNow: value.startNow,
-      startsAt: value.startNow ? null : this.toInstant(value.startsAt),
-      endsAt: this.toInstant(value.endsAt),
+      description: value.description || undefined,
+      endsAt,
       timeZone: value.timeZone,
       visibility: value.visibility,
       alertBehavior: value.alertBehavior,
@@ -242,32 +290,10 @@ export class MaintenanceEditPage {
         .filter((it) => Number.isFinite(it) && it > 0),
     };
 
-    if (this.maintenanceId()) {
-      this.maintenanceStore.update(payload);
-      return;
+    if (id) {
+      if (startsAt) this.maintenanceStore.update({...payload, id, startsAt});
+    } else {
+      this.maintenanceStore.create({...payload, teamId, startNow: value.startNow, startsAt});
     }
-    this.maintenanceStore.create(payload);
-  }
-
-  private loadMonitors() {
-    const teamId = this.selectedTeamStore.selectedTeamId();
-    if (!teamId) {
-      return;
-    }
-    this.http
-      .get<{data: BackendType['MonitorMinResponse'][]}>(`${BACKEND_API_URL}/v1/monitor`, {
-        params: {teamId, page: 0, size: 200},
-      })
-      .subscribe((response) => this.monitors.set(response.data));
-  }
-
-  private toInstant(value: string) {
-    return new Date(value).toISOString();
-  }
-
-  private toDateTimeLocal(value: string) {
-    const date = new Date(value);
-    date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
-    return date.toISOString().slice(0, 16);
   }
 }

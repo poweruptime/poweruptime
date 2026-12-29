@@ -12,10 +12,10 @@ import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insertAndGetId
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import org.poweruptime.backend.core.domain.Page
-import org.poweruptime.backend.core.domain.findByPublicIdOrThrow
 import org.poweruptime.backend.core.domain.findIdByPublicIdOrThrow
 import org.poweruptime.backend.core.dto.Pageable
 import org.poweruptime.backend.core.exceptions.BadRequestException
@@ -43,6 +43,7 @@ import org.poweruptime.backend.features.team.model.Team
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
+import java.time.ZoneId
 
 @Service
 @Transactional(readOnly = true)
@@ -53,8 +54,13 @@ class MaintenanceService(
 ) {
     fun getIdByPublicId(publicId: String): ULong = Maintenance.findIdByPublicIdOrThrow(publicId)
 
-    fun getByPublicId(publicId: String): MaintenanceRecord = Maintenance.findByPublicIdOrThrow(publicId) {
-        Maintenance.rowToMaintenanceRecord(it)
+    fun getByPublicId(publicId: String): MaintenanceRecord = lookup(publicId, lock = false)
+
+    private fun lookup(publicId: String, lock: Boolean): MaintenanceRecord {
+        val query = Maintenance.selectAll()
+            .where { (Maintenance.publicId eq publicId) and Maintenance.deleted.isNull() }
+        if (lock) query.forUpdate()
+        return query.firstOrNull()?.let { Maintenance.rowToMaintenanceRecord(it) }.orThrowNotFound()
     }
 
     fun getMonitors(maintenanceId: ULong): List<MonitorRecord> = MaintenanceMonitor
@@ -103,9 +109,8 @@ class MaintenanceService(
                 (Maintenance.endsAt greater now)
         }
         .orderBy(Maintenance.startsAt, SortOrder.ASC)
-        .limit(1)
-        .firstOrNull()
-        ?.let { Maintenance.rowToMaintenanceRecord(it) }
+        .map { Maintenance.rowToMaintenanceRecord(it) }
+        .minByOrNull { it.alertBehavior.ordinal }
 
     fun findPublicByStatusPageMonitorIds(monitorIds: List<ULong>, now: Instant = Instant.now()): PublicMaintenances {
         if (monitorIds.isEmpty()) {
@@ -152,7 +157,7 @@ class MaintenanceService(
                 ?: throw BadRequestException("startsAt is required for scheduled maintenance")
         }
         val teamId = Team.findIdByPublicIdOrThrow(dto.teamId)
-        validateTimes(startsAt, dto.endsAt)
+        validateTimes(startsAt, dto.endsAt, dto.timeZone)
         val monitors = validateMonitors(teamId, dto.monitorIds)
 
         val maintenance = Maintenance.insertAndGetId {
@@ -187,11 +192,11 @@ class MaintenanceService(
 
     @Transactional
     fun update(dto: UpdateMaintenanceDto): MaintenanceRecord {
-        val old = getByPublicId(dto.id)
+        val old = lookup(dto.id, lock = true)
         if (old.startedAt != null) {
             throw BadRequestException("Started maintenance cannot be edited")
         }
-        validateTimes(dto.startsAt, dto.endsAt)
+        validateTimes(dto.startsAt, dto.endsAt, dto.timeZone)
         val monitors = validateMonitors(old.teamId, dto.monitorIds)
 
         Maintenance.update({ Maintenance.id eq old.id }) {
@@ -209,14 +214,18 @@ class MaintenanceService(
             it[reminderSentOffsetsMinutes] = emptyList()
         }
         replaceMonitors(old.id, monitors)
+        if (dto.startsAt <= Instant.now()) processDueMaintenances()
         return getById(old.id)
     }
 
     @Transactional
     fun delete(publicId: String) {
-        val maintenance = getByPublicId(publicId)
+        val maintenance = lookup(publicId, lock = true)
         Maintenance.update({ Maintenance.id eq maintenance.id }) {
             it[deleted] = Instant.now()
+        }
+        if (maintenance.startedAt != null && maintenance.endedAt == null) {
+            releaseMonitors(getMonitors(maintenance.id), Instant.now())
         }
     }
 
@@ -235,17 +244,32 @@ class MaintenanceService(
                     Maintenance.startedAt.isNull() and
                     (Maintenance.startsAt lessEq now)
             }
+            .orderBy(Maintenance.id)
+            .forUpdate()
             .map { Maintenance.rowToMaintenanceRecord(it) }
 
         due.forEach { maintenance ->
             val monitors = getMonitors(maintenance.id)
-            Monitor.update({ Monitor.id inList monitors.map { it.id } }) {
-                it[status] = MonitorStatus.MAINTENANCE
+            if (maintenance.endsAt <= now) {
+                Maintenance.update({ Maintenance.id eq maintenance.id }) {
+                    it[startedAt] = maintenance.startsAt
+                    it[endedAt] = now
+                }
+                return@forEach
+            }
+            if (maintenance.alertBehavior == MaintenanceAlertBehavior.SUPPRESS) {
+                Monitor.update({
+                    (Monitor.id inList monitors.map { it.id }) and
+                        (Monitor.status inList listOf(MonitorStatus.UP, MonitorStatus.DOWN, MonitorStatus.PENDING))
+                }) {
+                    it[status] = MonitorStatus.MAINTENANCE
+                    it[scheduledMaintenance] = true
+                }
             }
             Maintenance.update({ Maintenance.id eq maintenance.id }) {
                 it[startedAt] = now
             }
-            if (maintenance.notifyStarted || maintenance.alertBehavior == MaintenanceAlertBehavior.DOWNGRADE) {
+            if (maintenance.notifyStarted) {
                 sendMaintenanceNotifications(maintenance, monitors, "Maintenance started")
                 Maintenance.update({ Maintenance.id eq maintenance.id }) {
                     it[startedNotifiedAt] = now
@@ -263,23 +287,51 @@ class MaintenanceService(
                     Maintenance.endedAt.isNull() and
                     (Maintenance.endsAt lessEq now)
             }
+            .orderBy(Maintenance.id)
+            .forUpdate()
             .map { Maintenance.rowToMaintenanceRecord(it) }
 
         due.forEach { maintenance ->
             val monitors = getMonitors(maintenance.id)
-            Monitor.update({
-                (Monitor.id inList monitors.map { it.id }) and (Monitor.status eq MonitorStatus.MAINTENANCE)
-            }) {
-                it[status] = MonitorStatus.PENDING
-            }
             Maintenance.update({ Maintenance.id eq maintenance.id }) {
                 it[endedAt] = now
             }
+            releaseMonitors(monitors, now)
             if (maintenance.notifyEnded) {
                 sendMaintenanceNotifications(maintenance, monitors, "Maintenance ended")
                 Maintenance.update({ Maintenance.id eq maintenance.id }) {
                     it[endedNotifiedAt] = now
                 }
+            }
+        }
+    }
+
+    private fun releaseMonitors(monitors: List<MonitorRecord>, now: Instant) {
+        // Serialize overlapping cancellations before checking which windows still own the pause.
+        val owned = Monitor.select(Monitor.id)
+            .where {
+                (Monitor.id inList monitors.map { it.id }) and
+                    (Monitor.scheduledMaintenance eq true) and (Monitor.status eq MonitorStatus.MAINTENANCE)
+            }
+            .orderBy(Monitor.id)
+            .forUpdate()
+            .map { it[Monitor.id].value }
+        if (owned.isEmpty()) return
+        val stillSuppressed = Maintenance.innerJoin(MaintenanceMonitor)
+            .select(MaintenanceMonitor.monitorId)
+            .where {
+                (MaintenanceMonitor.monitorId inList owned) and Maintenance.deleted.isNull() and
+                    Maintenance.startedAt.isNotNull() and Maintenance.endedAt.isNull() and
+                    (Maintenance.alertBehavior eq MaintenanceAlertBehavior.SUPPRESS) and
+                    (Maintenance.startsAt lessEq now) and (Maintenance.endsAt greater now)
+            }
+            .map { it[MaintenanceMonitor.monitorId] }
+            .toSet()
+        val release = owned - stillSuppressed
+        if (release.isNotEmpty()) {
+            Monitor.update({ Monitor.id inList release }) {
+                it[status] = MonitorStatus.PENDING
+                it[scheduledMaintenance] = false
             }
         }
     }
@@ -292,6 +344,8 @@ class MaintenanceService(
                     Maintenance.startedAt.isNull() and
                     (Maintenance.startsAt greater now)
             }
+            .orderBy(Maintenance.id)
+            .forUpdate()
             .map { Maintenance.rowToMaintenanceRecord(it) }
 
         upcoming.forEach { maintenance ->
@@ -340,7 +394,13 @@ class MaintenanceService(
         }
     }
 
-    private fun validateTimes(startsAt: Instant, endsAt: Instant) {
+    private fun validateTimes(startsAt: Instant, endsAt: Instant, timeZone: String) {
+        if (timeZone !in ZoneId.getAvailableZoneIds()) {
+            throw BadRequestException("Unknown time zone")
+        }
+        if (!endsAt.isAfter(Instant.now())) {
+            throw BadRequestException("Maintenance must end in the future")
+        }
         if (!endsAt.isAfter(startsAt)) {
             throw BadRequestException("endsAt must be after startsAt")
         }
@@ -350,7 +410,7 @@ class MaintenanceService(
         if (publicMonitorIds.isEmpty()) {
             throw BadRequestException("At least one monitor is required")
         }
-        val monitors = monitorService.getByPublicId(publicMonitorIds)
+        val monitors = monitorService.getByPublicId(publicMonitorIds).filter { it.deleted == null }
         if (monitors.size != publicMonitorIds.toSet().size) {
             throw BadRequestException("Monitor not found")
         }

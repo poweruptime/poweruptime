@@ -1,6 +1,9 @@
 package org.poweruptime.backend.features.monitor.checker
 
 import io.github.oshai.kotlinlogging.KotlinLogging
+import org.poweruptime.backend.core.utils.Database
+import org.poweruptime.backend.features.maintenance.model.MaintenanceAlertBehavior
+import org.poweruptime.backend.features.maintenance.service.MaintenanceService
 import org.poweruptime.backend.features.monitor.core.TimeOption
 import org.poweruptime.backend.features.monitor.dto.CheckResultResponse
 import org.poweruptime.backend.features.monitor.dto.MonitorFullResponse
@@ -30,6 +33,7 @@ import org.springframework.stereotype.Component
 
 @Component
 class MonitorNotificationHandler(
+    private val maintenanceService: MaintenanceService,
     private val notificationService: NotificationService,
     private val subNotificationService: SubNotificationService,
     private val pushService: PushService,
@@ -91,10 +95,26 @@ class MonitorNotificationHandler(
         oldMonitorStatus: MonitorStatus,
         context: MonitorCheckContext,
     ): List<SubNotificationJoinMethodRecord>? {
-        val decision = decideNotificationAction(monitor, checkResult, oldMonitorStatus, context)
+        val action = decideNotificationAction(monitor, checkResult, oldMonitorStatus, context)
+        val window = if (action is NotificationAction.Send) maintenanceService.findActiveByMonitorId(monitor.id) else null
+        val decision = if (window?.alertBehavior == MaintenanceAlertBehavior.SUPPRESS) {
+            NotificationAction.Skip("Maintenance suppresses alerts")
+        } else {
+            action
+        }
+        // Keep the measured status in check history. Only the outgoing alert becomes informational.
+        val alert = when (window?.alertBehavior) {
+            MaintenanceAlertBehavior.DOWNGRADE -> checkResult.copy(
+                maintenanceId = window.id,
+                status = MonitorStatus.MAINTENANCE,
+                title = "[${checkResult.status}] ${checkResult.title.orEmpty()}".take(Database.MAX_TITLE_LENGTH),
+            )
+            MaintenanceAlertBehavior.ALLOW -> checkResult.copy(maintenanceId = window.id)
+            else -> checkResult
+        }
 
         return when (decision) {
-            is NotificationAction.Send -> createAndSendNotification(monitor, checkResult, team, decision)
+            is NotificationAction.Send -> createAndSendNotification(monitor, alert, team, decision)
             is NotificationAction.Skip -> null
         }.also { pair ->
             logNotificationDecision(checkResult.id, decision, pair?.first?.publicId)

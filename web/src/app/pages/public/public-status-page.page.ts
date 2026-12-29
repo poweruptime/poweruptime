@@ -55,7 +55,7 @@ import {PublicStatusPageStore} from '@app/services';
                   hlm
                   size="lg"
                   name="lucideCalendarClock" />
-                <span class="text-xl">Maintenance in progress.</span>
+                <span class="text-xl">{{ 'maintenance.progress' | transloco }}</span>
               } @else {
                 <ng-icon
                   class="text-[length:--spacing(8)]"
@@ -70,16 +70,16 @@ import {PublicStatusPageStore} from '@app/services';
             <pu-shadow-render [html]="it" />
           }
 
-          @let activeMaintenances = $any(statusPage).activeMaintenances ?? [];
-          @let upcomingMaintenances = $any(statusPage).upcomingMaintenances ?? [];
-          @let completedMaintenances = $any(statusPage).completedMaintenances ?? [];
+          @let activeMaintenances = statusPage.activeMaintenances ?? [];
+          @let upcomingMaintenances = statusPage.upcomingMaintenances ?? [];
+          @let completedMaintenances = statusPage.completedMaintenances ?? [];
 
           @if (activeMaintenances.length > 0 || upcomingMaintenances.length > 0) {
             <div class="grid gap-4">
               @if (activeMaintenances.length > 0) {
                 <section hlmCard>
                   <div class="grid gap-3" hlmCardContent>
-                    <h2 class="text-xl font-medium">Active maintenance</h2>
+                    <h2 class="text-xl font-medium">{{ 'maintenance.activeTitle' | transloco }}</h2>
                     @for (maintenance of activeMaintenances; track maintenance.id) {
                       <div class="grid gap-1 border-t pt-3 first:border-t-0 first:pt-0">
                         <h3 class="font-medium">{{ maintenance.title }}</h3>
@@ -99,7 +99,9 @@ import {PublicStatusPageStore} from '@app/services';
               @if (upcomingMaintenances.length > 0) {
                 <section hlmCard>
                   <div class="grid gap-3" hlmCardContent>
-                    <h2 class="text-xl font-medium">Upcoming maintenance</h2>
+                    <h2 class="text-xl font-medium">
+                      {{ 'maintenance.upcomingTitle' | transloco }}
+                    </h2>
                     @for (maintenance of upcomingMaintenances; track maintenance.id) {
                       <div class="grid gap-1 border-t pt-3 first:border-t-0 first:pt-0">
                         <h3 class="font-medium">{{ maintenance.title }}</h3>
@@ -140,7 +142,7 @@ import {PublicStatusPageStore} from '@app/services';
           @if (completedMaintenances.length > 0) {
             <section hlmCard>
               <div class="grid gap-3" hlmCardContent>
-                <h2 class="text-xl font-medium">Completed maintenance</h2>
+                <h2 class="text-xl font-medium">{{ 'maintenance.completedTitle' | transloco }}</h2>
                 @for (maintenance of completedMaintenances; track maintenance.id) {
                   <div class="grid gap-1 border-t pt-3 first:border-t-0 first:pt-0">
                     <h3 class="font-medium">{{ maintenance.title }}</h3>

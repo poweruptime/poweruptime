@@ -11,6 +11,7 @@ enum class MaintenanceVisibility : ADatabaseEnumConvertable {
     },
 }
 
+// Ordered by precedence when maintenance windows overlap.
 enum class MaintenanceAlertBehavior : ADatabaseEnumConvertable {
     SUPPRESS {
         override val code = "S"

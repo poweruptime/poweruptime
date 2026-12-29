@@ -104,6 +104,7 @@ object ModelFactory {
         title: String? = "Test Title",
         message: String? = "Test Message",
     ) = CheckResultRecord(
+        maintenanceId = null,
         status = status,
         monitorId = monitorId,
         previousStatus = previousStatus,
@@ -144,6 +145,7 @@ object ModelFactory {
         publicCheckResultId: String = RandomGenerator.nanoId(NANO_ID_MAX_LENGTH),
         status: MonitorStatus = MonitorStatus.UP,
     ) = NotificationRecord(
+        maintenanceId = null,
         checkResultId = checkResultId,
         title = title,
         id = getId(),

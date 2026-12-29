@@ -148,3 +148,14 @@ databaseChangeLog:
             relativeToChangelogFile: true
             splitStatements: true
             stripComments: true
+  - changeSet:
+      id: 11
+      author: Codex
+      changes:
+        - sqlFile:
+            dbms: postgresql
+            encoding: utf8
+            path: changelog/scripts/11-scheduled-maintenance.sql
+            relativeToChangelogFile: true
+            splitStatements: true
+            stripComments: true
