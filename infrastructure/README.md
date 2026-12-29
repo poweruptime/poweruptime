@@ -321,27 +321,47 @@ These configuration values only effect the System E-Mail service.
 
 Scripts and pipelines can use the API with a token from your profile or from the team settings. Only team admins can create tokens. A token works for one team and only for the permissions you select. It stops working when its owner is deactivated or is no longer an admin of the team.
 
-This example puts a monitor into maintenance while a deployment runs. The token needs `maintenance:write`:
+### Call the API with purl
 
-```bash
-ID=$(curl -sf "https://<POWERUPTIME_HOST>/api/v1/maintenance" \
-  -H "Authorization: Bearer $POWERUPTIME_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "teamId": "<TEAM_ID>",
-    "title": "Deployment",
-    "monitorIds": ["<MONITOR_ID>"],
-    "startNow": true,
-    "timeZone": "UTC",
-    "visibility": "INTERNAL",
-    "alertBehavior": "SUPPRESS"
-  }' | jq -r .id)
+`purl` is a small script for servers and CI. It only needs `curl` and a POSIX shell, so it also runs on Alpine.
+
+1. Install it. Replace `main` with a release tag to stay on that version.
+   ```shell
+   sudo curl -fsSL https://raw.githubusercontent.com/poweruptime/poweruptime/main/purl -o /usr/local/bin/purl
+   sudo chmod +x /usr/local/bin/purl
+   ```
+2. Set the address of your instance and the token. In CI, store the token as a secret.
+   ```shell
+   export POWERUPTIME_URL=https://<POWERUPTIME_HOST>
+   export POWERUPTIME_TOKEN=pu_...
+   ```
+3. Call an endpoint. `purl` adds `/api/v1` to the path.
+   ```shell
+   purl GET /monitor
+   ```
+
+`purl` prints the JSON response to stdout and errors to stderr. It exits with `1` if the API answers with an error, `2` for wrong usage and `3` if the server can't be reached. Run `purl --help` for all options.
+
+This example puts a monitor into maintenance while a deployment runs. The token needs `maintenance:write`. The example uses `jq` to read the ID:
+
+```shell
+ID=$(purl POST /maintenance -d '{
+  "title": "Deployment",
+  "monitorIds": ["<MONITOR_ID>"],
+  "startNow": true,
+  "timeZone": "UTC",
+  "visibility": "INTERNAL",
+  "alertBehavior": "SUPPRESS"
+}' | jq -er .id)
 
 # deploy
 
-curl -sf -X POST "https://<POWERUPTIME_HOST>/api/v1/maintenance/$ID/finish" \
-  -H "Authorization: Bearer $POWERUPTIME_TOKEN"
+purl POST "/maintenance/$ID/finish"
 ```
+
+You don't have to send a `teamId`, because a token always uses its own team.
+
+### Other endpoints
 
 Set `SWAGGER_ENABLED` to `true` to browse all endpoints at `/api/swagger/docs`.
 

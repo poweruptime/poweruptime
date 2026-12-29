@@ -1,0 +1,194 @@
+#!/bin/sh
+# purl calls the poweruptime API. It only needs a POSIX shell and curl.
+# https://github.com/poweruptime/poweruptime
+set -eu
+
+# Updated by scripts/release.mjs
+PURL_VERSION="0.7.0"
+
+EXIT_API=1
+EXIT_USAGE=2
+EXIT_UNREACHABLE=3
+
+NEWLINE='
+'
+
+usage() {
+  cat <<'USAGE'
+Usage: purl <METHOD> <PATH> [-d <json> | -d @<file> | -d @-]
+
+Calls the poweruptime API and prints the JSON response.
+
+  METHOD        GET, POST, PUT, PATCH or DELETE
+  PATH          Path after /api/v1, for example /monitor
+  -d, --data    Request body as text, from a file (@file) or from stdin (@-)
+  -h, --help    Show this help
+  --version     Show the version
+
+Environment:
+  POWERUPTIME_URL     Address of your instance, for example https://status.example.com
+  POWERUPTIME_TOKEN   API token from your profile or team settings
+
+Exit codes:
+  0  Success
+  1  The API answered with an error
+  2  Wrong usage or missing configuration
+  3  The server can't be reached
+
+Examples:
+  purl GET '/monitor?statuses=DOWN'
+  purl PUT /monitor/<id>/pause
+  purl POST /maintenance -d @maintenance.json
+USAGE
+}
+
+warn() {
+  printf 'purl: %s\n' "$1" >&2
+}
+
+# fail <exit code> <message>
+fail() {
+  warn "$2"
+  exit "$1"
+}
+
+fail_usage() {
+  warn "$1"
+  echo "Run 'purl --help' for more information." >&2
+  exit "$EXIT_USAGE"
+}
+
+# Prints the response body, followed by a line with the status and the redirect target.
+# The token goes through a file descriptor, because arguments are visible in the process list.
+request() {
+  curl --silent --show-error --globoff \
+    --proto '=http,https' --connect-timeout 10 --max-time 60 \
+    --user-agent "purl/$PURL_VERSION" \
+    --header 'Accept: application/json' \
+    --config /dev/fd/3 \
+    --write-out '\n%{http_code} %{redirect_url}' \
+    --request "$method" "$@" --url "$url" 3<<CONFIG
+header = "Authorization: Bearer $token"
+CONFIG
+}
+
+method=""
+path=""
+data=""
+has_data=false
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    --version)
+      echo "purl $PURL_VERSION"
+      exit 0
+      ;;
+    -d | --data)
+      [ "$#" -ge 2 ] || fail_usage "$1 needs a value"
+      ! $has_data || fail_usage "$1 can only be used once"
+      data="$2"
+      has_data=true
+      shift
+      ;;
+    -*) fail_usage "Unknown option: $1" ;;
+    *)
+      if [ -z "$method" ]; then
+        method="$1"
+      elif [ -z "$path" ]; then
+        path="$1"
+      else
+        fail_usage "Unexpected argument: $1"
+      fi
+      ;;
+  esac
+  shift
+done
+
+[ -n "$method" ] && [ -n "$path" ] || fail_usage "METHOD and PATH are required"
+
+case "$method" in
+  GET | POST | PUT | PATCH | DELETE) ;;
+  *) fail_usage "Unknown method: $method" ;;
+esac
+
+if $has_data && [ "$method" = GET ]; then
+  fail_usage "GET requests can't have a body"
+fi
+
+base_url="${POWERUPTIME_URL:-}"
+token="${POWERUPTIME_TOKEN:-}"
+[ -n "$base_url" ] || fail_usage "POWERUPTIME_URL is not set"
+[ -n "$token" ] || fail_usage "POWERUPTIME_TOKEN is not set"
+
+case "$token" in
+  *[!A-Za-z0-9._-]*) fail_usage "POWERUPTIME_TOKEN contains invalid characters" ;;
+esac
+
+case "$base_url" in
+  https://?*) ;;
+  http://localhost | http://localhost[:/]* | \
+    http://127.0.0.1 | http://127.0.0.1[:/]* | \
+    'http://[::1]' | 'http://[::1]'[:/]*) ;;
+  http://?*) warn "Warning: POWERUPTIME_URL uses http://, so the token is sent unencrypted" ;;
+  *) fail_usage "POWERUPTIME_URL must start with https:// or http://" ;;
+esac
+
+command -v curl >/dev/null 2>&1 || fail "$EXIT_USAGE" "curl is required but not installed"
+
+url="${base_url%/}/api/v1/${path#/}"
+
+set --
+if $has_data; then
+  case "$data" in
+    @-) ;;
+    @*) [ -f "${data#@}" ] && [ -r "${data#@}" ] || fail "$EXIT_USAGE" "Can't read file: ${data#@}" ;;
+  esac
+  set -- --header 'Content-Type: application/json' --data-binary "$data"
+fi
+
+# Only reading is safe to repeat. A lost answer to a write doesn't mean that nothing was changed.
+attempts=1
+[ "$method" != GET ] || attempts=3
+
+attempt=1
+while :; do
+  curl_exit=0
+  response=$(request "$@") || curl_exit=$?
+  result="${response##*"$NEWLINE"}"
+  body="${response%"$NEWLINE"*}"
+  status="${result%% *}"
+  redirect_url="${result#* }"
+
+  [ "$attempt" -lt "$attempts" ] || break
+  case "$curl_exit:$status" in
+    # Name resolution, connection, timeout and broken transfers
+    6:* | 7:* | 18:* | 28:* | 35:* | 52:* | 56:* | 92:*) ;;
+    # The proxy is up, but the backend is not
+    0:502 | 0:503 | 0:504) ;;
+    *) break ;;
+  esac
+  sleep "$attempt"
+  attempt=$((attempt + 1))
+done
+
+case "$curl_exit" in
+  0) ;;
+  3) fail_usage "Invalid URL: $url" ;;
+  *) fail "$EXIT_UNREACHABLE" "Can't reach $base_url (curl exit code $curl_exit)" ;;
+esac
+
+case "$status" in
+  2??)
+    [ -z "$body" ] || printf '%s\n' "$body"
+    exit 0
+    ;;
+  3??) warn "$method $path was redirected to $redirect_url. Check POWERUPTIME_URL." ;;
+  401) warn "$method $path failed with HTTP 401. The token is invalid, expired or revoked." ;;
+  *) warn "$method $path failed with HTTP $status" ;;
+esac
+[ -z "$body" ] || printf '%s\n' "$body" >&2
+exit "$EXIT_API"
