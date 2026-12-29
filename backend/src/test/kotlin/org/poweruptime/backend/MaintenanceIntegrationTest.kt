@@ -1,12 +1,15 @@
 package org.poweruptime.backend
 
 import org.assertj.core.api.Assertions.assertThat
+import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.insertAndGetId
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.poweruptime.backend.amqp.RabbitMQ
 import org.poweruptime.backend.core.BaseTestWithReusingContainers
 import org.poweruptime.backend.core.ClearInitDatabase
 import org.poweruptime.backend.core.MockUser
@@ -16,6 +19,7 @@ import org.poweruptime.backend.core.exceptions.NotFoundException
 import org.poweruptime.backend.features.maintenance.dto.CreateMaintenanceDto
 import org.poweruptime.backend.features.maintenance.dto.EditActiveMaintenanceDto
 import org.poweruptime.backend.features.maintenance.dto.PublicMaintenanceResponse
+import org.poweruptime.backend.features.maintenance.dto.UpdateMaintenanceDto
 import org.poweruptime.backend.features.maintenance.model.MaintenanceAlertBehavior
 import org.poweruptime.backend.features.maintenance.model.MaintenanceNotificationEvent
 import org.poweruptime.backend.features.maintenance.model.MaintenanceVisibility
@@ -25,19 +29,30 @@ import org.poweruptime.backend.features.monitor.checker.MonitorNotificationHandl
 import org.poweruptime.backend.features.monitor.model.CheckResult
 import org.poweruptime.backend.features.monitor.model.MonitorStatus
 import org.poweruptime.backend.features.monitor.service.CheckResultService
+import org.poweruptime.backend.features.monitor.service.CheckResultStatisticsService
 import org.poweruptime.backend.features.monitor.service.MonitorService
+import org.poweruptime.backend.features.notification.model.MonitorNotificationMethod
 import org.poweruptime.backend.features.notification.model.Notification
 import org.poweruptime.backend.features.statusPage.dto.CreateStatusPageDto
 import org.poweruptime.backend.features.statusPage.dto.StatusPageGroupDto
 import org.poweruptime.backend.features.statusPage.service.StatusPageService
+import org.springframework.amqp.core.BindingBuilder
+import org.springframework.amqp.core.FanoutExchange
+import org.springframework.amqp.core.Queue
+import org.springframework.amqp.rabbit.core.RabbitAdmin
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.test.web.servlet.MockMvc
 import org.springframework.http.MediaType
+import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.support.TransactionTemplate
 import java.time.Instant
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 class MaintenanceIntegrationTest(
     @Autowired private val pages: StatusPageService,
@@ -46,6 +61,9 @@ class MaintenanceIntegrationTest(
     @Autowired private val checks: CheckResultService,
     @Autowired private val windows: MaintenanceService,
     @Autowired private val monitors: MonitorService,
+    @Autowired private val statistics: CheckResultStatisticsService,
+    @Autowired private val transactionManager: PlatformTransactionManager,
+    @Autowired private val rabbitAdmin: RabbitAdmin,
 ) : BaseTestWithReusingContainers() {
     private val monitorId = "k6A6bEK7C9pC"
     private val now = Instant.now()
@@ -154,13 +172,19 @@ class MaintenanceIntegrationTest(
                 }.value
                 val check = checks.getById(id)
                 handler.handleNotifications(
-                    monitor, check, team, MonitorStatus.UP, MonitorCheckContext(id, monitor, team, null),
+                    monitor,
+                    check,
+                    team,
+                    MonitorStatus.UP,
+                    MonitorCheckContext(id, monitor, team, null),
                 )
                 val alert = Notification.selectAll().where { Notification.checkResultId eq id }.singleOrNull()
                 when (policy) {
                     MaintenanceAlertBehavior.SUPPRESS -> assertThat(alert).isNull()
+
                     MaintenanceAlertBehavior.DOWNGRADE -> assertThat(alert!![Notification.status])
                         .isEqualTo(MonitorStatus.MAINTENANCE)
+
                     MaintenanceAlertBehavior.ALLOW -> assertThat(alert!![Notification.status])
                         .isEqualTo(MonitorStatus.DOWN)
                 }
@@ -217,7 +241,11 @@ class MaintenanceIntegrationTest(
         val path = "/v1/maintenance/${active.publicId}"
         mockMvc.put("$path/active") {
             contentType = MediaType.APPLICATION_JSON
-            content = """{"internalDescription":"<p>Private</p>","publicDescription":"<p>Announcement</p>","endsAt":null}"""
+            content = """
+                {
+                    "internalDescription": "<p>Private</p>", "publicDescription": "<p>Announcement</p>", "endsAt": null
+                }
+            """.trimIndent()
         }.andExpect { status { isOk() } }
         mockMvc.get(path).andExpect {
             jsonPath("$.internalDescription") { value("<p>Private</p>") }
@@ -266,7 +294,9 @@ class MaintenanceIntegrationTest(
                 teamId = window.teamId,
                 name = "Maintenance test",
                 slug = "maintenance-test",
-                groups = listOf(StatusPageGroupDto(name = "Servers", description = null, monitorIds = listOf(monitorId))),
+                groups = listOf(
+                    StatusPageGroupDto(name = "Servers", description = null, monitorIds = listOf(monitorId)),
+                ),
                 description = null,
                 footer = null,
                 imageId = null,
@@ -274,7 +304,11 @@ class MaintenanceIntegrationTest(
             ),
         )
         val active = windows.create(
-            window.copy(endsAt = null, internalDescription = "<p>Confidential</p>", publicDescription = "<b>Planned</b>"),
+            window.copy(
+                endsAt = null,
+                internalDescription = "<p>Confidential</p>",
+                publicDescription = "<b>Planned</b>",
+            ),
         )
         windows.publish(active.publicId, "<p>Working</p>")
         windows.create(window.copy(title = "Hidden window", visibility = MaintenanceVisibility.INTERNAL))
@@ -410,6 +444,117 @@ class MaintenanceIntegrationTest(
             assertThat(finished.scheduledNotifiedAt != null).isEqualTo(event == MaintenanceNotificationEvent.SCHEDULED)
             assertThat(finished.startedNotifiedAt != null).isEqualTo(event == MaintenanceNotificationEvent.STARTED)
             assertThat(finished.endedNotifiedAt != null).isEqualTo(event == MaintenanceNotificationEvent.ENDED)
+        }
+    }
+
+    private fun noticeTitles(maintenanceId: ULong) = transaction {
+        CheckResult.selectAll()
+            .where { CheckResult.maintenanceId eq maintenanceId }
+            .orderBy(CheckResult.id, SortOrder.ASC)
+            .map { it[CheckResult.title] }
+    }
+
+    @Test
+    @ClearInitDatabase
+    fun `reminders show the remaining time and repeat only when the start changes`() {
+        val upcoming = windows.create(window.copy(startsAt = now.plusSeconds(290), reminderOffsetsMinutes = listOf(15)))
+        fun edit(startsAt: Instant) = windows.update(
+            UpdateMaintenanceDto(
+                id = upcoming.publicId,
+                title = "Renamed",
+                internalDescription = null,
+                startsAt = startsAt,
+                endsAt = window.endsAt,
+                timeZone = window.timeZone,
+                visibility = window.visibility,
+                alertBehavior = window.alertBehavior,
+                monitorIds = window.monitorIds,
+                reminderOffsetsMinutes = listOf(15),
+            ),
+        )
+        windows.processDueMaintenances(now)
+        edit(upcoming.startsAt)
+        windows.processDueMaintenances(now)
+        assertThat(noticeTitles(upcoming.id)).containsExactly("Maintenance starts in 5 minutes")
+        edit(now.plusSeconds(350))
+        windows.processDueMaintenances(now.plusSeconds(320))
+        assertThat(noticeTitles(upcoming.id))
+            .containsExactly("Maintenance starts in 5 minutes", "Maintenance starts in 1 minute")
+    }
+
+    @Test
+    @ClearInitDatabase
+    fun `cancelling a window waits for an overlapping window that is starting`() {
+        val active = windows.create(window)
+        windows.create(window.copy(startsAt = now.plusSeconds(60)))
+        val cancellation = TransactionTemplate(transactionManager).execute {
+            windows.processDueMaintenances(now.plusSeconds(61))
+            CompletableFuture.runAsync { windows.delete(active.publicId) }.also {
+                assertThrows<TimeoutException> { it.get(1, TimeUnit.SECONDS) }
+            }
+        }!!
+        cancellation.get(10, TimeUnit.SECONDS)
+        assertThat(monitor().status).isEqualTo(MonitorStatus.MAINTENANCE)
+    }
+
+    @Test
+    @ClearInitDatabase
+    fun `lifecycle notices are not used as the previous check`() {
+        fun insertCheck(result: MonitorStatus, retries: Long?) = transaction {
+            CheckResult.insertAndGetId {
+                it[CheckResult.monitorId] = monitor().id
+                it[status] = result
+                it[timesRetried] = retries
+                it[pickedUpAt] = Instant.now()
+            }.value
+        }
+        val down = insertCheck(MonitorStatus.DOWN, 7)
+        val notified = windows.create(
+            window.copy(
+                startsAt = now.plusSeconds(300),
+                notificationEvents = listOf(MaintenanceNotificationEvent.SCHEDULED),
+            ),
+        )
+        assertThat(noticeTitles(notified.id)).containsExactly("Maintenance scheduled")
+        val next = insertCheck(MonitorStatus.DOWN, null)
+        val previous = statistics.getPreviousCheck(monitor().id, next)
+        assertThat(previous?.id).isEqualTo(down)
+        assertThat(previous?.timesRetried).isEqualTo(7)
+        val skipped = insertCheck(MonitorStatus.MAINTENANCE, null)
+        assertThat(statistics.getPreviousCheck(monitor().id, next)?.id).isEqualTo(skipped)
+    }
+
+    @Test
+    @ClearInitDatabase
+    fun `maintenance notifications are queued only after the transaction commits`() {
+        transaction {
+            MonitorNotificationMethod.insert {
+                it[MonitorNotificationMethod.monitorId] = monitor().id
+                it[notificationMethodId] = 1uL
+            }
+        }
+        val queue = Queue("maintenance-notification-test")
+        rabbitAdmin.declareQueue(queue)
+        rabbitAdmin.declareBinding(BindingBuilder.bind(queue).to(FanoutExchange(RabbitMQ.NOTIFICATION_EXCHANGE)))
+        fun received(timeout: Long) = rabbitAdmin.rabbitTemplate.receive(queue.name, timeout)
+        fun createWindow(rollback: Boolean) = TransactionTemplate(transactionManager).executeWithoutResult {
+            windows.create(
+                window.copy(
+                    startsAt = now.plusSeconds(300),
+                    notificationEvents = listOf(MaintenanceNotificationEvent.SCHEDULED),
+                ),
+            )
+            assertThat(received(500)).isNull()
+            if (rollback) it.setRollbackOnly()
+        }
+        try {
+            createWindow(rollback = true)
+            assertThat(received(500)).isNull()
+            createWindow(rollback = false)
+            assertThat(received(5000)).isNotNull()
+            assertThat(received(500)).isNull()
+        } finally {
+            rabbitAdmin.deleteQueue(queue.name)
         }
     }
 }

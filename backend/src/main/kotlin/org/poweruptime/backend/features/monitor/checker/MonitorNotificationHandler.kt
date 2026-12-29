@@ -96,7 +96,11 @@ class MonitorNotificationHandler(
         context: MonitorCheckContext,
     ): List<SubNotificationJoinMethodRecord>? {
         val action = decideNotificationAction(monitor, checkResult, oldMonitorStatus, context)
-        val window = if (action is NotificationAction.Send) maintenanceService.findActiveByMonitorId(monitor.id) else null
+        val window = if (action is NotificationAction.Send) {
+            maintenanceService.findActiveByMonitorId(monitor.id)
+        } else {
+            null
+        }
         val decision = if (window?.alertBehavior == MaintenanceAlertBehavior.SUPPRESS) {
             NotificationAction.Skip("Maintenance suppresses alerts")
         } else {
@@ -109,7 +113,9 @@ class MonitorNotificationHandler(
                 status = MonitorStatus.MAINTENANCE,
                 title = "[${checkResult.status}] ${checkResult.title.orEmpty()}".take(Database.MAX_TITLE_LENGTH),
             )
+
             MaintenanceAlertBehavior.ALLOW -> checkResult.copy(maintenanceId = window.id)
+
             else -> checkResult
         }
 

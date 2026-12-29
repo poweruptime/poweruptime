@@ -18,7 +18,7 @@ import {Editor} from '@app/components/editor';
 import {InstanceAvailableTimezonesStore, SelectedTeamStore} from '@app/services';
 
 import {allPages} from './all-pages';
-import {toDateTimeLocal, toInstant} from './maintenance-time';
+import {toDateTimeLocal, toInstantOrKeep} from './maintenance-time';
 import {MaintenanceStore} from './maintenance.store';
 
 type NotificationEvent = BackendType['MaintenanceResponse']['notificationEvents'][number];
@@ -236,6 +236,8 @@ export class MaintenanceEditPage {
     effect((onCleanup) => {
       const teamId = this.selectedTeamStore.selectedTeamId();
       this.monitors.set([]);
+      // An existing window sets its own selection when it loads.
+      if (!this.maintenanceId()) this.selectedMonitorIds.set(new Set());
       if (
         !teamId ||
         (this.maintenanceId() && !this.maintenanceStore.maintenance()) ||
@@ -311,14 +313,10 @@ export class MaintenanceEditPage {
           ? current.startsAt
           : value.startNow
             ? undefined
-            : toInstant(value.startsAt, value.timeZone);
+            : toInstantOrKeep(value.startsAt, value.timeZone, current?.startsAt, current?.timeZone);
       endsAt = value.openEnded
         ? undefined
-        : current?.endsAt &&
-            value.timeZone === current.timeZone &&
-            value.endsAt === toDateTimeLocal(current.endsAt, current.timeZone)
-          ? current.endsAt
-          : toInstant(value.endsAt, value.timeZone);
+        : toInstantOrKeep(value.endsAt, value.timeZone, current?.endsAt, current?.timeZone);
       if (
         current?.state === 'ACTIVE' &&
         current.endsAt &&

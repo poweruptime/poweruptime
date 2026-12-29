@@ -9,6 +9,7 @@ import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.or
+import org.jetbrains.exposed.v1.core.vendors.ForUpdateOption
 import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
@@ -30,8 +31,8 @@ import org.poweruptime.backend.features.maintenance.model.MaintenanceAlertBehavi
 import org.poweruptime.backend.features.maintenance.model.MaintenanceMonitor
 import org.poweruptime.backend.features.maintenance.model.MaintenanceNotificationEvent
 import org.poweruptime.backend.features.maintenance.model.MaintenanceRecord
-import org.poweruptime.backend.features.maintenance.model.MaintenanceUpdate
 import org.poweruptime.backend.features.maintenance.model.MaintenanceState
+import org.poweruptime.backend.features.maintenance.model.MaintenanceUpdate
 import org.poweruptime.backend.features.maintenance.model.MaintenanceUpdateRecord
 import org.poweruptime.backend.features.maintenance.model.MaintenanceVisibility
 import org.poweruptime.backend.features.maintenance.model.rowToMaintenanceJoinMonitorRecord
@@ -49,9 +50,11 @@ import org.poweruptime.backend.features.notification.service.SubNotificationServ
 import org.poweruptime.backend.features.team.model.Team
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 
+@Suppress("TooManyFunctions")
 @Service
 @Transactional(readOnly = true)
 class MaintenanceService(
@@ -238,7 +241,8 @@ class MaintenanceService(
             it[alertBehavior] = dto.alertBehavior
             it[Maintenance.notificationEvents] = dto.notificationEvents.distinct().map { event -> event.name }
             it[reminderOffsetsMinutes] = normalizeReminderOffsets(dto.reminderOffsetsMinutes)
-            it[reminderSentOffsetsMinutes] = emptyList()
+            // Reminders already sent stay valid until the window moves.
+            if (dto.startsAt != old.startsAt) it[reminderSentOffsetsMinutes] = emptyList()
         }
         replaceMonitors(old.id, monitors)
         if (dto.startsAt <= Instant.now()) processDueMaintenances()
@@ -327,9 +331,46 @@ class MaintenanceService(
 
     @Transactional
     fun processDueMaintenances(now: Instant = Instant.now()) {
+        lockDueWindows(now)
         sendDueReminders(now)
         startDueMaintenances(now)
         endDueMaintenances(now)
+    }
+
+    /**
+     * Locks all windows this run can change, then the monitors of those starting or ending. A concurrent finish or
+     * delete locks in the same order, so it neither deadlocks nor releases a monitor that a starting window suppresses.
+     */
+    private fun lockDueWindows(now: Instant) {
+        val due = Maintenance
+            .select(Maintenance.id, Maintenance.startsAt)
+            .where {
+                Maintenance.deleted.isNull() and
+                    Maintenance.endedAt.isNull() and
+                    (Maintenance.startedAt.isNull() or (Maintenance.endsAt lessEq now))
+            }
+            .orderBy(Maintenance.id)
+            .forUpdate()
+            .toList()
+            .filter { it[Maintenance.startsAt] <= now }
+            .map { it[Maintenance.id].value }
+        if (due.isEmpty()) return
+
+        val monitorIds = MaintenanceMonitor
+            .select(MaintenanceMonitor.monitorId)
+            .where { MaintenanceMonitor.maintenanceId inList due }
+            .map { it[MaintenanceMonitor.monitorId] }
+            .distinct()
+        lockMonitors(monitorIds)
+    }
+
+    // Unlike FOR UPDATE, this does not conflict with the foreign key locks of concurrent inserts.
+    private fun lockMonitors(ids: List<ULong>) {
+        Monitor.select(Monitor.id)
+            .where { Monitor.id inList ids }
+            .orderBy(Monitor.id)
+            .forUpdate(ForUpdateOption.PostgreSQL.ForNoKeyUpdate())
+            .toList()
     }
 
     private fun startDueMaintenances(now: Instant) {
@@ -405,14 +446,13 @@ class MaintenanceService(
     }
 
     private fun releaseMonitors(monitors: List<MonitorRecord>, now: Instant) {
-        // Serialize overlapping cancellations before checking which windows still own the pause.
+        // Serialize overlapping starts and cancellations before checking which windows still own the pause.
+        lockMonitors(monitors.map { it.id })
         val owned = Monitor.select(Monitor.id)
             .where {
                 (Monitor.id inList monitors.map { it.id }) and
                     (Monitor.scheduledMaintenance eq true) and (Monitor.status eq MonitorStatus.MAINTENANCE)
             }
-            .orderBy(Monitor.id)
-            .forUpdate()
             .map { it[Monitor.id].value }
         if (owned.isEmpty()) return
         val stillSuppressed = Maintenance.innerJoin(MaintenanceMonitor)
@@ -421,7 +461,7 @@ class MaintenanceService(
                 (MaintenanceMonitor.monitorId inList owned) and Maintenance.deleted.isNull() and
                     Maintenance.startedAt.isNotNull() and Maintenance.endedAt.isNull() and
                     (Maintenance.alertBehavior eq MaintenanceAlertBehavior.SUPPRESS) and
-                    (Maintenance.startsAt lessEq now) and Maintenance.hasNotEnded(now)
+                    Maintenance.hasNotEnded(now)
             }
             .map { it[MaintenanceMonitor.monitorId] }
             .toSet()
@@ -458,12 +498,17 @@ class MaintenanceService(
             sendMaintenanceNotifications(
                 maintenance,
                 getMonitors(maintenance.id),
-                "Maintenance starts in ${dueOffsets.min()} minutes",
+                reminderTitle(maintenance.startsAt, now),
             )
             Maintenance.update({ Maintenance.id eq maintenance.id }) {
                 it[reminderSentOffsetsMinutes] = (maintenance.reminderSentOffsetsMinutes + dueOffsets).distinct()
             }
         }
+    }
+
+    private fun reminderTitle(startsAt: Instant, now: Instant): String {
+        val minutes = Duration.between(now, startsAt).plusMillis(MILLIS_PER_MINUTE - 1).toMinutes().coerceAtLeast(1)
+        return "Maintenance starts in $minutes ${if (minutes == 1L) "minute" else "minutes"}"
     }
 
     private fun sendMaintenanceNotifications(
@@ -479,6 +524,7 @@ class MaintenanceService(
                 it[pickedUpAt] = Instant.now()
                 it[checkedAt] = Instant.now()
                 it[CheckResult.maintenanceId] = maintenance.id
+                it[maintenanceNotice] = true
                 it[CheckResult.title] = title
                 it[message] = maintenance.title
             }.value
@@ -486,9 +532,11 @@ class MaintenanceService(
                 CheckResult.selectAll().where { CheckResult.id eq checkResultId }.first(),
             )
             val notificationJoin = notificationService.send(monitor.id, checkResult, maintenance.id)
-            subNotificationService.getByNotificationId(notificationJoin.notification.id).forEach {
-                subNotificationService.queueNotification(it.subNotification.id)
-            }
+            subNotificationService.queueNotificationsAfterCommit(
+                subNotificationService.getByNotificationId(notificationJoin.notification.id).map {
+                    it.subNotification.id
+                },
+            )
         }
     }
 
@@ -546,6 +594,8 @@ class MaintenanceService(
         .distinct()
         .sortedDescending()
 }
+
+private const val MILLIS_PER_MINUTE = 60_000L
 
 data class PublicMaintenances(
     val upcoming: List<Pair<MaintenanceRecord, List<MonitorRecord>>> = emptyList(),

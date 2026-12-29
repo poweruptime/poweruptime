@@ -231,8 +231,11 @@ export class PublicStatusPagePage {
 
       const status = this.publicStatusPageStore.status();
 
-      const description =
-        status === 'UP' ? 'All services operational' : 'Some services experience issues';
+      const description = {
+        UP: 'All services operational',
+        MAINTENANCE: 'Scheduled maintenance in progress',
+        DOWN: 'Some services experience issues',
+      }[status];
 
       this.ngxMetaService.set({
         title: `${statusPage.name} - poweruptime`,

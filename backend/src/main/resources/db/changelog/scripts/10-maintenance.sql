@@ -83,6 +83,7 @@ alter table monitor
     add column scheduled_maintenance boolean default false not null;
 
 alter table check_result
+    add column maintenance_notice boolean default false not null,
     add column maintenance_id bigint
         constraint fk_check_result_maintenance_id__id
             references maintenance

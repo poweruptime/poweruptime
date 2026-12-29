@@ -84,9 +84,7 @@ class MonitorListener(
     private fun loadContext(checkResultId: ULong): Pair<CheckResultRecord, MonitorCheckContext> {
         val joinRecord = checkResultService.getByIdJoinMonitorAndTeam(checkResultId)
 
-        val previousCheck = checkResultStatisticsService
-            .getLastByMonitorId(joinRecord.monitor.id, 2)
-            .firstOrNull { it.id != checkResultId }
+        val previousCheck = checkResultStatisticsService.getPreviousCheck(joinRecord.monitor.id, checkResultId)
 
         val context = MonitorCheckContext(
             checkResultId = checkResultId,

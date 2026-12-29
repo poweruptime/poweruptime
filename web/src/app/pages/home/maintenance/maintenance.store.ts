@@ -166,16 +166,14 @@ export const MaintenanceStore = signalStore(
             tapResponse({
               next: () => {
                 patchState(store, {
-                  maintenances: store
-                    .maintenances()
-                    .map((item) =>
-                      item.id === id
-                        ? {
-                            ...item,
-                            updates: item.updates.filter((update) => update.id !== updateId),
-                          }
-                        : item,
-                    ),
+                  maintenances: store.maintenances().map((item) =>
+                    item.id === id
+                      ? {
+                          ...item,
+                          updates: item.updates.filter((update) => update.id !== updateId),
+                        }
+                      : item,
+                  ),
                 });
                 toast.success(translate('maintenance.updateDeleted'));
               },

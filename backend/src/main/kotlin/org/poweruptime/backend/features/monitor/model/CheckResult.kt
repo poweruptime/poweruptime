@@ -24,6 +24,9 @@ object CheckResult : ULongIdTable("check_result"), HasPublicId, HasModifiers {
     val monitorId = ulong("monitor_id").references(Monitor.id).index()
     val maintenanceId = ulong("maintenance_id").references(Maintenance.id).nullable().index()
 
+    // Marks lifecycle notices (scheduled, reminder, started, ended), which are not the outcome of a check.
+    val maintenanceNotice = bool("maintenance_notice").default(false)
+
     val status = enumerationByCode<MonitorStatus>("status")
         .clientDefault { MonitorStatus.PENDING }
 

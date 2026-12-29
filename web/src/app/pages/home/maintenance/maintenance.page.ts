@@ -1,5 +1,13 @@
 import {DatePipe, NgTemplateOutlet} from '@angular/common';
-import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import {FormControl, ReactiveFormsModule, Validators} from '@angular/forms';
 import {RouterLink} from '@angular/router';
 
@@ -286,6 +294,21 @@ export class MaintenancePage {
         state: this.maintenanceStore.state(),
       })),
     );
+
+    // The draft belongs to a window of the previous team.
+    effect(() => {
+      this.selectedTeamStore.selectedTeamId();
+      untracked(() => this.closeEditor());
+    });
+
+    // Text typed while a save is pending would be lost when the editor closes.
+    effect(() => {
+      if (this.maintenanceStore.savingUpdate()) {
+        this.updateBody.disable();
+      } else {
+        this.updateBody.enable();
+      }
+    });
   }
 
   protected remove(id: string, title: string) {

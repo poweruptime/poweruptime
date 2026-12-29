@@ -143,6 +143,20 @@ fun CheckResult.findLastByMonitorId(monitorId: ULong, limit: Int): List<CheckRes
         rowToCheckResultRecord(it)
     }
 
+/** Finds the latest processed check before [checkResultId], ignoring maintenance notices. */
+fun CheckResult.findPreviousCheck(monitorId: ULong, checkResultId: ULong): CheckResultRecord? = selectAll()
+    .where {
+        (CheckResult.monitorId eq monitorId) and
+            (CheckResult.id neq checkResultId) and
+            pickedUpAt.isNotNull() and
+            (maintenanceNotice eq false)
+    }.orderBy(createdAt, SortOrder.DESC)
+    .limit(1)
+    .firstOrNull()
+    ?.let {
+        rowToCheckResultRecord(it)
+    }
+
 fun CheckResult.findLastByMonitorIds(monitorIds: List<ULong>, limit: Int): List<CheckResultRecord> {
     val rn = rowNumber()
         .over()
