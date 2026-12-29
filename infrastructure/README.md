@@ -321,6 +321,9 @@ These configuration values only effect the System E-Mail service.
 
 Scripts and pipelines can use the API with a token from your profile or from the team settings. Only team admins can create tokens. A token works for one team and only for the permissions you select. It stops working when its owner is deactivated or is no longer an admin of the team.
 
+> [!NOTE]
+> A token with `monitor:write` can also create tags and change the color of existing ones, because tags are saved together with a monitor. A new color applies to all monitors of the team that use the tag.
+
 ### Call the API with purl
 
 `purl` is a small script for servers and CI. It only needs `curl` and a POSIX shell, so it also runs on Alpine.
@@ -341,6 +344,8 @@ Scripts and pipelines can use the API with a token from your profile or from the
    ```
 
 `purl` prints the JSON response to stdout and errors to stderr. It exits with `1` if the API answers with an error, `2` for wrong usage and `3` if the server can't be reached. Run `purl --help` for all options.
+
+`purl` ignores `~/.curlrc`. Use the environment variables of curl instead, for example `https_proxy` for a proxy or `CURL_CA_BUNDLE` for your own certificate authority.
 
 This example puts a monitor into maintenance while a deployment runs. The token needs `maintenance:write`. The example uses `jq` to read the ID:
 
