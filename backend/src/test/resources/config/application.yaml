@@ -44,6 +44,7 @@ spring:
     port: 5672
     username: guest
     password: guest
+    publisher-confirm-type: simple
     listener:
       simple:
         default-requeue-rejected: 'false'

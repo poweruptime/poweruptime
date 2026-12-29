@@ -35,14 +35,22 @@ class NotificationListener(
     @RabbitListener(queues = [NOTIFICATION_QUEUE])
     @Transactional
     fun notificationQueueConsumer(subNotificationId: String) {
+        subNotificationService.lock(subNotificationId.toULong())
         val join = subNotificationService.getByIdJoin(subNotificationId.toULong())
+
+        // Without queuedAt, saving the handoff failed, so it is still pending and will be queued again.
+        val queuedAt = join.subNotification.queuedAt
+        if (queuedAt == null || join.subNotification.pickedUpAt != null) {
+            logger.info { "Skipping duplicate message for sub-notification $subNotificationId" }
+            return
+        }
 
         val pickedUpAt = Instant.now()
 
         try {
             validateNotification(join)
 
-            handleLatePickup(join, pickedUpAt)
+            handleLatePickup(join, queuedAt, pickedUpAt)
 
             val update = appriseSender.send(join)
             applyUpdate(join, update, pickedUpAt)
@@ -55,19 +63,23 @@ class NotificationListener(
     }
 
     private fun validateNotification(join: SubNotificationJoinMethodAndNotificationRecord) {
-        require(join.notification.status in listOf(MonitorStatus.UP, MonitorStatus.DOWN)) {
+        require(join.notification.status in listOf(MonitorStatus.UP, MonitorStatus.DOWN, MonitorStatus.MAINTENANCE)) {
             "Invalid status: ${join.notification.status}"
         }
     }
 
-    private fun handleLatePickup(join: SubNotificationJoinMethodAndNotificationRecord, pickedUpAt: Instant) {
+    private fun handleLatePickup(
+        join: SubNotificationJoinMethodAndNotificationRecord,
+        queuedAt: Instant,
+        pickedUpAt: Instant,
+    ) {
         val isLate = pickedUpAt
             .minusSeconds(QUEUE_NOTIFICATION_TIMEOUT_SECONDS)
-            .isAfter(join.subNotification.createdAt)
+            .isAfter(queuedAt)
 
         val duration = Duration
             .between(
-                join.subNotification.createdAt,
+                queuedAt,
                 pickedUpAt,
             ).toMillis()
 

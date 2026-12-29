@@ -46,6 +46,7 @@ spring:
     port: 5672
     username: poweruptime
     password: poweruptime
+    publisher-confirm-type: simple
     listener:
       simple:
         default-requeue-rejected: 'false'

@@ -42,6 +42,17 @@ import {SelectedTeamStore} from '@app/services';
             {{ 'general.statusPages' | transloco }}
           </a>
         </li>
+        <li hlmSidebarMenuItem>
+          <a
+            #mntRla="routerLinkActive"
+            [isActive]="mntRla.isActive"
+            hlmSidebarMenuButton
+            routerLink="/t/{{ selectedTeamId() }}/maintenance"
+            routerLinkActive>
+            <ng-icon name="lucideCalendarClock" />
+            {{ 'general.maintenance' | transloco }}
+          </a>
+        </li>
         <ng-container *isTeamAdmin>
           <li hlmSidebarMenuItem>
             <a

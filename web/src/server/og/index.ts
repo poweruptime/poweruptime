@@ -16,8 +16,14 @@ const fonts = [{name: 'Inter Latin', data: fontData, style: 'normal' as const}];
 
 const sendImage = (template: string, res: Response) => sendImageResponse(template, res, {fonts});
 
-const statusBadge = (isUp: boolean, label: string) =>
-  `<div tw="${isUp ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'} p-7 rounded-lg text-5xl">${label}</div>`;
+const badgeColors = {
+  UP: 'bg-emerald-100 text-emerald-700',
+  MAINTENANCE: 'bg-blue-100 text-blue-700',
+  DOWN: 'bg-red-100 text-red-700',
+};
+
+const statusBadge = (status: keyof typeof badgeColors, label: string) =>
+  `<div tw="${badgeColors[status]} p-7 rounded-lg text-5xl">${label}</div>`;
 
 const ogRouter = Router();
 
@@ -36,7 +42,13 @@ ogRouter.get('/status-page', async (req: Request<{}, {}, {}, {slug?: string}>, r
   }
 
   const monitors = statusPage.groups.flatMap((g) => g.monitors);
-  const isUp = !monitors.some((m) => m.status === 'DOWN');
+  const status =
+    (['DOWN', 'MAINTENANCE'] as const).find((it) => monitors.some((m) => m.status === it)) ?? 'UP';
+  const label = {
+    UP: '<span>All services operational</span> <span tw="text-3xl">by poweruptime</span>',
+    MAINTENANCE: 'Scheduled maintenance in progress',
+    DOWN: 'Some services experience issues',
+  }[status];
 
   const imageUrl = statusPage.image
     ? `${environment.backendHost}/api/v1/public/file/${statusPage.image.fileId}`
@@ -54,7 +66,7 @@ ogRouter.get('/status-page', async (req: Request<{}, {}, {}, {slug?: string}>, r
                 .slice(0, 4)
                 .map(
                   (it) =>
-                    `<div tw="flex mr-4 mb-4 rounded-xl p-4 max-w-96 h-17 ${it.status === 'UP' ? 'bg-emerald-200' : 'bg-red-300'}" style="overflow: hidden;">${s_cut(it.name, 16)}</div>`,
+                    `<div tw="flex mr-4 mb-4 rounded-xl p-4 max-w-96 h-17 ${it.status === 'UP' ? 'bg-emerald-200' : it.status === 'MAINTENANCE' ? 'bg-blue-200' : 'bg-red-300'}" style="overflow: hidden;">${s_cut(it.name, 16)}</div>`,
                 )
                 .join('')}
               ${monitors.length > 4 ? `(+${monitors.length - 4} more)` : ''}
@@ -62,7 +74,7 @@ ogRouter.get('/status-page', async (req: Request<{}, {}, {}, {slug?: string}>, r
         </div>
         <div tw="flex flex-col">
           <div tw="flex justify-between items-center">
-            ${statusBadge(isUp, isUp ? `<span>All services operational</span> <span tw="text-3xl">by poweruptime</span>` : 'Some services experience issues')}
+            ${statusBadge(status, label)}
           </div>
         </div>
       </div>`,
@@ -88,13 +100,15 @@ ogRouter.get('/monitor', async (req: Request<{}, {}, {}, {id?: string}>, res: Re
   const lastCheckResultTime =
     lastCheckResults.length > 9 ? format(lastCheckResults.at(-1)!.createdAt, 'HH:mm') : '';
   const isUp = monitor.status === 'UP';
+  const badge =
+    monitor.status === 'UP' || monitor.status === 'MAINTENANCE' ? monitor.status : 'DOWN';
 
   await sendImage(
     `<div tw="bg-gray-50 flex flex-col w-full h-full justify-between p-8">
         <div tw="flex flex-col">
           <div tw="flex items-center justify-between">
             <span tw="text-6xl">${monitor.name}</span>
-            ${statusBadge(isUp, isUp ? monitor.statistics.uptime.oneDay : monitor.status)}
+            ${statusBadge(badge, isUp ? monitor.statistics.uptime.oneDay : monitor.status)}
           </div>
           ${(monitor.description?.length ?? 0) > 0 ? `<span tw="text-3xl">${s_cut(monitor.description, 100)}</span>` : ''}
         </div>

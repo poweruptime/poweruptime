@@ -35,6 +35,7 @@ object Monitor : ULongIdTable("monitor"), HasPublicId, HasModifiers, HasSoftDele
     val resendAfter = long("resend_after").nullable()
     val description = text("description").nullable()
 
+    val scheduledMaintenance = bool("scheduled_maintenance").default(false)
     val status = enumerationByCode<MonitorStatus>("status").clientDefault {
         MonitorStatus.PENDING
     }

@@ -13,6 +13,7 @@ import org.poweruptime.backend.features.monitor.domain.findByMonitorIdAndPickedU
 import org.poweruptime.backend.features.monitor.domain.findByMonitorIdBetweenDates
 import org.poweruptime.backend.features.monitor.domain.findLastByMonitorId
 import org.poweruptime.backend.features.monitor.domain.findLastByMonitorIds
+import org.poweruptime.backend.features.monitor.domain.findPreviousCheck
 import org.poweruptime.backend.features.monitor.dto.DayUptimeStatistic
 import org.poweruptime.backend.features.monitor.dto.DayUptimeStatistics
 import org.poweruptime.backend.features.monitor.dto.PingTimelineDataEntryResponse
@@ -54,6 +55,9 @@ fun BigDecimal.myFormat(): String {
 open class CheckResultStatisticsService {
     fun getLastByMonitorId(monitorId: ULong, limit: Int): List<CheckResultRecord> =
         CheckResult.findLastByMonitorId(monitorId, limit)
+
+    fun getPreviousCheck(monitorId: ULong, checkResultId: ULong): CheckResultRecord? =
+        CheckResult.findPreviousCheck(monitorId, checkResultId)
 
     fun getLastByMonitorIds(monitorIds: List<ULong>, limit: Int): Map<ULong, List<CheckResultRecord>> =
         CheckResult.findLastByMonitorIds(monitorIds, limit).groupBy { it.monitorId }

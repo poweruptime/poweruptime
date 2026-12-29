@@ -25,6 +25,8 @@ object SubNotification : ULongIdTable("sub_notification"), HasPublicId, HasModif
     val title = varchar("title", Database.MAX_TITLE_LENGTH)
     val message = varchar("message", Database.MAX_MESSAGE_LENGTH).nullable()
 
+    /** Null while the sub-notification still has to be handed to the message broker. */
+    val queuedAt = timestamp("queued_at").nullable().clientDefault { Instant.now() }
     val pickedUpAt = timestamp("picked_up_at").nullable()
     val sentAt = timestamp("sent_at").nullable()
 
@@ -40,6 +42,7 @@ data class SubNotificationRecord(
     val methodId: ULong,
     val title: String,
     val message: String?,
+    val queuedAt: Instant?,
     val pickedUpAt: Instant?,
     val sentAt: Instant?,
     val error: String?,
@@ -54,6 +57,7 @@ fun SubNotification.rowToSubNotificationRecord(row: ResultRow): SubNotificationR
     methodId = row[methodId],
     title = row[title],
     message = row[message],
+    queuedAt = row[queuedAt],
     pickedUpAt = row[pickedUpAt],
     sentAt = row[sentAt],
     error = row[error],

@@ -15,7 +15,7 @@
     "e2e": "pnpm exec playwright test",
     "ng:e2e": "ng e2e",
     "ng:e2e:docker": "ng e2e --configuration docker",
-    "api": "openapi-typescript http://localhost:8080/api/swagger/docs-json -o src/app/api/api-types.ts && prettier --write src/app/api/api-types.ts",
+    "api": "openapi-typescript http://localhost:8080/api/swagger/docs-json --default-non-nullable false -o src/app/api/api-types.ts && prettier --write src/app/api/api-types.ts",
     "i18n:optimize": "transloco-optimize dist/poweruptime-web/browser/assets/i18n",
     "i18n:extract": "transloco-keys-manager extract",
     "i18n:find": "transloco-keys-manager find"
@@ -32,6 +32,7 @@
     "@angular/router": "22.3.0",
     "@angular/ssr": "22.3.0",
     "@davidlj95/ngx-meta": "22.0.0",
+    "@js-temporal/polyfill": "0.5.1",
     "@jsverse/transloco": "8.4.0",
     "@jsverse/transloco-persist-lang": "8.4.0",
     "@ng-icons/bootstrap-icons": "36.1.0",
