@@ -9,6 +9,9 @@ import org.poweruptime.backend.core.SYSTEM_ROLE_ADMIN
 import org.poweruptime.backend.core.dto.Pageable
 import org.poweruptime.backend.core.dto.PaginatedResponse
 import org.poweruptime.backend.core.dto.toDto
+import org.poweruptime.backend.features.apiToken.ApiTokenScope
+import org.poweruptime.backend.features.apiToken.RequiresApiTokenScope
+import org.poweruptime.backend.features.apiToken.apiToken
 import org.poweruptime.backend.features.authentication.permission.*
 import org.poweruptime.backend.features.authentication.permission.PermissionsService
 import org.poweruptime.backend.features.authentication.permission.throwIfNotPartOf
@@ -32,14 +35,18 @@ class TagController(
         security = [SecurityRequirement(name = BEARER_AUTH)],
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $TEAM_MEMBER",
     )
+    @RequiresApiTokenScope(ApiTokenScope.TAG_READ)
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
     fun getAll(
         auth: Authentication,
         @ParameterObject pageable: Pageable,
-        @RequestParam("teamId") publicTeamId: String?,
+        @RequestParam("teamId") requestedTeamId: String?,
         @RequestParam("name") name: String?,
     ): PaginatedResponse<TagDto> {
+        // An API token only sees its own team
+        val publicTeamId = requestedTeamId ?: auth.apiToken()?.publicTeamId
+
         publicTeamId?.let { publicTeamId ->
             auth.throwIfNotPartOf { publicUserId ->
                 permissionsService.isPartOf(publicUserId, publicTeamId, Permission.Team)

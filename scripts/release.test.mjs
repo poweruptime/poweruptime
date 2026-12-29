@@ -6,6 +6,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -68,6 +69,7 @@ function fixture(t) {
     resolve(cwd, 'infrastructure/versions.env'),
     'OTHER="keep"\nPOWERUPTIME_VERSION="0.6.0-beta-1794308547"\n',
   );
+  cpSync(resolve(source, 'purl'), resolve(cwd, 'purl'));
   symlinkSync(resolve(source, 'node_modules'), resolve(cwd, 'node_modules'), 'dir');
   git('init', '-b', 'main');
   git('config', 'user.email', 'release-test@example.invalid');
@@ -107,6 +109,8 @@ test('beta releases retain changes for promotion, exact notes and tags point to 
     readFileSync(resolve(f.cwd, 'infrastructure/versions.env'), 'utf8'),
     /OTHER="keep"\nPOWERUPTIME_VERSION="0.6.1-beta.0"/,
   );
+  assert.match(readFileSync(resolve(f.cwd, 'purl'), 'utf8'), /^PURL_VERSION="0.6.1-beta.0"$/m);
+  assert.equal(statSync(resolve(f.cwd, 'purl')).mode & 0o111, 0o111);
   assert.equal(f.git('status', '--porcelain'), '');
   f.push();
   await assert.rejects(release('beta', options), /No new release/);

@@ -53,6 +53,23 @@ jobs:
         working-directory: web
         run: pnpm exec transloco-validator src/assets/i18n/*.json
 
+  purl:
+    name: purl
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Lint check
+        run: shellcheck purl
+
+      - name: Execute tests with dash
+        run: PURL_SHELL=dash node --test scripts/purl.test.mjs
+
+      - name: Execute tests with BusyBox (Alpine)
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo node:24-alpine \
+            sh -c 'apk add -q curl && node --test scripts/purl.test.mjs'
+
   detekt:
     runs-on: ubuntu-latest
     steps:
@@ -204,7 +221,7 @@ jobs:
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [commitlint, prettier, web-lint, detekt, backend-test, e2e]
+    needs: [commitlint, prettier, web-lint, purl, detekt, backend-test, e2e]
     runs-on: ubuntu-latest
     steps:
       - name: Check job results

@@ -18,6 +18,7 @@ import org.poweruptime.backend.core.exceptions.BadRequestException
 import org.poweruptime.backend.core.exceptions.ForbiddenException
 import org.poweruptime.backend.core.exceptions.TooManyRequestsException
 import org.poweruptime.backend.core.utils.orThrowNotFound
+import org.poweruptime.backend.features.apiToken.ApiTokenService
 import org.poweruptime.backend.features.authentication.permission.TEAM_ADMIN
 import org.poweruptime.backend.features.authentication.service.user
 import org.poweruptime.backend.features.authentication.service.userId
@@ -29,6 +30,7 @@ import org.poweruptime.backend.features.team.dto.InviteTeamUserDto
 import org.poweruptime.backend.features.team.dto.TeamJoinTokenResponse
 import org.poweruptime.backend.features.team.dto.TeamUserResponse
 import org.poweruptime.backend.features.team.dto.UpdateTeamUserDto
+import org.poweruptime.backend.features.team.model.TeamRole
 import org.poweruptime.backend.features.team.model.TeamUser
 import org.poweruptime.backend.features.team.service.MAX_TEAM_JOIN_TOKENS_PER_USER_AND_TEAM_IN_3_DAYS
 import org.poweruptime.backend.features.team.service.TeamJoinTokenService
@@ -53,6 +55,7 @@ import org.springframework.web.bind.annotation.RestController
 @RequestMapping("/v1/team/{teamId}")
 @Tag(name = "Team User API")
 class TeamUserController(
+    private val apiTokenService: ApiTokenService,
     private val teamService: TeamService,
     private val teamJoinTokenService: TeamJoinTokenService,
     private val userService: UserService,
@@ -161,6 +164,10 @@ class TeamUserController(
             it[role] = dto.role
         }
 
+        if (dto.role != TeamRole.ADMIN) {
+            apiTokenService.revokeAllOfTeamUser(teamId, userId)
+        }
+
         return TeamUserResponse(
             TeamUser.findJoinUserAndInviterByTeamAndUserId(teamId, userId)!!,
         )
@@ -203,5 +210,6 @@ class TeamUserController(
         }
 
         TeamUser.deleteByTeamAndUserId(teamId, userId)
+        apiTokenService.revokeAllOfTeamUser(teamId, userId)
     }
 }

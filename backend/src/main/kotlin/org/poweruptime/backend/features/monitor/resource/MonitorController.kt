@@ -13,6 +13,9 @@ import org.poweruptime.backend.core.dto.Pageable
 import org.poweruptime.backend.core.dto.PaginatedResponse
 import org.poweruptime.backend.core.dto.toDto
 import org.poweruptime.backend.core.exceptions.ForbiddenException
+import org.poweruptime.backend.features.apiToken.ApiTokenScope
+import org.poweruptime.backend.features.apiToken.RequiresApiTokenScope
+import org.poweruptime.backend.features.apiToken.apiToken
 import org.poweruptime.backend.features.authentication.permission.*
 import org.poweruptime.backend.features.authentication.permission.PermissionsService
 import org.poweruptime.backend.features.authentication.permission.ensureAllInTeam
@@ -59,6 +62,7 @@ class MonitorController(
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $TEAM_MEMBER",
     )
     @PreAuthorize("hasPermission(#publicId, '$MONITOR_MEMBER')")
+    @RequiresApiTokenScope(ApiTokenScope.MONITOR_READ)
     @GetMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
     fun get(@PathVariable("id") publicId: String): MonitorMaxResponse =
@@ -72,12 +76,13 @@ class MonitorController(
         security = [SecurityRequirement(name = BEARER_AUTH)],
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $TEAM_MEMBER",
     )
+    @RequiresApiTokenScope(ApiTokenScope.MONITOR_READ)
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
     fun getAll(
         auth: Authentication,
         @ParameterObject pageable: Pageable,
-        @RequestParam("teamId") publicTeamId: String?,
+        @RequestParam("teamId") requestedTeamId: String?,
         @RequestParam("name") name: String?,
         @RequestParam("enabledNotificationMethodIds") publicEnabledNotificationMethodIds: Set<String>?,
         @RequestParam("statuses") statuses: List<MonitorStatus>?,
@@ -85,6 +90,9 @@ class MonitorController(
         @RequestParam("tags") tags: List<String>?,
         @RequestParam("deleted") deleted: Boolean = false,
     ): PaginatedResponse<MonitorResponse> {
+        // An API token only sees its own team
+        val publicTeamId = requestedTeamId ?: auth.apiToken()?.publicTeamId
+
         publicTeamId?.let {
             auth.throwIfNotPartOf { publicUserId ->
                 permissionsService.isPartOf(publicUserId, it, Permission.Team)
@@ -148,6 +156,7 @@ class MonitorController(
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $TEAM_ADMIN",
     )
     @PreAuthorize("hasPermission(#dto.teamId, '$TEAM_ADMIN')")
+    @RequiresApiTokenScope(ApiTokenScope.MONITOR_WRITE)
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     fun create(@RequestBody @Valid dto: CreateMonitorDto): MonitorFullResponse =
@@ -159,6 +168,7 @@ class MonitorController(
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $MONITOR_ADMIN",
     )
     @PreAuthorize("hasPermission(#dto.id, '$MONITOR_ADMIN')")
+    @RequiresApiTokenScope(ApiTokenScope.MONITOR_WRITE)
     @PutMapping
     @ResponseStatus(HttpStatus.OK)
     fun update(@RequestBody @Valid dto: UpdateMonitorDto): MonitorFullResponse =
@@ -170,6 +180,7 @@ class MonitorController(
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $MONITOR_ADMIN",
     )
     @PreAuthorize("hasPermission(#publicId, '$MONITOR_ADMIN')")
+    @RequiresApiTokenScope(ApiTokenScope.MONITOR_WRITE)
     @PutMapping("/{id}/clone")
     @ResponseStatus(HttpStatus.OK)
     fun clone(
@@ -196,6 +207,7 @@ class MonitorController(
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $MONITOR_ADMIN",
     )
     @PreAuthorize("hasPermission(#publicId, '$MONITOR_ADMIN')")
+    @RequiresApiTokenScope(ApiTokenScope.MONITOR_WRITE)
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
     fun delete(@PathVariable("id") publicId: String) {
@@ -209,6 +221,7 @@ class MonitorController(
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $MONITOR_ADMIN",
     )
     @PreAuthorize("hasPermission(#publicId, '$MONITOR_ADMIN')")
+    @RequiresApiTokenScope(ApiTokenScope.MONITOR_WRITE)
     @DeleteMapping("/{id}/undo")
     @ResponseStatus(HttpStatus.OK)
     fun undelete(@PathVariable("id") publicId: String): MonitorFullResponse =
@@ -222,6 +235,7 @@ class MonitorController(
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $MONITOR_ADMIN",
     )
     @PreAuthorize("hasPermission(#publicId, '$MONITOR_ADMIN')")
+    @RequiresApiTokenScope(ApiTokenScope.MONITOR_WRITE)
     @PutMapping("/{id}/start")
     @ResponseStatus(HttpStatus.OK)
     fun start(@PathVariable("id") publicId: String): MonitorFullResponse =
@@ -235,6 +249,7 @@ class MonitorController(
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $MONITOR_ADMIN",
     )
     @PreAuthorize("hasPermission(#publicId, '$MONITOR_ADMIN')")
+    @RequiresApiTokenScope(ApiTokenScope.MONITOR_WRITE)
     @PutMapping("/{id}/pause")
     @ResponseStatus(HttpStatus.OK)
     fun pause(@PathVariable("id") publicId: String): MonitorFullResponse =
@@ -248,6 +263,7 @@ class MonitorController(
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $MONITOR_ADMIN",
     )
     @PreAuthorize("hasPermission(#publicId, '$MONITOR_ADMIN')")
+    @RequiresApiTokenScope(ApiTokenScope.MONITOR_WRITE)
     @PutMapping("/{id}/maintenance")
     @ResponseStatus(HttpStatus.OK)
     fun maintenance(@PathVariable("id") publicId: String): MonitorFullResponse =
@@ -260,10 +276,14 @@ class MonitorController(
         security = [SecurityRequirement(name = BEARER_AUTH)],
         description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $TEAM_MEMBER",
     )
+    @RequiresApiTokenScope(ApiTokenScope.MONITOR_READ)
     @GetMapping("/dashboard")
     @ResponseStatus(HttpStatus.OK)
     @Transactional(readOnly = true)
-    fun getDashboard(auth: Authentication, @RequestParam("teamId") publicTeamId: String?): MonitorDashboardResponse {
+    fun getDashboard(auth: Authentication, @RequestParam("teamId") requestedTeamId: String?): MonitorDashboardResponse {
+        // An API token only sees its own team
+        val publicTeamId = requestedTeamId ?: auth.apiToken()?.publicTeamId
+
         publicTeamId?.let { publicTeamId ->
             auth.throwIfNotPartOf { publicUserId ->
                 permissionsService.isPartOf(publicUserId, publicTeamId, Permission.Team)

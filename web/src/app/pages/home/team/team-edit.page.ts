@@ -7,6 +7,7 @@ import {HlmCardImports} from '@spartan-ng/helm/card';
 import {HlmSkeletonImports} from '@spartan-ng/helm/skeleton';
 
 import {BackendType} from '@app/api';
+import {ApiTokenTable} from '@app/components/api-token';
 import {InstanceSettingsRetentionForm} from '@app/components/instance-settings';
 import {TeamEditForm, TeamInviteList, TeamSettings, TeamUserTable} from '@app/components/team';
 import {InstanceAvailableTimezonesStore, TeamEditStore, TeamSettingsStore} from '@app/services';
@@ -67,6 +68,8 @@ import {InstanceAvailableTimezonesStore, TeamEditStore, TeamSettingsStore} from 
               }
             </div>
 
+            <pu-api-token-table [teamId]="teamId" [canCreate]="team.membershipRole === 'ADMIN'" />
+
             @defer (when !team.personal) {
               @if (!team.personal) {
                 <pu-team-user-table [teamId]="teamId" />
@@ -107,6 +110,7 @@ import {InstanceAvailableTimezonesStore, TeamEditStore, TeamSettingsStore} from 
   `,
   selector: 'pu-team-edit-page',
   imports: [
+    ApiTokenTable,
     TeamEditForm,
     TeamSettings,
     TeamUserTable,

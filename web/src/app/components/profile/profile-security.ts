@@ -3,6 +3,7 @@ import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
 import {TranslocoPipe} from '@jsverse/transloco';
 import {HlmCardImports} from '@spartan-ng/helm/card';
 
+import {ApiTokenTable} from '@app/components/api-token';
 import {MFAEditStore, ProfileEditStore} from '@app/services';
 
 import {MFABackupCodesCard} from './mfa/mfa-backup-codes-card';
@@ -51,6 +52,8 @@ import {ProfileSessionTable} from './profile-session-table';
         </div>
       </div>
 
+      <pu-api-token-table />
+
       <pu-profile-session-table />
     </div>
   `,
@@ -58,6 +61,7 @@ import {ProfileSessionTable} from './profile-session-table';
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ProfileEditStore, MFAEditStore],
   imports: [
+    ApiTokenTable,
     TranslocoPipe,
     ProfilePasswordEditForm,
     ProfileSessionTable,

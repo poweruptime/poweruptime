@@ -72,6 +72,15 @@ export function withPaginatedTable<EntityType>({
         tap(({by, direction}) => patchState(store, {sortBy: by, sortDirection: direction})),
       ),
       setPageSize: rxMethod<number>(tap((size) => patchState(store, {size}))),
+      setPage: (page: number) => {
+        patchState(store, {page});
+        void router.navigate([], {
+          relativeTo: activatedRoute,
+          queryParamsHandling: 'merge',
+          queryParams: {[`${paramPrefix}page`]: page},
+          replaceUrl: true,
+        });
+      },
       setHlmPaginator: rxMethod<HlmPaginator>(
         switchMap((paginator) =>
           paginator.page$.pipe(

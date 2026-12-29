@@ -1,6 +1,7 @@
 package org.poweruptime.backend.features.team.resource
 
 import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
@@ -79,10 +80,12 @@ class TeamController(
         @RequestParam("name") name: String?,
         @RequestParam("role") role: TeamRole?,
         @RequestParam("deleted") deleted: Boolean = false,
+        @Parameter(description = "Only teams the user is a member of, also for global admins")
+        @RequestParam("memberOnly") memberOnly: Boolean = false,
     ): PaginatedResponse<TeamResponse> {
         val teams = teamService.getAllPaginated(
             pageable = pageable,
-            userId = if (authentication.isAdmin()) {
+            userId = if (authentication.isAdmin() && !memberOnly) {
                 null
             } else {
                 authentication.userId()
@@ -163,18 +166,23 @@ class TeamController(
         dashboard = dashboard,
     )
 
-    fun TeamRecord.toMaxResponse(authentication: Authentication, role: TeamRole? = null) = TeamMaxResponse(
-        team = this,
-        yourPersonal = personalUserId == authentication.userId(),
-        dashboard = monitorService.getTeamDashboard(id),
-        role = if (authentication.isAdmin()) {
-            TeamRole.ADMIN
-        } else {
-            role ?: permissionsService.find(
-                publicUserId = authentication.publicUserId(),
-                entityId = publicId,
-                Permission.Team,
-            ) ?: throw ForbiddenException("User not in team")
-        },
-    )
+    fun TeamRecord.toMaxResponse(authentication: Authentication, role: TeamRole? = null): TeamMaxResponse {
+        val membershipRole = role ?: permissionsService.find(
+            publicUserId = authentication.publicUserId(),
+            entityId = publicId,
+            Permission.Team,
+        )
+
+        return TeamMaxResponse(
+            team = this,
+            yourPersonal = personalUserId == authentication.userId(),
+            dashboard = monitorService.getTeamDashboard(id),
+            role = if (authentication.isAdmin()) {
+                TeamRole.ADMIN
+            } else {
+                membershipRole ?: throw ForbiddenException("User not in team")
+            },
+            membershipRole = membershipRole,
+        )
+    }
 }

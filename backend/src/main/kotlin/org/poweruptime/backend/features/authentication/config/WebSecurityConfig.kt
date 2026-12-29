@@ -1,6 +1,7 @@
 package org.poweruptime.backend.features.authentication.config
 
 import org.poweruptime.backend.Routes
+import org.poweruptime.backend.features.apiToken.ApiTokenAuthenticationProvider
 import org.poweruptime.backend.features.authentication.permission.PermissionEvaluator
 import org.poweruptime.backend.features.authentication.service.AuthDetailsService
 import org.poweruptime.backend.features.authentication.service.OAuth2LoginSuccessHandler
@@ -26,6 +27,7 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint
 class WebSecurityConfig(
     private val oauth2LoginSuccessHandler: OAuth2LoginSuccessHandler,
     private val authDetailsService: AuthDetailsService,
+    private val apiTokenAuthenticationProvider: ApiTokenAuthenticationProvider,
     @param:Qualifier(AuthUtils.JWT_ACCESS_TOKEN_DECODER) private val accessTokenDecoder: JwtDecoder,
 ) {
     @Bean
@@ -80,6 +82,8 @@ class WebSecurityConfig(
         }
 
         http.userDetailsService(authDetailsService)
+        // Handles bearer tokens that are API tokens, all others go to the JWT provider
+        http.authenticationProvider(apiTokenAuthenticationProvider)
 
         return http.build()
     }

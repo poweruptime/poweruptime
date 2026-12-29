@@ -1,6 +1,8 @@
 package org.poweruptime.backend.features.authentication.permission
 
+import org.jetbrains.exposed.v1.jdbc.Query
 import org.poweruptime.backend.core.exceptions.ForbiddenException
+import org.poweruptime.backend.features.apiToken.ApiTokenAuthentication
 import org.poweruptime.backend.features.authentication.service.isAdmin
 import org.poweruptime.backend.features.authentication.service.publicUserId
 import org.poweruptime.backend.features.team.model.TeamRole
@@ -13,16 +15,16 @@ import org.springframework.transaction.annotation.Transactional
 @Transactional(readOnly = true)
 class PermissionsService {
     fun isPartOf(publicUserId: String, entityId: String, permission: Permission): Boolean =
-        permission.buildQuery(publicUserId, entityId).limit(1).count() > 0
+        buildQuery(publicUserId, entityId, permission).limit(1).count() > 0
 
     fun isAdminOf(publicUserId: String, entityId: String, permission: Permission): Boolean =
         hasRole(publicUserId, entityId, permission, TeamRole.ADMIN)
 
-    fun find(publicUserId: String, entityId: String, permission: Permission): TeamRole? = permission
-        .buildQuery(publicUserId, entityId)
-        .limit(1)
-        .firstOrNull()
-        ?.let { it[TeamUser.role] }
+    fun find(publicUserId: String, entityId: String, permission: Permission): TeamRole? =
+        buildQuery(publicUserId, entityId, permission)
+            .limit(1)
+            .firstOrNull()
+            ?.let { it[TeamUser.role] }
 
     fun isPartOfByIds(publicUserId: String, entityIds: Collection<String>, permission: Permission): Boolean =
         entityIds.all { isPartOf(publicUserId, it, permission) }
@@ -43,6 +45,10 @@ class PermissionsService {
 
             TeamRole.MEMBER, null -> isPartOf(publicUserId, entityId, permissionRequest.permission)
         }
+
+    // Every check passes through here, so an API token can never reach another team of its owner
+    private fun buildQuery(publicUserId: String, entityId: String, permission: Permission): Query =
+        permission.buildQuery(publicUserId, entityId, onlyTeamId = ApiTokenAuthentication.current()?.teamId)
 
     private fun hasRole(publicUserId: String, entityId: String, permission: Permission, role: TeamRole): Boolean =
         find(publicUserId, entityId, permission) == role

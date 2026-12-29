@@ -550,6 +550,32 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/api-token': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get API tokens
+     * @description Returns your own tokens, or all tokens of a team if you are an admin of it.
+     */
+    get: operations['getAll_6'];
+    /** Rename own API token */
+    put: operations['rename'];
+    /**
+     * Create API token
+     * @description You have to be an admin member of the team. The token is only returned here.
+     */
+    post: operations['create_6'];
+    /** Revoke all own API tokens */
+    delete: operations['revokeAll'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/public/setup': {
     parameters: {
       query?: never;
@@ -908,7 +934,7 @@ export interface paths {
      * Get tags
      * @description <b>Required auth:</b> ROLE_ADMIN | TEAM_MEMBER
      */
-    get: operations['getAll_6'];
+    get: operations['getAll_7'];
     put?: never;
     post?: never;
     delete?: never;
@@ -928,7 +954,7 @@ export interface paths {
      * Get sub notifications
      * @description <b>Required auth:</b> ROLE_ADMIN | TEAM_MEMBER
      */
-    get: operations['getAll_7'];
+    get: operations['getAll_8'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1053,7 +1079,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations['getAll_8'];
+    get: operations['getAll_9'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1137,7 +1163,7 @@ export interface paths {
       cookie?: never;
     };
     /** Add push monitor entry */
-    get: operations['create_6'];
+    get: operations['create_7'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1395,7 +1421,7 @@ export interface paths {
      * Get notifications
      * @description <b>Required auth:</b> ROLE_ADMIN | TEAM_MEMBER
      */
-    get: operations['getAll_9'];
+    get: operations['getAll_10'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1652,7 +1678,7 @@ export interface paths {
      * Get all dead letters
      * @description <b>Required auth:</b> ROLE_ADMIN
      */
-    get: operations['getAll_10'];
+    get: operations['getAll_11'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1672,7 +1698,7 @@ export interface paths {
      * Get check results
      * @description <b>Required auth:</b> ROLE_ADMIN | TEAM_MEMBER
      */
-    get: operations['getAll_11'];
+    get: operations['getAll_12'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1712,7 +1738,7 @@ export interface paths {
      * Get check result logs
      * @description <b>Required auth:</b> ROLE_ADMIN | TEAM_MEMBER
      */
-    get: operations['getAll_12'];
+    get: operations['getAll_13'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1898,6 +1924,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/api-token/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Revoke API token
+     * @description Possible for the owner and for admins of the team.
+     */
+    delete: operations['revoke'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1955,6 +2001,11 @@ export interface components {
       dashboard: components['schemas']['MonitorDashboardResponse'];
       /** @enum {string} */
       role: 'ADMIN' | 'MEMBER';
+      /**
+       * @description Missing for global admins who are not a member of the team
+       * @enum {string}
+       */
+      membershipRole?: 'ADMIN' | 'MEMBER';
     };
     UpdateTeamUserDto: {
       userId: string;
@@ -2384,6 +2435,32 @@ export interface components {
       check: boolean;
       instanceSettings: components['schemas']['InstanceSettingsResponse'];
     };
+    UpdateApiTokenDto: {
+      id: string;
+      name: string;
+    };
+    ApiTokenResponse: {
+      id: string;
+      name: string;
+      user: components['schemas']['UserMinResponse'];
+      team: components['schemas']['TeamMinResponse'];
+      scopes: (
+        | 'monitor:read'
+        | 'monitor:write'
+        | 'maintenance:read'
+        | 'maintenance:write'
+        | 'status-page:read'
+        | 'status-page:write'
+        | 'check-result:read'
+        | 'tag:read'
+      )[];
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      expiresAt?: string;
+      /** Format: date-time */
+      lastUsedAt?: string;
+    };
     CreateUserDto: {
       name: string;
       /** Format: email */
@@ -2407,7 +2484,8 @@ export interface components {
       id: string;
     };
     CreateStatusPageDto: {
-      teamId: string;
+      /** @description Required unless the request is made with an API token, which uses its own team. */
+      teamId?: string;
       name: string;
       slug: string;
       groups: components['schemas']['StatusPageGroupDto'][];
@@ -2442,7 +2520,8 @@ export interface components {
       bodyTemplate?: string;
     };
     CreateMonitorDto: {
-      teamId: string;
+      /** @description Required unless the request is made with an API token, which uses its own team. */
+      teamId?: string;
       name: string;
       description?: string;
       /** Format: int64 */
@@ -2462,7 +2541,8 @@ export interface components {
       tags: components['schemas']['TagDto'][];
     };
     CreateMaintenanceDto: {
-      teamId: string;
+      /** @description Required unless the request is made with an API token, which uses its own team. */
+      teamId?: string;
       title: string;
       internalDescription?: string;
       publicDescription?: string;
@@ -2531,6 +2611,26 @@ export interface components {
     };
     OAuthLoginDto: {
       code: string;
+    };
+    CreateApiTokenDto: {
+      teamId: string;
+      name: string;
+      scopes: (
+        | 'monitor:read'
+        | 'monitor:write'
+        | 'maintenance:read'
+        | 'maintenance:write'
+        | 'status-page:read'
+        | 'status-page:write'
+        | 'check-result:read'
+        | 'tag:read'
+      )[];
+      /** Format: date-time */
+      expiresAt?: string;
+    };
+    CreatedApiTokenResponse: {
+      token: string;
+      apiToken: components['schemas']['ApiTokenResponse'];
     };
     /** @description Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported. */
     sort: string[];
@@ -2923,6 +3023,13 @@ export interface components {
       highestValue: number;
       data: components['schemas']['PingTimelineDataEntryResponse'][];
     };
+    PaginatedResponseApiTokenResponse: {
+      /** Format: int64 */
+      numberOfItems: number;
+      /** Format: int32 */
+      numberOfPages: number;
+      data: components['schemas']['ApiTokenResponse'][];
+    };
   };
   responses: never;
   parameters: never;
@@ -3034,6 +3141,8 @@ export interface operations {
         name?: string;
         role?: 'ADMIN' | 'MEMBER';
         deleted?: boolean;
+        /** @description Only teams the user is a member of, also for global admins */
+        memberOnly?: boolean;
       };
       header?: never;
       path?: never;
@@ -3241,7 +3350,7 @@ export interface operations {
   };
   getAll_2: {
     parameters: {
-      query: {
+      query?: {
         /**
          * @description Zero-based page index (0..N)
          * @example 0
@@ -3254,7 +3363,8 @@ export interface operations {
         size?: number;
         /** @description Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported. */
         sort?: components['schemas']['sort'];
-        teamId: string;
+        /** @description Required unless the request is made with an API token, which uses its own team. */
+        teamId?: string;
         name?: string;
         deleted?: boolean;
       };
@@ -3665,7 +3775,7 @@ export interface operations {
   };
   getAll_5: {
     parameters: {
-      query: {
+      query?: {
         /**
          * @description Zero-based page index (0..N)
          * @example 0
@@ -3678,7 +3788,8 @@ export interface operations {
         size?: number;
         /** @description Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported. */
         sort?: components['schemas']['sort'];
-        teamId: string;
+        /** @description Required unless the request is made with an API token, which uses its own team. */
+        teamId?: string;
         state?: 'UPCOMING' | 'ACTIVE' | 'COMPLETED';
       };
       header?: never;
@@ -4007,6 +4118,108 @@ export interface operations {
         content: {
           '*/*': components['schemas']['InstanceSettingsResponse'];
         };
+      };
+    };
+  };
+  getAll_6: {
+    parameters: {
+      query?: {
+        /**
+         * @description Zero-based page index (0..N)
+         * @example 0
+         */
+        page?: number;
+        /**
+         * @description The size of the page to be returned
+         * @example 10
+         */
+        size?: number;
+        /** @description Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported. */
+        sort?: components['schemas']['sort'];
+        teamId?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['PaginatedResponseApiTokenResponse'];
+        };
+      };
+    };
+  };
+  rename: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateApiTokenDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiTokenResponse'];
+        };
+      };
+    };
+  };
+  create_6: {
+    parameters: {
+      query?: never;
+      header?: {
+        'X-MFA-Code'?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateApiTokenDto'];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['CreatedApiTokenResponse'];
+        };
+      };
+    };
+  };
+  revokeAll: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
@@ -4538,7 +4751,7 @@ export interface operations {
       };
     };
   };
-  getAll_6: {
+  getAll_7: {
     parameters: {
       query?: {
         /**
@@ -4573,7 +4786,7 @@ export interface operations {
       };
     };
   };
-  getAll_7: {
+  getAll_8: {
     parameters: {
       query?: {
         /**
@@ -4757,7 +4970,7 @@ export interface operations {
       };
     };
   };
-  getAll_8: {
+  getAll_9: {
     parameters: {
       query?: never;
       header?: never;
@@ -4863,7 +5076,7 @@ export interface operations {
       };
     };
   };
-  create_6: {
+  create_7: {
     parameters: {
       query: {
         status: 'UP' | 'DOWN' | 'PENDING' | 'MAINTENANCE' | 'PAUSED';
@@ -5190,7 +5403,7 @@ export interface operations {
       };
     };
   };
-  getAll_9: {
+  getAll_10: {
     parameters: {
       query?: {
         /**
@@ -5540,7 +5753,7 @@ export interface operations {
       };
     };
   };
-  getAll_10: {
+  getAll_11: {
     parameters: {
       query?: never;
       header?: never;
@@ -5560,7 +5773,7 @@ export interface operations {
       };
     };
   };
-  getAll_11: {
+  getAll_12: {
     parameters: {
       query?: {
         /**
@@ -5622,7 +5835,7 @@ export interface operations {
       };
     };
   };
-  getAll_12: {
+  getAll_13: {
     parameters: {
       query?: {
         stages?: ('SETUP' | 'CHECK' | 'MONITOR_STATUS_UPDATE' | 'NOTIFICATION')[];
@@ -5821,6 +6034,26 @@ export interface operations {
     };
   };
   delete_6: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  revoke: {
     parameters: {
       query?: never;
       header?: never;

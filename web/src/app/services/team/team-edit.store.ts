@@ -15,7 +15,7 @@ import {SelectedTeamStore} from './selected-team.store';
 export const TeamEditStore = signalStore(
   withRequestStatus(),
   withState<{
-    team: BackendType['TeamResponse'] | undefined;
+    team: BackendType['TeamMaxResponse'] | undefined;
   }>({
     team: undefined,
   }),

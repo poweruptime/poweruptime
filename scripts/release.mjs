@@ -11,6 +11,7 @@ const releasePaths = [
   'CHANGELOG.md',
   'package.json',
   'infrastructure/versions.env',
+  'purl',
   'pnpm-lock.yaml',
 ];
 // Run the CLI with Node rather than `pnpm exec`, which may install dependencies in `cwd` first.
@@ -90,6 +91,10 @@ export async function release(channel, {cwd = process.cwd(), confirm = confirmRe
       versionsPath,
       versions.replace(/^POWERUPTIME_VERSION=.*$/m, `POWERUPTIME_VERSION="${version}"`),
     );
+    const purlPath = resolve(cwd, 'purl');
+    const purl = readFileSync(purlPath, 'utf8');
+    if (!/^PURL_VERSION=.*$/m.test(purl)) throw new Error('PURL_VERSION is missing.');
+    writeFileSync(purlPath, purl.replace(/^PURL_VERSION=.*$/m, `PURL_VERSION="${version}"`));
     run('git', ['--no-pager', 'diff', '--', ...existingReleasePaths()]);
     console.log(`Release ${version}. Changed files:\n${git('status', '--short')}`);
     if (!(await confirm(version))) {

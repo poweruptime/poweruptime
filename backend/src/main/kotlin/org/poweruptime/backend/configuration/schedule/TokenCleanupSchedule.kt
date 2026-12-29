@@ -2,6 +2,7 @@ package org.poweruptime.backend.configuration.schedule
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.poweruptime.backend.core.utils.SECONDS_PER_DAY
+import org.poweruptime.backend.features.apiToken.ApiTokenService
 import org.poweruptime.backend.features.authentication.service.PasswordResetTokenService
 import org.poweruptime.backend.features.authentication.service.SessionService
 import org.poweruptime.backend.features.profile.service.EmailChangeTokenService
@@ -18,6 +19,7 @@ class TokenCleanupSchedule(
     private val passwordResetTokenService: PasswordResetTokenService,
     private val teamJoinTokenService: TeamJoinTokenService,
     private val emailChangeTokenService: EmailChangeTokenService,
+    private val apiTokenService: ApiTokenService,
 ) {
     private final val logger = KotlinLogging.logger {}
 
@@ -40,5 +42,10 @@ class TokenCleanupSchedule(
 
         logger.info { "Removing team join token older than $date3DayAgo" }
         teamJoinTokenService.deleteOlderThan(date3DayAgo)
+
+        // Kept for a while, so that users can see why a token stopped working
+        val date30DaysAgo = Instant.now().minusSeconds(SECONDS_PER_DAY * 30) // 30 days
+        logger.info { "Removing API tokens expired before $date30DaysAgo" }
+        apiTokenService.clearExpiredBefore(date30DaysAgo)
     }
 }

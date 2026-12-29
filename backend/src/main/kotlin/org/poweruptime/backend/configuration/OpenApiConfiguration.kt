@@ -15,7 +15,8 @@ import org.springframework.context.annotation.Configuration
 @SecurityScheme(
     name = BEARER_AUTH,
     type = SecuritySchemeType.HTTP,
-    bearerFormat = "JWT",
+    bearerFormat = "JWT or API token",
+    description = "Access token from the login, or an API token that starts with pu_",
     scheme = "bearer",
 )
 class OpenApiConfiguration(private val buildProperties: BuildProperties) {
