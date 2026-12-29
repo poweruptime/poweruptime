@@ -366,6 +366,56 @@ purl POST "/maintenance/$ID/finish"
 
 You don't have to send a `teamId`, because a token always uses its own team.
 
+#### GitHub Actions
+
+This workflow does the same for a deployment with GitHub Actions. Add the address of your instance as the repository variable `POWERUPTIME_URL` and the token as the repository secret `POWERUPTIME_TOKEN`. `jq` is already installed on the runners of GitHub.
+
+```yaml
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      POWERUPTIME_URL: ${{ vars.POWERUPTIME_URL }}
+    steps:
+      - name: Install purl
+        run: |
+          sudo curl -fsSL https://raw.githubusercontent.com/poweruptime/poweruptime/main/purl -o /usr/local/bin/purl
+          sudo chmod +x /usr/local/bin/purl
+
+      - name: Start maintenance
+        id: maintenance
+        env:
+          POWERUPTIME_TOKEN: ${{ secrets.POWERUPTIME_TOKEN }}
+        run: |
+          ID=$(purl POST /maintenance -d '{
+            "title": "Deployment",
+            "monitorIds": ["<MONITOR_ID>"],
+            "startNow": true,
+            "timeZone": "UTC",
+            "visibility": "INTERNAL",
+            "alertBehavior": "SUPPRESS"
+          }' | jq -er .id)
+          echo "id=$ID" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy
+        run: echo "Replace this with your deployment"
+
+      - name: Finish maintenance
+        if: always() && steps.maintenance.outputs.id
+        env:
+          POWERUPTIME_TOKEN: ${{ secrets.POWERUPTIME_TOKEN }}
+          MAINTENANCE_ID: ${{ steps.maintenance.outputs.id }}
+        run: purl POST "/maintenance/$MAINTENANCE_ID/finish"
+```
+
+`always()` also finishes the maintenance if the deployment fails. If the maintenance can't be started, the workflow stops before it deploys.
+
 ### Other endpoints
 
 Set `SWAGGER_ENABLED` to `true` to browse all endpoints at `/api/swagger/docs`.
