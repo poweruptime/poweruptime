@@ -60,8 +60,9 @@ fail_usage() {
 
 # Prints the response body, followed by a line with the status and the redirect target.
 # The token goes through a file descriptor, because arguments are visible in the process list.
+# -q has to be first and ignores ~/.curlrc, which could print the token or repeat a write.
 request() {
-  curl --silent --show-error --globoff \
+  curl -q --silent --show-error --globoff \
     --proto '=http,https' --connect-timeout 10 --max-time 60 \
     --user-agent "purl/$PURL_VERSION" \
     --header 'Accept: application/json' \

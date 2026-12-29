@@ -158,6 +158,33 @@ test('repeats a GET while the backend is down, but never a write', async () => {
   }
 });
 
+test('ignores the curl configuration of the user', async () => {
+  const curlrc = resolve(directory, '.curlrc');
+  writeFileSync(curlrc, 'verbose\ninclude\nlocation\nretry = 1\n');
+  try {
+    assert.deepEqual(await run(['GET', '/monitor']), {
+      code: 0,
+      stdout: '{"ok":true}\n',
+      stderr: '',
+    });
+
+    for (const [status, headers] of [
+      [503, {}],
+      [302, {Location: '/other'}],
+    ]) {
+      requests = [];
+      respond = (response) => response.writeHead(status, headers).end();
+      const result = await run(['POST', '/maintenance']);
+
+      assert.equal(result.code, 1);
+      assert.equal(requests.length, 1);
+      assert.ok(!result.stderr.includes(token));
+    }
+  } finally {
+    rmSync(curlrc);
+  }
+});
+
 test('exits with 3 if the server is not reachable', async () => {
   const result = await run(['DELETE', '/monitor/1'], {
     env: {POWERUPTIME_URL: 'http://127.0.0.1:1'},
