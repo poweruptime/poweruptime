@@ -6,10 +6,12 @@ import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.update
 import org.poweruptime.backend.core.domain.Page
 import org.poweruptime.backend.core.dto.Pageable
+import org.poweruptime.backend.core.exceptions.ForbiddenException
 import org.poweruptime.backend.core.utils.orThrowNotFound
 import org.poweruptime.backend.features.authentication.model.UserRecord
 import org.poweruptime.backend.features.mail.emails.ApiTokenCreatedEmail
 import org.poweruptime.backend.features.mail.service.SystemEmailService
+import org.poweruptime.backend.features.team.model.TeamUser
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.security.MessageDigest
@@ -39,6 +41,11 @@ class ApiTokenService(private val systemEmailService: SystemEmailService) {
     /** Returns the token itself, which can't be read again later, together with its record */
     @Transactional
     fun create(user: UserRecord, teamId: ULong, dto: CreateApiTokenDto): Pair<String, ApiTokenJoinUserAndTeamRecord> {
+        // The lock makes a demotion or removal at the same time wait, so that it also revokes this token
+        if (!TeamUser.lockAdmin(teamId = teamId, userId = user.id)) {
+            throw ForbiddenException("Only admins of the team can create API tokens")
+        }
+
         val token = generateToken()
 
         val publicId = ApiToken.insert {

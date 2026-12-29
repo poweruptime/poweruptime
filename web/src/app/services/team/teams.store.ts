@@ -47,6 +47,7 @@ export const TeamsStore = signalStore(
         name?: string;
         role?: BackendType['TeamMaxResponse']['role'];
         deleted?: boolean;
+        memberOnly?: boolean;
       } & PaginationDto
     >(
       pipe(

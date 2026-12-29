@@ -36,12 +36,18 @@
       "tag": "Tags"
     },
     "revoke": {
-      "all": "Revoke all",
       "confirm": "Revoke API token?",
       "description": "Everything that uses it loses access immediately. This can't be undone.",
       "error": "Could not revoke the API token",
       "revoke": "Revoke API token",
       "success": "API token revoked"
+    },
+    "revokeAll": {
+      "confirm": "Revoke all your API tokens?",
+      "description": "This revokes your tokens in every team. Everything that uses them loses access immediately. This can't be undone.",
+      "error": "Could not revoke the API tokens",
+      "revokeAll": "Revoke all",
+      "success": "All your API tokens were revoked"
     },
     "selectTeam": "Select a team",
     "teamDescription": "Tokens of all team admins that can access this team.",

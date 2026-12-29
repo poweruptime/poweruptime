@@ -1,6 +1,8 @@
 package org.poweruptime.backend
 
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.greaterThanOrEqualTo
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.insert
@@ -15,6 +17,7 @@ import org.poweruptime.backend.core.ClearInitDatabase
 import org.poweruptime.backend.core.MockAdmin
 import org.poweruptime.backend.core.MockUser
 import org.poweruptime.backend.core.MockUsers
+import org.poweruptime.backend.core.exceptions.ForbiddenException
 import org.poweruptime.backend.core.setMFACode
 import org.poweruptime.backend.features.apiToken.ApiToken
 import org.poweruptime.backend.features.apiToken.ApiTokenScope
@@ -28,6 +31,8 @@ import org.poweruptime.backend.features.authentication.model.rowToUserRecord
 import org.poweruptime.backend.features.maintenance.model.Maintenance
 import org.poweruptime.backend.features.monitor.model.Monitor
 import org.poweruptime.backend.features.statusPage.model.StatusPage
+import org.poweruptime.backend.features.tag.Tag
+import org.poweruptime.backend.features.tag.TagVariant
 import org.poweruptime.backend.features.team.dto.UpdateTeamUserDto
 import org.poweruptime.backend.features.team.model.Team
 import org.poweruptime.backend.features.team.model.TeamRole
@@ -46,6 +51,9 @@ import org.springframework.test.web.servlet.put
 import org.springframework.test.web.servlet.request
 import tools.jackson.module.kotlin.readValue
 import java.time.Instant
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 private const val TEAM_1 = "4Lxhu5YKWPBr"
 private const val TEAM_2 = "wERfKhghD98U"
@@ -374,7 +382,74 @@ class ApiTokenIntegrationTest(
         }
     }
 
+    @Test
+    @ClearInitDatabase
+    fun `lists every tag once, also if the team has several members`() {
+        transaction {
+            assertThat(TeamUser.selectAll().where { TeamUser.teamId eq 1u.toULong() }.count()).isGreaterThan(1)
+            listOf("api", "web").forEach { tag ->
+                Tag.insert {
+                    it[teamId] = 1u.toULong()
+                    it[name] = tag
+                    it[variant] = TagVariant.RED
+                }
+            }
+        }
+
+        call("/v1/tag?sort=name_asc", token(ApiTokenScope.TAG_READ)).andExpect {
+            status { isOk() }
+            jsonPath("$.numberOfItems") { value(2) }
+            jsonPath("$.data[*].name") { value(contains("api", "web")) }
+        }
+    }
+
     // Management
+
+    @Test
+    @ClearInitDatabase
+    fun `a demotion at the same time leaves no token behind`() {
+        val executor = Executors.newSingleThreadExecutor()
+        try {
+            val creation = transaction {
+                TeamUser.update({ TeamUser.userId eq USER1_ID.toULong() }) { it[role] = TeamRole.MEMBER }
+                apiTokenService.revokeAllOfTeamUser(teamId = 1u, userId = USER1_ID.toULong())
+
+                executor.submit { token() }.also {
+                    // Waits for the demotion instead of creating a token that is never revoked
+                    assertThatThrownBy { it.get(1, TimeUnit.SECONDS) }.isInstanceOf(TimeoutException::class.java)
+                }
+            }
+
+            assertThatThrownBy { creation.get(10, TimeUnit.SECONDS) }
+                .hasCauseInstanceOf(ForbiddenException::class.java)
+            assertThat(transaction { ApiToken.selectAll().count() }).isZero()
+        } finally {
+            executor.shutdownNow()
+        }
+    }
+
+    @Test
+    @MockAdmin
+    @ClearInitDatabase
+    fun `system admins can tell apart the teams in which they can create tokens`() {
+        mockMvc.get("/v1/team?role=ADMIN").andExpect {
+            jsonPath("$.data[?(@.id == '$TEAM_1')]") { isNotEmpty() }
+        }
+        mockMvc.get("/v1/team?role=ADMIN&memberOnly=true").andExpect {
+            status { isOk() }
+            jsonPath("$.data[?(@.id == '$TEAM_1')]") { isEmpty() }
+        }
+        mockMvc.get("/v1/team/$TEAM_1").andExpect {
+            jsonPath("$.role") { value("ADMIN") }
+            jsonPath("$.membershipRole") { value(null) }
+        }
+
+        transaction { addTeamUser(userId = 1u, teamId = 1u) }
+        mockMvc.get("/v1/team?role=ADMIN&memberOnly=true").andExpect {
+            jsonPath("$.data[?(@.id == '$TEAM_1')]") { isNotEmpty() }
+        }
+        mockMvc.get("/v1/team/$TEAM_1").andExpect { jsonPath("$.membershipRole") { value("ADMIN") } }
+    }
 
     @Test
     @MockUser

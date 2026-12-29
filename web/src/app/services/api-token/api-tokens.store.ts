@@ -53,21 +53,21 @@ export const ApiTokensStore = signalStore(
 
     const reload = () => load({teamId: store.teamId(), ...store.pageable()});
 
-    const revokeAfterConfirm = (request: () => Observable<unknown>) =>
-      confirmDialog$(
-        translate('apiToken.revoke.confirm'),
-        translate('apiToken.revoke.description'),
-      ).pipe(
+    const revokeAfterConfirm = (
+      key: 'apiToken.revoke' | 'apiToken.revokeAll',
+      request: () => Observable<unknown>,
+    ) =>
+      confirmDialog$(translate(`${key}.confirm`), translate(`${key}.description`)).pipe(
         tap(() => patchState(store, setPending())),
         switchMap(() =>
           request().pipe(
             tapResponse({
               next: () => {
-                toast.success(translate('apiToken.revoke.success'));
+                toast.success(translate(`${key}.success`));
                 reload();
               },
               error: (error) => {
-                toast.error(translate('apiToken.revoke.error'));
+                toast.error(translate(`${key}.error`));
                 patchState(store, setError(error));
               },
             }),
@@ -82,11 +82,15 @@ export const ApiTokensStore = signalStore(
       rename: (body: BackendType['UpdateApiTokenDto']) => api.put('/v1/api-token', {body}),
       revoke: rxMethod<string>(
         switchMap((id) =>
-          revokeAfterConfirm(() => api.delete('/v1/api-token/{id}', {params: {path: {id}}})),
+          revokeAfterConfirm('apiToken.revoke', () =>
+            api.delete('/v1/api-token/{id}', {params: {path: {id}}}),
+          ),
         ),
       ),
       revokeAll: rxMethod<void>(
-        switchMap(() => revokeAfterConfirm(() => api.delete('/v1/api-token', {}))),
+        switchMap(() =>
+          revokeAfterConfirm('apiToken.revokeAll', () => api.delete('/v1/api-token', {})),
+        ),
       ),
     };
   }),

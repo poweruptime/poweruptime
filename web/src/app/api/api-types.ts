@@ -2001,6 +2001,11 @@ export interface components {
       dashboard: components['schemas']['MonitorDashboardResponse'];
       /** @enum {string} */
       role: 'ADMIN' | 'MEMBER';
+      /**
+       * @description Missing for global admins who are not a member of the team
+       * @enum {string}
+       */
+      membershipRole?: 'ADMIN' | 'MEMBER';
     };
     UpdateTeamUserDto: {
       userId: string;
@@ -3136,6 +3141,8 @@ export interface operations {
         name?: string;
         role?: 'ADMIN' | 'MEMBER';
         deleted?: boolean;
+        /** @description Only teams the user is a member of, also for global admins */
+        memberOnly?: boolean;
       };
       header?: never;
       path?: never;

@@ -12,7 +12,17 @@ test('create, use and revoke an API token', async ({page, request}, testInfo) =>
   await expect(submitButton).toBeDisabled();
   await page.locator('#api-token-monitor').selectOption('read');
   await expect(submitButton).toBeEnabled();
+
+  // The token is only shown once, so the dialog must stay open until the answer arrives
+  let answer = () => {};
+  const answered = new Promise<void>((resolve) => (answer = resolve));
+  await page.route('**/api/v1/api-token', async (route) => {
+    if (route.request().method() === 'POST') await answered;
+    await route.continue();
+  });
   await submitButton.click();
+  await expect(page.getByRole('button', {name: 'Cancel'})).toBeDisabled();
+  answer();
 
   const token = (await page.locator('#api-token-value').innerText()).trim();
   expect(token).toMatch(/^pu_/);

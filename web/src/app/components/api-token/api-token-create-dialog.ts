@@ -142,7 +142,7 @@ type Expiry = '30' | '90' | '365' | 'custom' | 'never';
       </form>
 
       <hlm-dialog-footer class="mt-6">
-        <button type="button" hlmBtn variant="outline" brnDialogClose>
+        <button [disabled]="pending()" type="button" hlmBtn variant="outline" brnDialogClose>
           {{ 'general.cancel' | transloco }}
         </button>
         <button
@@ -229,7 +229,13 @@ export class ApiTokenCreateDialog {
 
   constructor() {
     if (!this.context.teamId) {
-      this.teamsStore.load({page: 0, size: 200, role: 'ADMIN', sort: ['name_asc']});
+      this.teamsStore.load({
+        page: 0,
+        size: 200,
+        role: 'ADMIN',
+        memberOnly: true,
+        sort: ['name_asc'],
+      });
     }
   }
 

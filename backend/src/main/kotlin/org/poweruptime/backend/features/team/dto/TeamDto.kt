@@ -1,5 +1,6 @@
 package org.poweruptime.backend.features.team.dto
 
+import io.swagger.v3.oas.annotations.media.Schema
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
@@ -47,8 +48,16 @@ data class TeamMaxResponse(
     val yourPersonal: Boolean,
     val dashboard: MonitorDashboardResponse,
     val role: TeamRole,
+    @get:Schema(description = "Missing for global admins who are not a member of the team")
+    val membershipRole: TeamRole?,
 ) {
-    constructor(team: TeamRecord, yourPersonal: Boolean, dashboard: MonitorDashboardResponse, role: TeamRole) : this(
+    constructor(
+        team: TeamRecord,
+        yourPersonal: Boolean,
+        dashboard: MonitorDashboardResponse,
+        role: TeamRole,
+        membershipRole: TeamRole?,
+    ) : this(
         id = team.publicId,
         name = team.name,
         image = team.image?.let { FileResponse(it) },
@@ -57,6 +66,7 @@ data class TeamMaxResponse(
         yourPersonal = yourPersonal,
         dashboard,
         role,
+        membershipRole,
     )
 }
 

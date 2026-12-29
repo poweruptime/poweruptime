@@ -71,6 +71,12 @@ fun ApiToken.findUsableByHash(tokenHash: String, now: Instant): ApiTokenJoinUser
     .firstOrNull()
     ?.let { rowToApiTokenJoinUserAndTeamRecord(it) }
 
+/** Keeps the membership unchanged until the end of the transaction. False if the user is no admin of the team. */
+fun TeamUser.lockAdmin(teamId: ULong, userId: ULong): Boolean = selectAll()
+    .where { (TeamUser.teamId eq teamId) and (TeamUser.userId eq userId) and (TeamUser.role eq TeamRole.ADMIN) }
+    .forUpdate()
+    .any()
+
 fun ApiToken.updateLastUsedAt(id: ULong, now: Instant, ifBefore: Instant): Int = update({
     (ApiToken.id eq id) and (ApiToken.lastUsedAt.isNull() or (ApiToken.lastUsedAt less ifBefore))
 }) {

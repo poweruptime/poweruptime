@@ -68,7 +68,7 @@ import {InstanceAvailableTimezonesStore, TeamEditStore, TeamSettingsStore} from 
               }
             </div>
 
-            <pu-api-token-table [teamId]="teamId" />
+            <pu-api-token-table [teamId]="teamId" [canCreate]="team.membershipRole === 'ADMIN'" />
 
             @defer (when !team.personal) {
               @if (!team.personal) {

@@ -61,7 +61,10 @@ fun Tag.findAll(
         condition = condition and (Tag.name.lowerCase() like "%${it.lowercase()}%")
     }
 
-    val query = innerJoin(Team).innerJoin(TeamUser).selectAll().where(condition)
+    // Without a user the join would return every tag once per team member
+    val query = (if (userId == null) innerJoin(Team) else innerJoin(Team).innerJoin(TeamUser))
+        .selectAll()
+        .where(condition)
 
     return pageQuery(
         query,

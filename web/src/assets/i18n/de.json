@@ -36,12 +36,18 @@
       "tag": "Tags"
     },
     "revoke": {
-      "all": "Alle widerrufen",
       "confirm": "API-Token widerrufen?",
       "description": "Alles, was ihn verwendet, verliert sofort den Zugriff. Das kann nicht rückgängig gemacht werden.",
       "error": "API-Token konnte nicht widerrufen werden",
       "revoke": "API-Token widerrufen",
       "success": "API-Token widerrufen"
+    },
+    "revokeAll": {
+      "confirm": "Alle deine API-Tokens widerrufen?",
+      "description": "Das widerruft deine Tokens in allen Teams. Alles, was sie verwendet, verliert sofort den Zugriff. Das kann nicht rückgängig gemacht werden.",
+      "error": "API-Tokens konnten nicht widerrufen werden",
+      "revokeAll": "Alle widerrufen",
+      "success": "Alle deine API-Tokens wurden widerrufen"
     },
     "selectTeam": "Team auswählen",
     "teamDescription": "Tokens aller Team-Admins, die auf dieses Team zugreifen können.",

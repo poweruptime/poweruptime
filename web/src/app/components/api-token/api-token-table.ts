@@ -41,10 +41,12 @@ const DATE_FORMAT = 'yyyy.MM.dd HH:mm:ss';
       </div>
       <div class="grid gap-2" hlmCardContent>
         <div class="flex flex-wrap gap-2">
-          <button id="api-token-create" (click)="openCreateDialog()" type="button" hlmBtn>
-            <ng-icon class="text-[length:--spacing(4)]" name="lucideKey" />
-            {{ 'apiToken.create' | transloco }}
-          </button>
+          @if (canCreate()) {
+            <button id="api-token-create" (click)="openCreateDialog()" type="button" hlmBtn>
+              <ng-icon class="text-[length:--spacing(4)]" name="lucideKey" />
+              {{ 'apiToken.create' | transloco }}
+            </button>
+          }
           @if (!teamId()) {
             <button
               [disabled]="!store.totalElements()"
@@ -53,7 +55,7 @@ const DATE_FORMAT = 'yyyy.MM.dd HH:mm:ss';
               variant="secondary"
               hlmBtn>
               <ng-icon class="text-[length:--spacing(4)]" name="bootstrapTrashFill" />
-              {{ 'apiToken.revoke.all' | transloco }}
+              {{ 'apiToken.revokeAll.revokeAll' | transloco }}
             </button>
           }
         </div>
@@ -205,6 +207,7 @@ export class ApiTokenTable {
   protected readonly dateFormat = DATE_FORMAT;
 
   readonly teamId = input<string>();
+  readonly canCreate = input(true);
 
   private readonly paginator = viewChild.required(HlmPaginator);
   private readonly sort = viewChild.required(HlmSort);
