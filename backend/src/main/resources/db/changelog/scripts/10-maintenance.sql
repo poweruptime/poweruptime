@@ -14,14 +14,13 @@ create table maintenance
             references team
             on update restrict on delete restrict,
     description                   text,
+    public_description            text,
     starts_at                     timestamp               not null,
-    ends_at                       timestamp               not null,
+    ends_at                       timestamp,
     time_zone                     varchar(64)             not null,
     visibility                    varchar(1)              not null,
     alert_behavior                varchar(1)              not null,
-    notify_scheduled              boolean                 not null,
-    notify_started                boolean                 not null,
-    notify_ended                  boolean                 not null,
+    notification_events           varchar[] default '{}'  not null,
     reminder_offsets_minutes      int[]                   not null,
     reminder_sent_offsets_minutes int[]                   not null,
     started_at                    timestamp,
@@ -61,6 +60,27 @@ create index maintenance_monitor_maintenance_id
 
 create index maintenance_monitor_monitor_id
     on maintenance_monitor (monitor_id);
+
+create table maintenance_update
+(
+    id             bigserial
+        primary key,
+    public_id      varchar(12) not null
+        constraint maintenance_update_public_id_unique
+            unique,
+    maintenance_id bigint      not null
+        constraint fk_maintenance_update_maintenance_id__id
+            references maintenance
+            on update restrict on delete cascade,
+    published_at   timestamp   not null,
+    body           text        not null
+);
+
+create index maintenance_update_window
+    on maintenance_update (maintenance_id, published_at desc);
+
+alter table monitor
+    add column scheduled_maintenance boolean default false not null;
 
 alter table check_result
     add column maintenance_id bigint
