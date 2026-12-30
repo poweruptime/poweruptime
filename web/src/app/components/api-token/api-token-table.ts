@@ -15,6 +15,7 @@ import {NgIcon} from '@ng-icons/core';
 import {HlmBadgeImports} from '@spartan-ng/helm/badge';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
 import {HlmCardImports} from '@spartan-ng/helm/card';
+import {HlmCheckboxImports} from '@spartan-ng/helm/checkbox';
 import {HlmDialogService} from '@spartan-ng/helm/dialog';
 import {HlmTableContainer} from '@spartan-ng/helm/table';
 
@@ -47,17 +48,26 @@ const DATE_FORMAT = 'yyyy.MM.dd HH:mm:ss';
               {{ 'apiToken.create' | transloco }}
             </button>
           }
-          @if (!teamId()) {
-            <button
-              [disabled]="!store.totalElements()"
-              (click)="store.revokeAll()"
-              type="button"
-              variant="secondary"
-              hlmBtn>
-              <ng-icon class="text-[length:--spacing(4)]" name="bootstrapTrashFill" />
-              {{ 'apiToken.revokeAll.revokeAll' | transloco }}
-            </button>
-          }
+          <button
+            id="api-token-revoke-selection"
+            [disabled]="!store.hasValue()"
+            (click)="store.revokeSelection()"
+            type="button"
+            variant="secondary"
+            hlmBtn>
+            <ng-icon class="text-[length:--spacing(4)]" name="bootstrapTrashFill" />
+            {{ 'apiToken.revokeSelection.revokeSelection' | transloco }}
+          </button>
+          <button
+            id="api-token-revoke-all"
+            [disabled]="!store.totalElements()"
+            (click)="store.revokeAll()"
+            type="button"
+            variant="secondary"
+            hlmBtn>
+            <ng-icon class="text-[length:--spacing(4)]" name="bootstrapTrashFill" />
+            {{ 'apiToken.revokeAll.revokeAll' | transloco }}
+          </button>
         </div>
 
         <div class="overflow-hidden">
@@ -69,6 +79,21 @@ const DATE_FORMAT = 'yyyy.MM.dd HH:mm:ss';
               [trackBy]="trackBy"
               hlm-data-table
               hlmSort>
+              <!-- Checkbox Column -->
+              <ng-container hlmColumnDef="select">
+                <th *hlmHeaderCellDef hlm-header-cell>
+                  <hlm-checkbox
+                    [checked]="store.isAllSelected()"
+                    [indeterminate]="store.hasValue() && !store.isAllSelected()"
+                    (checkedChange)="store.toggleAll()" />
+                </th>
+                <td *hlmCellDef="let row" hlm-cell>
+                  <hlm-checkbox
+                    [checked]="store.isSelected(row)"
+                    (checkedChange)="store.toggle(row)" />
+                </td>
+              </ng-container>
+
               <ng-container hlmColumnDef="name">
                 <th *hlmHeaderCellDef hlm-header-cell hlm-sort-header>
                   {{ 'general.name' | transloco }}
@@ -198,6 +223,7 @@ const DATE_FORMAT = 'yyyy.MM.dd HH:mm:ss';
     HlmBadgeImports,
     HlmButtonImports,
     HlmCardImports,
+    HlmCheckboxImports,
   ],
 })
 export class ApiTokenTable {
@@ -217,6 +243,7 @@ export class ApiTokenTable {
     this.store.setHlmSort(this.sort);
     this.store.setColumnsToDisplay(
       computed(() => [
+        'select',
         'name',
         this.teamId() ? 'user.name' : 'team.name',
         'lastUsedAt',

@@ -49,6 +49,19 @@
       "revokeAll": "Revoke all",
       "success": "All your API tokens were revoked"
     },
+    "revokeAllOfTeam": {
+      "confirm": "Revoke all API tokens of this team?",
+      "description": "This revokes the tokens of all team admins. Everything that uses them loses access immediately. This can't be undone.",
+      "error": "Could not revoke the API tokens",
+      "success": "All API tokens of the team were revoked"
+    },
+    "revokeSelection": {
+      "confirm": "Revoke the selected API tokens?",
+      "description": "Everything that uses them loses access immediately. This can't be undone.",
+      "error": "Could not revoke all selected API tokens",
+      "revokeSelection": "Revoke selection",
+      "success": "Selected API tokens revoked"
+    },
     "selectTeam": "Select a team",
     "teamDescription": "Tokens of all team admins that can access this team.",
     "teamHint": "You can only select teams that you are an admin of.",

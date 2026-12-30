@@ -569,7 +569,10 @@ export interface paths {
      * @description You have to be an admin member of the team. The token is only returned here.
      */
     post: operations['create_6'];
-    /** Revoke all own API tokens */
+    /**
+     * Revoke all API tokens
+     * @description Revokes your own tokens, or all tokens of a team if you are an admin of it.
+     */
     delete: operations['revokeAll'];
     options?: never;
     head?: never;
@@ -4270,7 +4273,9 @@ export interface operations {
   };
   revokeAll: {
     parameters: {
-      query?: never;
+      query?: {
+        teamId?: string;
+      };
       header?: never;
       path?: never;
       cookie?: never;

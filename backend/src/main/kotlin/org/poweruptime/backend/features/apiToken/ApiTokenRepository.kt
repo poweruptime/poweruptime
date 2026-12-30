@@ -85,6 +85,8 @@ fun ApiToken.updateLastUsedAt(id: ULong, now: Instant, ifBefore: Instant): Int =
 
 fun ApiToken.deleteByUserId(userId: ULong): Int = deleteWhere { ApiToken.userId eq userId }
 
+fun ApiToken.deleteByTeamId(teamId: ULong): Int = deleteWhere { ApiToken.teamId eq teamId }
+
 fun ApiToken.deleteByTeamAndUserId(teamId: ULong, userId: ULong): Int = deleteWhere {
     (ApiToken.teamId eq teamId) and (ApiToken.userId eq userId)
 }

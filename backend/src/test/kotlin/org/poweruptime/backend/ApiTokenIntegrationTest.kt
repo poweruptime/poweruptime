@@ -513,8 +513,25 @@ class ApiTokenIntegrationTest(
         val id = transaction { ApiToken.selectAll().single()[ApiToken.publicId] }
 
         mockMvc.delete("/v1/api-token/$id").andExpect { status { isNotFound() } }
+        mockMvc.delete("/v1/api-token?teamId=$TEAM_1").andExpect { status { isForbidden() } }
         mockMvc.delete("/v1/api-token").andExpect { status { isOk() } }
         assertThat(transaction { ApiToken.selectAll().count() }).isEqualTo(1)
+    }
+
+    @Test
+    @MockUser
+    @ClearInitDatabase
+    fun `team admin revokes all tokens of the team but none of another team`() {
+        transaction {
+            TeamUser.update({ TeamUser.userId eq 3u.toULong() }) { it[role] = TeamRole.ADMIN }
+            addTeamUser(userId = USER1_ID, teamId = TEAM_2_ID)
+        }
+        token()
+        token(publicUserId = MockUsers.USER2)
+        token(teamId = TEAM_2_ID)
+
+        mockMvc.delete("/v1/api-token?teamId=$TEAM_1").andExpect { status { isOk() } }
+        assertThat(transaction { ApiToken.selectAll().single()[ApiToken.teamId] }).isEqualTo(TEAM_2_ID.toULong())
     }
 
     @Test
@@ -597,11 +614,12 @@ class ApiTokenIntegrationTest(
     private fun token(
         vararg scopes: ApiTokenScope = arrayOf(ApiTokenScope.MONITOR_READ),
         publicUserId: String = MockUsers.USER1,
+        teamId: UInt = 1u,
     ): String {
         val user = transaction {
             User.selectAll().where { User.publicId eq publicUserId }.single().let { User.rowToUserRecord(it) }
         }
-        return apiTokenService.create(user, teamId = 1u, dto = createDto(scopes = scopes.toSet())).first
+        return apiTokenService.create(user, teamId = teamId.toULong(), dto = createDto(scopes = scopes.toSet())).first
     }
 
     private fun call(url: String, token: String, method: HttpMethod = HttpMethod.GET, json: String? = null) =

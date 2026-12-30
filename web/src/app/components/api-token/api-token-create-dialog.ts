@@ -10,6 +10,7 @@ import {HlmButtonImports} from '@spartan-ng/helm/button';
 import {HlmDialogImports} from '@spartan-ng/helm/dialog';
 import {HlmFieldImports} from '@spartan-ng/helm/field';
 import {HlmInputImports} from '@spartan-ng/helm/input';
+import {HlmSelectImports} from '@spartan-ng/helm/select';
 import {addDays, endOfDay, format, parseISO} from 'date-fns';
 
 import {BackendType, Database} from '@app/api';
@@ -79,12 +80,18 @@ type Expiry = '30' | '90' | '365' | 'custom' | 'never';
         @if (!context.teamId) {
           <hlm-field>
             <label hlmFieldLabel for="api-token-team">{{ 'general.team' | transloco }}</label>
-            <select id="api-token-team" [class]="selectClass" formControlName="teamId">
-              <option value="" disabled>{{ 'apiToken.selectTeam' | transloco }}</option>
-              @for (team of teamsStore.entities(); track team.id) {
-                <option [value]="team.id">{{ team.name }}</option>
-              }
-            </select>
+            <hlm-select [itemToString]="teamToString" formControlName="teamId">
+              <hlm-select-trigger class="w-full" buttonId="api-token-team">
+                <hlm-select-value [placeholder]="'apiToken.selectTeam' | transloco" />
+              </hlm-select-trigger>
+              <hlm-select-content *hlmSelectPortal>
+                <hlm-select-group>
+                  @for (team of teamsStore.entities(); track team.id) {
+                    <hlm-select-item [value]="team.id">{{ team.name }}</hlm-select-item>
+                  }
+                </hlm-select-group>
+              </hlm-select-content>
+            </hlm-select>
             <p class="text-muted-foreground text-sm">{{ 'apiToken.teamHint' | transloco }}</p>
           </hlm-field>
         }
@@ -98,17 +105,20 @@ type Expiry = '30' | '90' | '365' | 'custom' | 'never';
               <label class="text-sm" [for]="'api-token-' + resource.key">
                 {{ 'apiToken.resource.' + resource.key | transloco }}
               </label>
-              <select
-                class="w-40"
-                [class]="selectClass"
-                [id]="'api-token-' + resource.key"
-                [formControlName]="resource.key">
-                <option value="none">{{ 'apiToken.access.none' | transloco }}</option>
-                <option value="read">{{ 'apiToken.access.read' | transloco }}</option>
-                @if (resource.writable) {
-                  <option value="write">{{ 'apiToken.access.write' | transloco }}</option>
-                }
-              </select>
+              <hlm-select [itemToString]="accessToString" [formControlName]="resource.key">
+                <hlm-select-trigger class="w-44" [buttonId]="'api-token-' + resource.key">
+                  <hlm-select-value />
+                </hlm-select-trigger>
+                <hlm-select-content *hlmSelectPortal>
+                  <hlm-select-group>
+                    @for (access of resource.accesses; track access) {
+                      <hlm-select-item [value]="access">
+                        {{ accessToString(access) }}
+                      </hlm-select-item>
+                    }
+                  </hlm-select-group>
+                </hlm-select-content>
+              </hlm-select>
             </div>
           }
           @if (value().access?.monitor !== 'none') {
@@ -118,13 +128,18 @@ type Expiry = '30' | '90' | '365' | 'custom' | 'never';
 
         <hlm-field>
           <label hlmFieldLabel for="api-token-expiry">{{ 'apiToken.expiresAt' | transloco }}</label>
-          <select id="api-token-expiry" [class]="selectClass" formControlName="expiry">
-            @for (days of ['30', '90', '365']; track days) {
-              <option [value]="days">{{ 'apiToken.expiry.days' | transloco: {days} }}</option>
-            }
-            <option value="custom">{{ 'apiToken.expiry.custom' | transloco }}</option>
-            <option value="never">{{ 'apiToken.expiry.never' | transloco }}</option>
-          </select>
+          <hlm-select [itemToString]="expiryToString" formControlName="expiry">
+            <hlm-select-trigger class="w-full" buttonId="api-token-expiry">
+              <hlm-select-value />
+            </hlm-select-trigger>
+            <hlm-select-content *hlmSelectPortal>
+              <hlm-select-group>
+                @for (expiry of expiries; track expiry) {
+                  <hlm-select-item [value]="expiry">{{ expiryToString(expiry) }}</hlm-select-item>
+                }
+              </hlm-select-group>
+            </hlm-select-content>
+          </hlm-select>
           @if (value().expiry === 'custom') {
             <input
               [attr.aria-label]="'apiToken.expiry.custom' | transloco"
@@ -171,6 +186,7 @@ type Expiry = '30' | '90' | '365' | 'custom' | 'never';
     HlmDialogImports,
     HlmFieldImports,
     HlmInputImports,
+    HlmSelectImports,
   ],
 })
 export class ApiTokenCreateDialog {
@@ -178,15 +194,23 @@ export class ApiTokenCreateDialog {
   protected readonly context = injectBrnDialogContext<ApiTokenCreateDialogContext>();
   protected readonly teamsStore = inject(TeamsStore);
 
-  protected readonly selectClass = 'bg-background h-9 rounded-md border px-3 text-sm';
   protected readonly today = format(new Date(), 'yyyy-MM-dd');
   protected readonly resources = [
-    {key: 'monitor', writable: true},
-    {key: 'maintenance', writable: true},
-    {key: 'status-page', writable: true},
-    {key: 'check-result', writable: false},
-    {key: 'tag', writable: false},
+    {key: 'monitor', accesses: ['none', 'read', 'write']},
+    {key: 'maintenance', accesses: ['none', 'read', 'write']},
+    {key: 'status-page', accesses: ['none', 'read', 'write']},
+    {key: 'check-result', accesses: ['none', 'read']},
+    {key: 'tag', accesses: ['none', 'read']},
   ] as const;
+  protected readonly expiries: Expiry[] = ['30', '90', '365', 'custom', 'never'];
+
+  // The selects would show the plain values otherwise
+  protected readonly teamToString = (id: string) => this.teamsStore.entityMap()[id]?.name ?? '';
+  protected readonly accessToString = (access: Access) => translate(`apiToken.access.${access}`);
+  protected readonly expiryToString = (expiry: Expiry) =>
+    expiry === 'custom' || expiry === 'never'
+      ? translate(`apiToken.expiry.${expiry}`)
+      : translate('apiToken.expiry.days', {days: expiry});
 
   protected readonly pending = signal(false);
   protected readonly createdToken = signal<string | undefined>(undefined);

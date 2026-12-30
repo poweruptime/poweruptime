@@ -49,6 +49,19 @@
       "revokeAll": "Alle widerrufen",
       "success": "Alle deine API-Tokens wurden widerrufen"
     },
+    "revokeAllOfTeam": {
+      "confirm": "Alle API-Tokens dieses Teams widerrufen?",
+      "description": "Das widerruft die Tokens aller Team-Admins. Alles, was sie verwendet, verliert sofort den Zugriff. Das kann nicht rückgängig gemacht werden.",
+      "error": "API-Tokens konnten nicht widerrufen werden",
+      "success": "Alle API-Tokens des Teams wurden widerrufen"
+    },
+    "revokeSelection": {
+      "confirm": "Ausgewählte API-Tokens widerrufen?",
+      "description": "Alles, was sie verwendet, verliert sofort den Zugriff. Das kann nicht rückgängig gemacht werden.",
+      "error": "Nicht alle ausgewählten API-Tokens konnten widerrufen werden",
+      "revokeSelection": "Auswahl widerrufen",
+      "success": "Ausgewählte API-Tokens widerrufen"
+    },
     "selectTeam": "Team auswählen",
     "teamDescription": "Tokens aller Team-Admins, die auf dieses Team zugreifen können.",
     "teamHint": "Du kannst nur Teams auswählen, in denen du Admin bist.",

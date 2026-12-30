@@ -126,10 +126,20 @@ class ApiTokenController(
         apiTokenService.revoke(apiToken.id)
     }
 
-    @Operation(summary = "Revoke all own API tokens", security = [SecurityRequirement(name = BEARER_AUTH)])
+    @Operation(
+        summary = "Revoke all API tokens",
+        security = [SecurityRequirement(name = BEARER_AUTH)],
+        description = "Revokes your own tokens, or all tokens of a team if you are an admin of it.",
+    )
     @DeleteMapping
     @ResponseStatus(HttpStatus.OK)
-    fun revokeAll(auth: Authentication) {
-        apiTokenService.revokeAllOfUser(auth.userId())
+    fun revokeAll(auth: Authentication, @RequestParam("teamId") publicTeamId: String?) {
+        if (publicTeamId == null) {
+            apiTokenService.revokeAllOfUser(auth.userId())
+            return
+        }
+
+        auth.throwIfNotPartOf { permissionsService.isAdminOf(it, publicTeamId, Permission.Team) }
+        apiTokenService.revokeAllOfTeam(teamService.getIdByPublicId(publicTeamId))
     }
 }
