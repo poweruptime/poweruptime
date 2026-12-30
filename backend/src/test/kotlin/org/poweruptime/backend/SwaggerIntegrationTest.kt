@@ -1,8 +1,10 @@
 package org.poweruptime.backend
 
+import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.hasItem
 import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.Test
+import org.poweruptime.backend.configuration.puObjectMapper
 import org.poweruptime.backend.core.BaseTestWithReusingContainers
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -71,6 +73,38 @@ class SwaggerEnabledIntegrationTest(@Autowired private val mockMvc: MockMvc) : B
             listOf("CreateMonitorDto", "CreateMaintenanceDto", "CreateStatusPageDto").forEach { dto ->
                 jsonPath("$.components.schemas.$dto.required") { value(not(hasItem("teamId"))) }
                 jsonPath("$.components.schemas.$dto.properties.teamId.description") { exists() }
+            }
+        }
+    }
+
+    @Test
+    fun `discriminators map every type to its schema, because clients generate their types from it`() {
+        val json = mockMvc
+            .get("/swagger/docs-json")
+            .andExpect { status { isOk() } }
+            .andReturn()
+            .response.contentAsString
+        val schemas = puObjectMapper.readTree(json).at("/components/schemas")
+        val mappings = schemas
+            .properties()
+            .filter { (_, schema) -> schema.has("discriminator") }
+            .associate { (name, schema) ->
+                name to schema.at("/discriminator/mapping").properties().associate { it.key to it.value.asString() }
+            }
+
+        assertThat(mappings.keys).contains("MonitorData", "NotificationMethodData")
+        assertThat(mappings["MonitorData"]).containsEntry("PING", "#/components/schemas/PingMonitorDataRecord")
+        assertThat(mappings["NotificationMethodData"])
+            .containsEntry("APPRISE", "#/components/schemas/AppriseNotificationMethodDataRecord")
+
+        mappings.forEach { (name, mapping) ->
+            val property = schemas.at("/$name/discriminator/propertyName").asString()
+            val types = schemas.at("/$name/properties/$property/enum").values().map { it.asString() }
+            assertThat(mapping.keys).containsExactlyInAnyOrderElementsOf(types)
+
+            mapping.values.forEach { ref ->
+                val parents = schemas.at("/${ref.substringAfterLast('/')}/allOf").values().map { it.path("\$ref") }
+                assertThat(parents.map { it.asString("") }).contains("#/components/schemas/$name")
             }
         }
     }
