@@ -2097,20 +2097,35 @@ export interface components {
       /** Format: email */
       email: string;
     };
-    AppriseNotificationMethodDataRecord: {
-      _type: 'APPRISE';
-    } & {
+    AppriseNotificationMethodDataRecord: Omit<
+      WithRequired<components['schemas']['NotificationMethodData'], '_type'>,
+      '_type'
+    > & {
       url: string;
-    };
-    DiscordNotificationMethodDataRecord: {
-      _type: 'DISCORD';
     } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      _type: 'APPRISE';
+    };
+    DiscordNotificationMethodDataRecord: Omit<
+      WithRequired<components['schemas']['NotificationMethodData'], '_type'>,
+      '_type'
+    > & {
       url: string;
       displayName?: string;
-    };
-    EmailNotificationMethodDataRecord: {
-      _type: 'EMAIL';
     } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      _type: 'DISCORD';
+    };
+    EmailNotificationMethodDataRecord: Omit<
+      WithRequired<components['schemas']['NotificationMethodData'], '_type'>,
+      '_type'
+    > & {
       to: string[];
       host: string;
       /** Format: int32 */
@@ -2122,16 +2137,29 @@ export interface components {
       ignoreTLSErrors: boolean;
       cc?: string[];
       bcc?: string[];
+    } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      _type: 'EMAIL';
     };
     NotificationMethodData: {
       /** @enum {string} */
       _type: 'APPRISE' | 'DISCORD' | 'EMAIL' | 'SLACK';
     };
-    SlackNotificationMethodDataRecord: {
-      _type: 'SLACK';
-    } & {
+    SlackNotificationMethodDataRecord: Omit<
+      WithRequired<components['schemas']['NotificationMethodData'], '_type'>,
+      '_type'
+    > & {
       url: string;
       displayName?: string;
+    } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      _type: 'SLACK';
     };
     UpdateNotificationMethodDto: {
       id: string;
@@ -2167,9 +2195,10 @@ export interface components {
     CloneDto: {
       teamId?: string;
     };
-    DnsMonitorDataRecord: {
-      _type: 'DNS';
-    } & {
+    DnsMonitorDataRecord: Omit<
+      WithRequired<components['schemas']['MonitorData'], '_type'>,
+      '_type'
+    > & {
       host: string;
       server: string;
       /** Format: int32 */
@@ -2177,10 +2206,17 @@ export interface components {
       /** @enum {string} */
       type: 'A' | 'AAAA' | 'CAA' | 'CNAME' | 'MX' | 'NS' | 'PTR' | 'SOA' | 'SRV' | 'TXT';
       matches?: string[];
-    };
-    HttpMonitorDataRecord: {
-      _type: 'HTTP';
     } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      _type: 'DNS';
+    };
+    HttpMonitorDataRecord: Omit<
+      WithRequired<components['schemas']['MonitorData'], '_type'>,
+      '_type'
+    > & {
       url: string;
       /** @enum {string} */
       method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS';
@@ -2199,29 +2235,56 @@ export interface components {
       authType?: 'BASIC';
       basicAuthDataUsername?: string;
       basicAuthDataPassword?: string;
+    } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      _type: 'HTTP';
     };
     MonitorData: {
       /** @enum {string} */
       _type: 'DNS' | 'HTTP' | 'PING' | 'PUSH' | 'SSL_CERTIFICATE';
     };
-    PingMonitorDataRecord: {
-      _type: 'PING';
-    } & {
+    PingMonitorDataRecord: Omit<
+      WithRequired<components['schemas']['MonitorData'], '_type'>,
+      '_type'
+    > & {
       ip: string;
       /** Format: int32 */
       port: number;
-    };
-    PushMonitorDataRecord: {
-      _type: 'PUSH';
     } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      _type: 'PING';
+    };
+    PushMonitorDataRecord: Omit<
+      WithRequired<components['schemas']['MonitorData'], '_type'>,
+      '_type'
+    > & {
       pushId: string;
-    };
-    SSLCertificateMonitorDataRecord: {
-      _type: 'SSL_CERTIFICATE';
     } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      _type: 'PUSH';
+    };
+    SSLCertificateMonitorDataRecord: Omit<
+      WithRequired<components['schemas']['MonitorData'], '_type'>,
+      '_type'
+    > & {
       url: string;
       /** Format: int64 */
       validDaysLeft?: number;
+    } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      _type: 'SSL_CERTIFICATE';
     };
     TagDto: {
       name: string;
@@ -2735,7 +2798,7 @@ export interface components {
     AppriseNotificationRequest: {
       urls: string[];
       body: string;
-      title?: string;
+      title: string;
       /** @enum {string} */
       type: 'info' | 'warning' | 'failure';
       /** @enum {string} */
@@ -6074,3 +6137,6 @@ export interface operations {
     };
   };
 }
+type WithRequired<T, K extends keyof T> = T & {
+  [P in K]-?: T[P];
+};
