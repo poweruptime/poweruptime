@@ -19,6 +19,7 @@ import org.poweruptime.backend.features.authentication.service.isAdmin
 import org.poweruptime.backend.features.authentication.service.publicUserId
 import org.poweruptime.backend.features.authentication.service.user
 import org.poweruptime.backend.features.authentication.service.userId
+import org.poweruptime.backend.features.info.instanceSetting.InstanceSettingService
 import org.poweruptime.backend.features.team.service.TeamService
 import org.springdoc.core.annotations.ParameterObject
 import org.springframework.http.HttpStatus
@@ -43,6 +44,7 @@ class ApiTokenController(
     private val mfaService: MFAService,
     private val permissionsService: PermissionsService,
     private val teamService: TeamService,
+    private val instanceSettingService: InstanceSettingService,
 ) {
     @Operation(
         summary = "Get API tokens",
@@ -71,7 +73,8 @@ class ApiTokenController(
     @Operation(
         summary = "Create API token",
         security = [SecurityRequirement(name = BEARER_AUTH)],
-        description = "You have to be an admin member of the team. The token is only returned here.",
+        description = "You have to be an admin member of the team. The token is only returned here. " +
+            "An instance setting controls whether users that are not system admins can create tokens.",
     )
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -80,6 +83,10 @@ class ApiTokenController(
         @RequestHeader(CustomHttpHeader.MFA_CODE) mfaCode: String?,
         @RequestBody @Valid dto: CreateApiTokenDto,
     ): CreatedApiTokenResponse {
+        if (!auth.isAdmin() && !instanceSettingService.getUserAllowedToCreateApiTokens()) {
+            throw ForbiddenException("Users are not allowed to create API tokens", "API_TOKEN_CREATION_DISABLED")
+        }
+
         // Also for system admins, because their tokens would not work without the membership
         if (!permissionsService.isAdminOf(auth.publicUserId(), dto.teamId, Permission.Team)) {
             throw ForbiddenException("Only admins of the team can create API tokens")
@@ -126,10 +133,20 @@ class ApiTokenController(
         apiTokenService.revoke(apiToken.id)
     }
 
-    @Operation(summary = "Revoke all own API tokens", security = [SecurityRequirement(name = BEARER_AUTH)])
+    @Operation(
+        summary = "Revoke all API tokens",
+        security = [SecurityRequirement(name = BEARER_AUTH)],
+        description = "Revokes your own tokens, or all tokens of a team if you are an admin of it.",
+    )
     @DeleteMapping
     @ResponseStatus(HttpStatus.OK)
-    fun revokeAll(auth: Authentication) {
-        apiTokenService.revokeAllOfUser(auth.userId())
+    fun revokeAll(auth: Authentication, @RequestParam("teamId") publicTeamId: String?) {
+        if (publicTeamId == null) {
+            apiTokenService.revokeAllOfUser(auth.userId())
+            return
+        }
+
+        auth.throwIfNotPartOf { permissionsService.isAdminOf(it, publicTeamId, Permission.Team) }
+        apiTokenService.revokeAllOfTeam(teamService.getIdByPublicId(publicTeamId))
     }
 }

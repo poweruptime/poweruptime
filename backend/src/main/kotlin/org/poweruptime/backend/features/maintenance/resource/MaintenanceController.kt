@@ -66,13 +66,16 @@ class MaintenanceController(
         @ParameterObject pageable: Pageable,
         @Parameter(description = TEAM_ID_DESCRIPTION)
         @RequestParam("teamId") requestedTeamId: String?,
-        @RequestParam("state") state: MaintenanceState?,
+        @Parameter(description = "All states if it is empty")
+        @RequestParam("states") states: List<MaintenanceState>?,
+        @Parameter(description = "Part of the title or of the name of an affected monitor")
+        @RequestParam("search") search: String?,
     ): PaginatedResponse<MaintenanceResponse> {
         val publicTeamId = auth.teamIdOrOfApiToken(requestedTeamId)
         auth.throwIfNotPartOf { permissionsService.isPartOf(it, publicTeamId, Permission.Team) }
 
         val teamId = teamService.getIdByPublicId(publicTeamId)
-        return maintenanceService.getAllPaginated(pageable, teamId, state).toDto {
+        return maintenanceService.getAllPaginated(pageable, teamId, states, search).toDto {
             MaintenanceResponse(it, maintenanceService.getMonitors(it.id))
         }
     }

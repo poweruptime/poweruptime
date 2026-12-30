@@ -77,17 +77,12 @@ export class HomeLayout {
       .observe(isMobileBreakpoints)
       .pipe(map((result) => result.matches))
       .subscribe((isMobile) => {
-        if (!isMobile) {
-          if (router.url.includes('/mm')) {
-            void router.navigateByUrl(router.url.replace('/mm', '/m'));
-          }
-        } else {
-          if (router.url.includes('/m')) {
-            const index = router.url.indexOf('/m');
-            if (router.url[index + 2] !== 'm') {
-              void router.navigateByUrl(router.url.replace('/m', '/mm'));
-            }
-          }
+        // Only whole segments, because `/maintenance` starts like `/m` too
+        const url = isMobile
+          ? router.url.replace(/\/m(?=[/?#]|$)/, '/mm')
+          : router.url.replace(/\/mm(?=[/?#]|$)/, '/m');
+        if (url !== router.url) {
+          void router.navigateByUrl(url);
         }
       });
   }

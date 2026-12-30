@@ -15,7 +15,7 @@ import {type ControlValueAccessor, NG_VALUE_ACCESSOR} from '@angular/forms';
 import type {BooleanInput} from '@angular/cdk/coercion';
 
 import {NgIcon, provideIcons} from '@ng-icons/core';
-import {lucideCheck} from '@ng-icons/lucide';
+import {lucideCheck, lucideMinus} from '@ng-icons/lucide';
 import {BrnCheckbox} from '@spartan-ng/brain/checkbox';
 import {BrnFieldControlDescribedBy} from '@spartan-ng/brain/field';
 import type {ChangeFn, TouchFn} from '@spartan-ng/brain/forms';
@@ -33,7 +33,7 @@ export const HLM_CHECKBOX_VALUE_ACCESSOR = {
   exportAs: 'hlmCheckbox',
   imports: [BrnCheckbox, NgIcon],
   providers: [HLM_CHECKBOX_VALUE_ACCESSOR],
-  viewProviders: [provideIcons({lucideCheck})],
+  viewProviders: [provideIcons({lucideCheck, lucideMinus})],
   changeDetection: ChangeDetectionStrategy.OnPush,
   hostDirectives: [BrnFieldControlDescribedBy],
   host: {
@@ -61,7 +61,7 @@ export const HLM_CHECKBOX_VALUE_ACCESSOR = {
       @if (checked() || indeterminate()) {
         <span
           class="flex items-center justify-center text-current transition-none [&>ng-icon]:text-[length:--spacing(3.5)]">
-          <ng-icon name="lucideCheck" />
+          <ng-icon [name]="indeterminate() ? 'lucideMinus' : 'lucideCheck'" />
         </span>
       }
     </brn-checkbox>

@@ -321,6 +321,8 @@ These configuration values only effect the System E-Mail service.
 
 Scripts and pipelines can use the API with a token from your profile or from the team settings. Only team admins can create tokens. A token works for one team and only for the permissions you select. It stops working when its owner is deactivated or is no longer an admin of the team.
 
+By default, only system admins can create tokens. To allow it for all users, turn on "Allow users to create API tokens" in the instance settings. Turning it off again keeps existing tokens working.
+
 > [!NOTE]
 > A token with `monitor:write` can also create tags and change the color of existing ones, because tags are saved together with a monitor. A new color applies to all monitors of the team that use the tag.
 

@@ -7,6 +7,7 @@ data class InstanceSettingsResponse(
     val showSupportBadge: Boolean,
     val timezone: String,
     @JsonProperty("isUserAllowedToCreateTeams") val isUserAllowedToCreateTeams: Boolean,
+    @JsonProperty("isUserAllowedToCreateApiTokens") val isUserAllowedToCreateApiTokens: Boolean,
     val checkResultRetentionPeriodInDays: Int,
     val checkResultLogRetentionPeriodInDays: Int,
     val versionCheckEnabled: Boolean,

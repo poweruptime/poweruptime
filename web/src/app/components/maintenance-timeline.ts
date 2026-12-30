@@ -1,5 +1,11 @@
 import {DatePipe, NgTemplateOutlet} from '@angular/common';
-import {ChangeDetectionStrategy, Component, TemplateRef, input} from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  TemplateRef,
+  booleanAttribute,
+  input,
+} from '@angular/core';
 
 import {TranslocoPipe} from '@jsverse/transloco';
 
@@ -16,7 +22,9 @@ import {ShadowRender} from './shadow-render.component';
       <pu-shadow-render [html]="html" />
     }
     @if (updates().length) {
-      <h4 class="mt-3 text-sm font-medium">{{ 'maintenance.updates' | transloco }}</h4>
+      @if (!hideTitle()) {
+        <h4 class="mt-3 text-sm font-medium">{{ 'maintenance.updates' | transloco }}</h4>
+      }
       <ol class="ms-1 mt-2 grid gap-4 border-s ps-4">
         @for (update of updates(); track update.id) {
           <li class="relative">
@@ -37,5 +45,6 @@ import {ShadowRender} from './shadow-render.component';
 export class MaintenanceTimeline {
   readonly actions = input<TemplateRef<{$implicit: BackendType['MaintenanceUpdateRecord']}>>();
   readonly description = input<string>();
+  readonly hideTitle = input(false, {transform: booleanAttribute});
   readonly updates = input.required<BackendType['PublicMaintenanceResponse']['updates']>();
 }

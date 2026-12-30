@@ -55,6 +55,7 @@
       "@spartan-ng/helm/pagination": ["./src/libs/ui/pagination/src/index.ts"],
       "@spartan-ng/helm/popover": ["./src/libs/ui/popover/src/index.ts"],
       "@spartan-ng/helm/progress": ["./src/libs/ui/progress/src/index.ts"],
+      "@spartan-ng/helm/radio-group": ["./src/libs/ui/radio-group/src/index.ts"],
       "@spartan-ng/helm/select": ["./src/libs/ui/select/src/index.ts"],
       "@spartan-ng/helm/separator": ["./src/libs/ui/separator/src/index.ts"],
       "@spartan-ng/helm/sheet": ["./src/libs/ui/sheet/src/index.ts"],

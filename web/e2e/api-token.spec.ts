@@ -6,11 +6,14 @@ test('create, use and revoke an API token', async ({page, request}, testInfo) =>
 
   await page.locator('#api-token-create').click();
   await page.fill('#api-token-name', name);
-  await page.locator('#api-token-team').selectOption({index: 1});
+  await page.locator('#api-token-team').click();
+  await page.getByRole('option').first().click();
 
   const submitButton = page.locator('#api-token-submit');
   await expect(submitButton).toBeDisabled();
-  await page.locator('#api-token-monitor').selectOption('read');
+  await page.locator('#api-token-monitor').click();
+  await page.getByRole('option', {name: 'Read', exact: true}).click();
+  await expect(page.locator('#api-token-monitor')).toHaveText('Read');
   await expect(submitButton).toBeEnabled();
 
   // The token is only shown once, so the dialog must stay open until the answer arrives
@@ -57,7 +60,9 @@ async function mockTokens(page: Page, count: number, revoked = Promise.resolve()
     const url = new URL(route.request().url());
     if (route.request().method() === 'DELETE') {
       await revoked;
-      tokens = tokens.filter(({id}) => !url.pathname.endsWith(`/${id}`));
+      tokens = url.searchParams.has('teamId')
+        ? []
+        : tokens.filter(({id}) => !url.pathname.endsWith(`/${id}`));
       await route.fulfill({json: {}});
       return;
     }
@@ -100,4 +105,178 @@ test('finishes revoking an API token although another one is clicked', async ({p
 
   await expect(revokeButton('Token 0')).toHaveCount(0);
   await expect(revokeButton('Token 1')).toHaveCount(1);
+});
+
+test('revokes only the selected API tokens that are visible', async ({page}) => {
+  await mockTokens(page, 12);
+  await page.goto('/profile');
+
+  const table = page.locator('#api-tokens');
+  const checkbox = (name: string) =>
+    table.getByRole('checkbox', {name: `Select API token ${name}`, exact: true});
+  const revokeSelection = page.locator('#api-token-revoke-selection');
+  await expect(revokeSelection).toBeDisabled();
+  await expect(table.getByRole('checkbox', {name: 'Select all API tokens'})).toBeVisible();
+
+  // A selected token on another page is not revoked
+  await checkbox('Token 0').click();
+  await expect(revokeSelection).toBeEnabled();
+  await table.locator('button:has(ng-icon[name="lucideChevronRight"])').click();
+  await expect(checkbox('Token 10')).toBeVisible();
+  await expect(revokeSelection).toBeDisabled();
+
+  await checkbox('Token 10').click();
+  const revoked: string[] = [];
+  page.on('request', (it) => {
+    if (it.method() === 'DELETE') revoked.push(new URL(it.url()).pathname);
+  });
+  await revokeSelection.click();
+  await page.getByRole('button', {name: 'Confirm'}).click();
+
+  await expect(checkbox('Token 10')).toHaveCount(0);
+  await expect(checkbox('Token 11')).toBeVisible();
+  await expect(revokeSelection).toBeDisabled();
+  expect(revoked).toEqual(['/api/v1/api-token/token-10']);
+});
+
+test('revokes all API tokens of a team', async ({page}) => {
+  await mockTokens(page, 2);
+  const teams = page.waitForResponse((it) => new URL(it.url()).pathname === '/api/v1/team');
+  await page.goto('/t');
+  const teamId = (await (await teams).json()).data[0].id;
+  await page.goto(`/t/${teamId}/edit`);
+
+  const revokeAll = page.locator('#api-token-revoke-all');
+  await revokeAll.click();
+  await expect(page.getByText('Revoke all API tokens of this team?')).toBeVisible();
+  const revocation = page.waitForRequest((it) => it.method() === 'DELETE');
+  await page.getByRole('button', {name: 'Confirm'}).click();
+
+  const url = new URL((await revocation).url());
+  expect(url.pathname + url.search).toBe(`/api/v1/api-token?teamId=${teamId}`);
+  await expect(revokeAll).toBeDisabled();
+});
+
+test('only offers to create API tokens to those who are allowed to', async ({page}) => {
+  let role = 'USER';
+  let isAllowed = false;
+  await mockTokens(page, 1);
+  await page.route(/\/api\/v1\/profile$/, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({response, json: {...(await response.json()), role}});
+  });
+  await page.route('**/api/v1/info/isUserAllowedToCreateApiTokens', (route) =>
+    route.fulfill({json: {it: isAllowed}}),
+  );
+  const notice = page.locator('#api-token-creation-disabled');
+  const createButton = page.locator('#api-token-create');
+
+  await page.goto('/profile');
+  await expect(notice).toContainText('API token creation is disabled');
+  await expect(createButton).toHaveCount(0);
+  await expect(page.getByRole('button', {name: 'Revoke API token'})).toBeEnabled();
+
+  role = 'ADMIN';
+  await page.reload();
+  await expect(notice).toContainText('Only system admins can create API tokens');
+  await expect(notice.getByRole('link')).toHaveAttribute('href', '/settings');
+  await expect(createButton).toBeEnabled();
+
+  role = 'USER';
+
+  isAllowed = true;
+  await page.reload();
+  await expect(createButton).toBeEnabled();
+  await expect(notice).toHaveCount(0);
+});
+
+test('system admins allow users to create API tokens', async ({page}) => {
+  // The answers are kept in memory, because the browsers share one instance
+  const settings = {isUserAllowedToCreateTeams: false, isUserAllowedToCreateApiTokens: false};
+  await page.route(/\/api\/v1\/instance-settings(\/isUser\w+)?$/, async (route) => {
+    const request = route.request();
+    if (request.method() === 'GET') {
+      const response = await route.fetch();
+      await route.fulfill({response, json: {...(await response.json()), ...settings}});
+      return;
+    }
+    const key = request.url().split('/').pop() as keyof typeof settings;
+    settings[key] = request.postDataJSON().it;
+    await route.fulfill({status: 202, json: {timezone: 'UTC', ...settings}});
+  });
+  await page.goto('/settings');
+
+  const teams = page.getByRole('switch', {name: 'Allow users to create teams'});
+  const apiTokens = page.getByRole('switch', {name: 'Allow users to create API tokens'});
+  await expect(apiTokens).not.toBeChecked();
+  await teams.click();
+  await apiTokens.click();
+  await page.locator('#permissions-form').getByRole('button', {name: 'Save'}).click();
+
+  await expect
+    .poll(() => settings)
+    .toEqual({isUserAllowedToCreateTeams: true, isUserAllowedToCreateApiTokens: true});
+  await page.reload();
+  await expect(teams).toBeChecked();
+  await expect(apiTokens).toBeChecked();
+});
+
+test('keeps everything that was saved if only the second permission fails', async ({page}) => {
+  const settings = {
+    timezone: 'UTC',
+    showNewVersionDialog: false,
+    trustOAuthProviderMFA: false,
+    isUserAllowedToCreateTeams: false,
+    isUserAllowedToCreateApiTokens: false,
+  };
+  let fail = () => {};
+  const failed = new Promise<void>((resolve) => (fail = resolve));
+  await page.route(
+    /\/instance-settings(\/(timezone|show\w+|trust\w+|isUser\w+))?$/,
+    async (route) => {
+      const request = route.request();
+      const key = request.url().split('/').pop()!;
+      if (request.method() === 'GET') {
+        const response = await route.fetch();
+        await route.fulfill({response, json: {...(await response.json()), ...settings}});
+      } else if (key === 'isUserAllowedToCreateApiTokens') {
+        await failed;
+        await route.fulfill({status: 500});
+      } else {
+        Object.assign(settings, {[key]: request.postDataJSON().it});
+        await route.fulfill({status: 202, json: settings});
+      }
+    },
+  );
+  const answer = (key: string) => page.waitForResponse((it) => it.url().endsWith(`/${key}`));
+  const save = (form: string) =>
+    page.locator(form).getByRole('button', {name: 'Save'}).first().click();
+  await page.goto('/profile');
+  await page.locator('a[href="/settings"]').first().click();
+
+  const teams = page.getByRole('switch', {name: 'Allow users to create teams'});
+  const apiTokens = page.getByRole('switch', {name: 'Allow users to create API tokens'});
+  const versionDialog = page.locator('#showNewVersionDialog');
+  await teams.click();
+  await apiTokens.click();
+  const firstSaved = answer('isUserAllowedToCreateTeams');
+  const secondFailed = answer('isUserAllowedToCreateApiTokens');
+  await save('#permissions-form');
+  await firstSaved;
+
+  // Another form is saved before the second permission fails
+  await versionDialog.click();
+  const otherSaved = answer('showNewVersionDialog');
+  await save('#general-form');
+  await otherSaved;
+  fail();
+  await secondFailed;
+
+  // The settings are not loaded again when the page is opened again
+  await page.goBack();
+  await expect(page).toHaveURL(/profile/);
+  await page.goForward();
+  await expect(teams).toBeChecked();
+  await expect(apiTokens).not.toBeChecked();
+  await expect(versionDialog).toBeChecked();
 });

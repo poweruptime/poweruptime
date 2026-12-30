@@ -6,22 +6,25 @@ import {
   input,
   viewChild,
 } from '@angular/core';
+import {RouterLink} from '@angular/router';
 
 import {HlmPaginator, HlmPaginatorImports} from '@dafnik/paginator';
 import {HlmSort, HlmSortImports} from '@dafnik/sort';
 import {HlmDataTableImports} from '@dafnik/table';
 import {TranslocoPipe} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
+import {HlmAlertImports} from '@spartan-ng/helm/alert';
 import {HlmBadgeImports} from '@spartan-ng/helm/badge';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
 import {HlmCardImports} from '@spartan-ng/helm/card';
+import {HlmCheckboxImports} from '@spartan-ng/helm/checkbox';
 import {HlmDialogService} from '@spartan-ng/helm/dialog';
 import {HlmTableContainer} from '@spartan-ng/helm/table';
 
 import {BackendType} from '@app/api';
 import {TableLoadingBar} from '@app/components/table-loading-bar';
 import {RelativeTimeWithTooltip} from '@app/pipes';
-import {ApiTokensStore} from '@app/services';
+import {ApiTokensStore, InfoStore, ProfileStore} from '@app/services';
 import {trackBy} from '@app/util';
 
 import {ApiTokenCreateDialog, ApiTokenCreateDialogContext} from './api-token-create-dialog';
@@ -40,24 +43,48 @@ const DATE_FORMAT = 'yyyy.MM.dd HH:mm:ss';
         </p>
       </div>
       <div class="grid gap-2" hlmCardContent>
+        @if (isCreationDisabled()) {
+          <hlm-alert class="mb-2" id="api-token-creation-disabled">
+            <ng-icon name="lucideCircleAlert" />
+            @if (isSystemAdmin()) {
+              <h4 hlmAlertTitle>{{ 'apiToken.creationDisabled.adminTitle' | transloco }}</h4>
+              <p hlmAlertDescription>
+                {{ 'apiToken.creationDisabled.adminDescription' | transloco }}
+                <a routerLink="/settings">{{ 'nav.instanceSettings' | transloco }}</a>
+              </p>
+            } @else {
+              <h4 hlmAlertTitle>{{ 'apiToken.creationDisabled.title' | transloco }}</h4>
+              <p hlmAlertDescription>{{ 'apiToken.creationDisabled.description' | transloco }}</p>
+            }
+          </hlm-alert>
+        }
         <div class="flex flex-wrap gap-2">
-          @if (canCreate()) {
+          @if (canCreate() && isAllowedToCreate()) {
             <button id="api-token-create" (click)="openCreateDialog()" type="button" hlmBtn>
               <ng-icon class="text-[length:--spacing(4)]" name="lucideKey" />
               {{ 'apiToken.create' | transloco }}
             </button>
           }
-          @if (!teamId()) {
-            <button
-              [disabled]="!store.totalElements()"
-              (click)="store.revokeAll()"
-              type="button"
-              variant="secondary"
-              hlmBtn>
-              <ng-icon class="text-[length:--spacing(4)]" name="bootstrapTrashFill" />
-              {{ 'apiToken.revokeAll.revokeAll' | transloco }}
-            </button>
-          }
+          <button
+            id="api-token-revoke-selection"
+            [disabled]="!store.hasValue()"
+            (click)="store.revokeSelection()"
+            type="button"
+            variant="secondary"
+            hlmBtn>
+            <ng-icon class="text-[length:--spacing(4)]" name="bootstrapTrashFill" />
+            {{ 'apiToken.revokeSelection.revokeSelection' | transloco }}
+          </button>
+          <button
+            id="api-token-revoke-all"
+            [disabled]="!store.totalElements()"
+            (click)="store.revokeAll()"
+            type="button"
+            variant="secondary"
+            hlmBtn>
+            <ng-icon class="text-[length:--spacing(4)]" name="bootstrapTrashFill" />
+            {{ 'apiToken.revokeAll.revokeAll' | transloco }}
+          </button>
         </div>
 
         <div class="overflow-hidden">
@@ -69,6 +96,23 @@ const DATE_FORMAT = 'yyyy.MM.dd HH:mm:ss';
               [trackBy]="trackBy"
               hlm-data-table
               hlmSort>
+              <!-- Checkbox Column -->
+              <ng-container hlmColumnDef="select">
+                <th *hlmHeaderCellDef hlm-header-cell>
+                  <hlm-checkbox
+                    [aria-label]="'apiToken.selectAll' | transloco"
+                    [checked]="store.isAllSelected()"
+                    [indeterminate]="store.hasValue() && !store.isAllSelected()"
+                    (checkedChange)="store.toggleAll()" />
+                </th>
+                <td *hlmCellDef="let row" hlm-cell>
+                  <hlm-checkbox
+                    [aria-label]="'apiToken.select' | transloco: {name: row.name}"
+                    [checked]="store.isSelected(row)"
+                    (checkedChange)="store.toggle(row)" />
+                </td>
+              </ng-container>
+
               <ng-container hlmColumnDef="name">
                 <th *hlmHeaderCellDef hlm-header-cell hlm-sort-header>
                   {{ 'general.name' | transloco }}
@@ -187,6 +231,7 @@ const DATE_FORMAT = 'yyyy.MM.dd HH:mm:ss';
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ApiTokensStore],
   imports: [
+    RouterLink,
     TableLoadingBar,
     RelativeTimeWithTooltip,
     TranslocoPipe,
@@ -195,13 +240,17 @@ const DATE_FORMAT = 'yyyy.MM.dd HH:mm:ss';
     HlmDataTableImports,
     HlmSortImports,
     HlmPaginatorImports,
+    HlmAlertImports,
     HlmBadgeImports,
     HlmButtonImports,
     HlmCardImports,
+    HlmCheckboxImports,
   ],
 })
 export class ApiTokenTable {
   private readonly dialog = inject(HlmDialogService);
+  private readonly infoStore = inject(InfoStore);
+  private readonly profileStore = inject(ProfileStore);
   protected readonly store = inject(ApiTokensStore);
   protected readonly trackBy = trackBy;
   protected readonly dateFormat = DATE_FORMAT;
@@ -209,14 +258,25 @@ export class ApiTokenTable {
   readonly teamId = input<string>();
   readonly canCreate = input(true);
 
+  protected readonly isSystemAdmin = computed(() => this.profileStore.role() === 'ADMIN');
+  /** The instance setting does not apply to system admins */
+  protected readonly isAllowedToCreate = computed(
+    () => this.isSystemAdmin() || !!this.infoStore.isUserAllowedToCreateApiTokens(),
+  );
+  protected readonly isCreationDisabled = computed(
+    () => !!this.profileStore.role() && this.infoStore.isUserAllowedToCreateApiTokens() === false,
+  );
+
   private readonly paginator = viewChild.required(HlmPaginator);
   private readonly sort = viewChild.required(HlmSort);
 
   constructor() {
+    this.infoStore.loadIsUserAllowedToCreateApiTokens();
     this.store.setHlmPaginator(this.paginator);
     this.store.setHlmSort(this.sort);
     this.store.setColumnsToDisplay(
       computed(() => [
+        'select',
         'name',
         this.teamId() ? 'user.name' : 'team.name',
         'lastUsedAt',

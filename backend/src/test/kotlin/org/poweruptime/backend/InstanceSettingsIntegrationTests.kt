@@ -44,6 +44,7 @@ class InstanceSettingsIntegrationTests(@Autowired val mockMvc: MockMvc) : BaseTe
                     jsonPath("$.supportLookup") { value(null) }
                     jsonPath("$.timezone") { value("UTC") }
                     jsonPath("$.isUserAllowedToCreateTeams") { value(false) }
+                    jsonPath("$.isUserAllowedToCreateApiTokens") { value(false) }
                     jsonPath("$.checkResultRetentionPeriodInDays") { value(365) }
                     jsonPath("$.checkResultLogRetentionPeriodInDays") { value(182) }
                     jsonPath("$.showSupportBadge") { value(true) }
@@ -411,6 +412,40 @@ class InstanceSettingsIntegrationTests(@Autowired val mockMvc: MockMvc) : BaseTe
                 status { isOk() }
                 content {
                     jsonPath("$.isUserAllowedToCreateTeams") { value(true) }
+                }
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("API Put /v1/instance-settings/isUserAllowedToCreateApiTokens")
+    inner class UpdateIsUserAllowedToCreateApiTokens {
+        private fun update(value: Boolean) = mockMvc.put("/v1/instance-settings/isUserAllowedToCreateApiTokens") {
+            contentType = MediaType.APPLICATION_JSON
+            content = SettingBooleanDto(value).toJSON()
+        }
+
+        @Test
+        fun `test if secured`() {
+            update(true).andExpect { status { isUnauthorized() } }
+        }
+
+        @Test
+        @MockUser
+        fun `test if secured with non-admin user`() {
+            update(true).andExpect { status { isForbidden() } }
+        }
+
+        @Test
+        @MockAdmin
+        fun `test enable and disable`() {
+            listOf(true, false).forEach { value ->
+                update(value).andExpect {
+                    status { isAccepted() }
+                    jsonPath("$.isUserAllowedToCreateApiTokens") { value(value) }
+                }
+                mockMvc.get("/v1/instance-settings").andExpect {
+                    jsonPath("$.isUserAllowedToCreateApiTokens") { value(value) }
                 }
             }
         }

@@ -10,6 +10,7 @@ import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.poweruptime.backend.configuration.puJsonMapper
 import org.poweruptime.backend.configuration.toJSON
@@ -29,6 +30,7 @@ import org.poweruptime.backend.features.apiToken.UpdateApiTokenDto
 import org.poweruptime.backend.features.authentication.model.SystemRole
 import org.poweruptime.backend.features.authentication.model.User
 import org.poweruptime.backend.features.authentication.model.rowToUserRecord
+import org.poweruptime.backend.features.info.instanceSetting.InstanceSettingService
 import org.poweruptime.backend.features.maintenance.model.Maintenance
 import org.poweruptime.backend.features.monitor.model.Monitor
 import org.poweruptime.backend.features.statusPage.model.StatusPage
@@ -71,7 +73,11 @@ private const val USER1_ID = 2u
 class ApiTokenIntegrationTest(
     @Autowired private val mockMvc: MockMvc,
     @Autowired private val apiTokenService: ApiTokenService,
+    @Autowired private val instanceSettingService: InstanceSettingService,
 ) : BaseTestWithReusingContainers() {
+    @BeforeEach
+    fun allowCreation() = instanceSettingService.setUserAllowedToCreateApiTokens(true)
+
     // Creation
 
     @Test
@@ -99,6 +105,33 @@ class ApiTokenIntegrationTest(
         assertThat(list.andReturn().response.contentAsString).doesNotContain(created.token)
 
         call("/v1/monitor/$TEAM_1_MONITOR", created.token).andExpect { status { isOk() } }
+    }
+
+    @Test
+    @MockUser
+    @ClearInitDatabase
+    fun `users keep their tokens but can not create new ones if the instance setting is off`() {
+        val token = create().andExpect { status { isCreated() } }.created()
+        instanceSettingService.setUserAllowedToCreateApiTokens(false)
+
+        mockMvc.get("/v1/info/isUserAllowedToCreateApiTokens").andExpect { jsonPath("$.it") { value(false) } }
+        create().andExpect {
+            status { isForbidden() }
+            jsonPath("$.codeName") { value("API_TOKEN_CREATION_DISABLED") }
+        }
+        call("/v1/monitor", token.token).andExpect { status { isOk() } }
+        rename(token.apiToken.id).andExpect { status { isOk() } }
+        mockMvc.delete("/v1/api-token/${token.apiToken.id}").andExpect { status { isOk() } }
+    }
+
+    @Test
+    @MockAdmin
+    @ClearInitDatabase
+    fun `system admin creates a token although the instance setting is off`() {
+        transaction { addTeamUser(userId = 1u, teamId = 1u) }
+        instanceSettingService.setUserAllowedToCreateApiTokens(false)
+
+        create().andExpect { status { isCreated() } }
     }
 
     @Test
@@ -513,8 +546,25 @@ class ApiTokenIntegrationTest(
         val id = transaction { ApiToken.selectAll().single()[ApiToken.publicId] }
 
         mockMvc.delete("/v1/api-token/$id").andExpect { status { isNotFound() } }
+        mockMvc.delete("/v1/api-token?teamId=$TEAM_1").andExpect { status { isForbidden() } }
         mockMvc.delete("/v1/api-token").andExpect { status { isOk() } }
         assertThat(transaction { ApiToken.selectAll().count() }).isEqualTo(1)
+    }
+
+    @Test
+    @MockUser
+    @ClearInitDatabase
+    fun `team admin revokes all tokens of the team but none of another team`() {
+        transaction {
+            TeamUser.update({ TeamUser.userId eq 3u.toULong() }) { it[role] = TeamRole.ADMIN }
+            addTeamUser(userId = USER1_ID, teamId = TEAM_2_ID)
+        }
+        token()
+        token(publicUserId = MockUsers.USER2)
+        token(teamId = TEAM_2_ID)
+
+        mockMvc.delete("/v1/api-token?teamId=$TEAM_1").andExpect { status { isOk() } }
+        assertThat(transaction { ApiToken.selectAll().single()[ApiToken.teamId] }).isEqualTo(TEAM_2_ID.toULong())
     }
 
     @Test
@@ -597,11 +647,12 @@ class ApiTokenIntegrationTest(
     private fun token(
         vararg scopes: ApiTokenScope = arrayOf(ApiTokenScope.MONITOR_READ),
         publicUserId: String = MockUsers.USER1,
+        teamId: UInt = 1u,
     ): String {
         val user = transaction {
             User.selectAll().where { User.publicId eq publicUserId }.single().let { User.rowToUserRecord(it) }
         }
-        return apiTokenService.create(user, teamId = 1u, dto = createDto(scopes = scopes.toSet())).first
+        return apiTokenService.create(user, teamId = teamId.toULong(), dto = createDto(scopes = scopes.toSet())).first
     }
 
     private fun call(url: String, token: String, method: HttpMethod = HttpMethod.GET, json: String? = null) =

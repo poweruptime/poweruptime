@@ -38,6 +38,10 @@ enum class SettingKey :
         override val code = "UA"
         override val default = false.toString()
     },
+    USERS_ALLOWED_TO_CREATE_API_TOKENS {
+        override val code = "AT"
+        override val default = false.toString()
+    },
     VERSION_CHECK_ENABLED {
         override val code = "VC"
         override val default: String = false.toString()

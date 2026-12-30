@@ -45,6 +45,7 @@ class InstanceSettingController(
         supportLookup = instanceSettingService.getSupportLookup(),
         timezone = instanceSettingService.getTimeZone().id,
         isUserAllowedToCreateTeams = instanceSettingService.getUserAllowedToCreateTeams(),
+        isUserAllowedToCreateApiTokens = instanceSettingService.getUserAllowedToCreateApiTokens(),
         checkResultRetentionPeriodInDays = instanceSettingService.getCheckResultRetentionPeriodInDays(),
         checkResultLogRetentionPeriodInDays = instanceSettingService.getCheckResultLogRetentionPeriodInDays(),
         showSupportBadge = instanceSettingService.getShowSupportBadge(),
@@ -132,6 +133,19 @@ class InstanceSettingController(
     @ResponseStatus(HttpStatus.ACCEPTED)
     fun setIsUserAllowedToCreateTeams(@RequestBody @Valid dto: SettingBooleanDto): InstanceSettingsResponse {
         instanceSettingService.setUserAllowedToCreateTeams(dto.it)
+
+        return getSettings()
+    }
+
+    @Operation(
+        summary = "Set isUserAllowedToCreateApiTokens instance setting",
+        security = [SecurityRequirement(name = BEARER_AUTH)],
+        description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN",
+    )
+    @PutMapping("isUserAllowedToCreateApiTokens")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    fun setIsUserAllowedToCreateApiTokens(@RequestBody @Valid dto: SettingBooleanDto): InstanceSettingsResponse {
+        instanceSettingService.setUserAllowedToCreateApiTokens(dto.it)
 
         return getSettings()
     }

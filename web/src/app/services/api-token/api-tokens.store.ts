@@ -1,4 +1,4 @@
-import {Observable, exhaustMap, pipe, switchMap, tap} from 'rxjs';
+import {Observable, catchError, exhaustMap, forkJoin, map, of, pipe, switchMap, tap} from 'rxjs';
 
 import {translate} from '@jsverse/transloco';
 import {tapResponse} from '@ngrx/operators';
@@ -17,6 +17,7 @@ import {
   setTotalElements,
   withPaginatedTable,
   withRequestStatus,
+  withSelection,
 } from '@app/services/store-features';
 
 export const ApiTokensStore = signalStore(
@@ -25,11 +26,20 @@ export const ApiTokensStore = signalStore(
   withRequestStatus(),
   withEntities<BackendType['ApiTokenResponse']>(),
   withPaginatedTable<BackendType['ApiTokenResponse']>({
-    columnsToDisplay: ['name', 'team.name', 'lastUsedAt', 'expiresAt', 'createdAt', 'actions'],
+    columnsToDisplay: [
+      'select',
+      'name',
+      'team.name',
+      'lastUsedAt',
+      'expiresAt',
+      'createdAt',
+      'actions',
+    ],
     defaultSortBy: 'createdAt',
     defaultSortDirection: 'desc',
     paramPrefix: 'token-',
   }),
+  withSelection<BackendType['ApiTokenResponse']>({}),
   withMethods((store, api = injectAPI(), confirmDialog$ = injectConfirmDeleteDialog$()) => {
     const load = rxMethod<{teamId: string | undefined} & PaginationDto>(
       pipe(
@@ -47,6 +57,8 @@ export const ApiTokensStore = signalStore(
                 patchState(
                   store,
                   setAllEntities(data),
+                  // Tokens that are no longer visible must not be revoked with the selection
+                  {selection: data.filter((it) => store.isSelected(it))},
                   setTotalElements(numberOfItems),
                   setFulfilled(),
                 );
@@ -61,7 +73,11 @@ export const ApiTokensStore = signalStore(
     const reload = () => load({teamId: store.teamId(), ...store.pageable()});
 
     const revokeAfterConfirm = (
-      key: 'apiToken.revoke' | 'apiToken.revokeAll',
+      key:
+        | 'apiToken.revoke'
+        | 'apiToken.revokeSelection'
+        | 'apiToken.revokeAll'
+        | 'apiToken.revokeAllOfTeam',
       request: () => Observable<unknown>,
     ) =>
       confirmDialog$(translate(`${key}.confirm`), translate(`${key}.description`)).pipe(
@@ -73,9 +89,10 @@ export const ApiTokensStore = signalStore(
                 toast.success(translate(`${key}.success`));
                 reload();
               },
-              error: (error) => {
+              error: () => {
                 toast.error(translate(`${key}.error`));
-                patchState(store, setError(error));
+                // Some of the tokens may be revoked nevertheless
+                reload();
               },
             }),
           ),
@@ -97,8 +114,34 @@ export const ApiTokensStore = signalStore(
       ),
       revokeAll: rxMethod<void>(
         exhaustMap(() =>
-          revokeAfterConfirm('apiToken.revokeAll', () => api.delete('/v1/api-token', {})),
+          revokeAfterConfirm(
+            store.teamId() ? 'apiToken.revokeAllOfTeam' : 'apiToken.revokeAll',
+            () => api.delete('/v1/api-token', {params: {query: {teamId: store.teamId()}}}),
+          ),
         ),
+      ),
+      revokeSelection: rxMethod<void>(
+        exhaustMap(() => {
+          // The selection can change while the dialog is open
+          const selection = store.selection();
+          return revokeAfterConfirm('apiToken.revokeSelection', () =>
+            forkJoin(
+              selection.map(({id}) =>
+                api.delete('/v1/api-token/{id}', {params: {path: {id}}}).pipe(
+                  map(() => true),
+                  // A failed revocation must not cancel the other ones
+                  catchError(() => of(false)),
+                ),
+              ),
+            ).pipe(
+              tap((revoked) => {
+                if (revoked.includes(false)) {
+                  throw new Error('Could not revoke all selected API tokens');
+                }
+              }),
+            ),
+          );
+        }),
       ),
     };
   }),

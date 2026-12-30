@@ -1,5 +1,6 @@
 package org.poweruptime.backend
 
+import com.jayway.jsonpath.JsonPath
 import org.assertj.core.api.Assertions.assertThat
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
@@ -347,11 +348,62 @@ class MaintenanceIntegrationTest(
             jsonPath("$.notificationEvents") { isEmpty() }
             jsonPath("$.notifyStarted") { doesNotExist() }
         }
-        mockMvc.get("/v1/maintenance?teamId=${window.teamId}&state=ACTIVE").andExpect {
+        mockMvc.get("/v1/maintenance?teamId=${window.teamId}&states=ACTIVE").andExpect {
             status { isOk() }
             jsonPath("$.data[0].state") { value("ACTIVE") }
             jsonPath("$.data[0].title") { value("Open window") }
             jsonPath("$.data[0].endsAt") { doesNotExist() }
+        }
+    }
+
+    @Test
+    @ClearInitDatabase
+    @MockUser
+    fun `list filters by several states and puts the next windows first`() {
+        fun create(title: String, startsIn: Long, endsIn: Long?) = windows.create(
+            window.copy(
+                title = title,
+                startsAt = now.plusSeconds(startsIn),
+                endsAt = endsIn?.let { now.plusSeconds(it) },
+            ),
+        ).publicId
+        create("Later", 7200, 7300)
+        create("Next", 3600, 3700)
+        create("Older", -900, 600).let(windows::finish)
+        create("Newer", -600, 600).let(windows::finish)
+        create("Active", -60, null)
+
+        fun titles(query: String, vararg variables: String): List<String> {
+            val body = mockMvc.get("/v1/maintenance?teamId=${window.teamId}&$query", *variables)
+                .andExpect { status { isOk() } }.andReturn().response.contentAsString
+            return JsonPath.read(body, "$.data[*].title")
+        }
+        assertThat(titles("")).containsExactly("Active", "Next", "Later", "Newer", "Older")
+        assertThat(titles("states=UPCOMING,ACTIVE")).containsExactly("Active", "Next", "Later")
+        assertThat(titles("states=UPCOMING&states=COMPLETED&size=3")).containsExactly("Next", "Later", "Newer")
+        assertThat(titles("states=UPCOMING,ACTIVE&size=2&page=1")).containsExactly("Later")
+        assertThat(titles("sort=state_desc")).containsExactly("Newer", "Older", "Next", "Later", "Active")
+        assertThat(titles("sort=title_asc")).containsExactly("Active", "Later", "Newer", "Next", "Older")
+        assertThat(titles("sort=startsAt_desc")).containsExactly("Later", "Next", "Active", "Newer", "Older")
+
+        assertThat(titles("sort=state_desc&sort=title_desc"))
+            .containsExactly("Older", "Newer", "Next", "Later", "Active")
+        assertThat(titles("sort=title_asc&sort=state_desc"))
+            .containsExactly("Active", "Later", "Newer", "Next", "Older")
+
+        assertThat(titles("search=NE")).containsExactly("Next", "Newer")
+        assertThat(titles("search=ne&states=COMPLETED")).containsExactly("Newer")
+        assertThat(titles("search=missing")).isEmpty()
+        assertThat(titles("search=${monitor().name.uppercase()}")).hasSize(5)
+        assertThat(titles("search= ")).hasSize(5)
+        // Not wildcards
+        create("db_prod", 60, 120)
+        create("dbXprod", 60, 120)
+        assertThat(titles("search=B_P")).containsExactly("db_prod")
+        assertThat(titles("search={search}", "%")).isEmpty()
+        assertThat(titles("search={search}", "\\")).isEmpty()
+        mockMvc.get("/v1/maintenance?teamId=${window.teamId}&sort=unknown").andExpect {
+            status { isBadRequest() }
         }
     }
 

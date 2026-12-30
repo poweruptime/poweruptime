@@ -100,6 +100,16 @@ class InstanceSettingService {
         value.toString(),
     )
 
+    fun getUserAllowedToCreateApiTokens(): Boolean = getValueByKey(
+        SettingKey.USERS_ALLOWED_TO_CREATE_API_TOKENS,
+    ).toBoolean()
+
+    @Transactional
+    fun setUserAllowedToCreateApiTokens(value: Boolean) = setValueByKey(
+        SettingKey.USERS_ALLOWED_TO_CREATE_API_TOKENS,
+        value.toString(),
+    )
+
     fun getVersionCheckEnabled(): Boolean = getValueByKey(
         SettingKey.VERSION_CHECK_ENABLED,
     ).toBoolean()

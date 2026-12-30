@@ -550,6 +550,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/instance-settings/isUserAllowedToCreateApiTokens': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Set isUserAllowedToCreateApiTokens instance setting
+     * @description <b>Required auth:</b> ROLE_ADMIN
+     */
+    put: operations['setIsUserAllowedToCreateApiTokens'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/api-token': {
     parameters: {
       query?: never;
@@ -566,10 +586,13 @@ export interface paths {
     put: operations['rename'];
     /**
      * Create API token
-     * @description You have to be an admin member of the team. The token is only returned here.
+     * @description You have to be an admin member of the team. The token is only returned here. An instance setting controls whether users that are not system admins can create tokens.
      */
     post: operations['create_6'];
-    /** Revoke all own API tokens */
+    /**
+     * Revoke all API tokens
+     * @description Revokes your own tokens, or all tokens of a team if you are an admin of it.
+     */
     delete: operations['revokeAll'];
     options?: never;
     head?: never;
@@ -1647,6 +1670,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/info/isUserAllowedToCreateApiTokens': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get isUserAllowedToCreateApiTokens */
+    get: operations['getIsUserAllowedToCreateApiTokens'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/info/environment': {
     parameters: {
       query?: never;
@@ -2477,6 +2517,7 @@ export interface components {
       showSupportBadge: boolean;
       timezone: string;
       isUserAllowedToCreateTeams: boolean;
+      isUserAllowedToCreateApiTokens: boolean;
       /** Format: int32 */
       checkResultRetentionPeriodInDays: number;
       /** Format: int32 */
@@ -3853,7 +3894,10 @@ export interface operations {
         sort?: components['schemas']['sort'];
         /** @description Required unless the request is made with an API token, which uses its own team. */
         teamId?: string;
-        state?: 'UPCOMING' | 'ACTIVE' | 'COMPLETED';
+        /** @description All states if it is empty */
+        states?: ('UPCOMING' | 'ACTIVE' | 'COMPLETED')[];
+        /** @description Part of the title or of the name of an affected monitor */
+        search?: string;
       };
       header?: never;
       path?: never;
@@ -4184,6 +4228,30 @@ export interface operations {
       };
     };
   };
+  setIsUserAllowedToCreateApiTokens: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SettingBooleanDto'];
+      };
+    };
+    responses: {
+      /** @description Accepted */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['InstanceSettingsResponse'];
+        };
+      };
+    };
+  };
   getAll_6: {
     parameters: {
       query?: {
@@ -4270,7 +4338,9 @@ export interface operations {
   };
   revokeAll: {
     parameters: {
-      query?: never;
+      query?: {
+        teamId?: string;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -5777,6 +5847,26 @@ export interface operations {
     };
   };
   getIsUserAllowedToCreateTeams: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['BooleanResponse'];
+        };
+      };
+    };
+  };
+  getIsUserAllowedToCreateApiTokens: {
     parameters: {
       query?: never;
       header?: never;

@@ -81,6 +81,12 @@ class InfoController(
         instanceSettingService.getUserAllowedToCreateTeams(),
     )
 
+    @Operation(summary = "Get isUserAllowedToCreateApiTokens")
+    @GetMapping("/isUserAllowedToCreateApiTokens")
+    fun getIsUserAllowedToCreateApiTokens(): BooleanResponse = BooleanResponse(
+        instanceSettingService.getUserAllowedToCreateApiTokens(),
+    )
+
     @Operation(summary = "Get showNewVersionDialog")
     @GetMapping("/showNewVersionDialog")
     fun getShowNewVersionDialog(): BooleanResponse = BooleanResponse(

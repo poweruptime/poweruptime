@@ -78,7 +78,7 @@ export class InstanceSettingsOverviewPage {
   }
 
   submitPermissionsForm(it: BackendType['InstanceSettingsResponse']) {
-    this.instanceSettingsStore.setIsUserAllowedToCreateTeams(it.isUserAllowedToCreateTeams);
+    this.instanceSettingsStore.setPermissions(it);
   }
 
   submitRetentionForm(it: BackendType['SettingRetentionDto']) {

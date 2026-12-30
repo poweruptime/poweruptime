@@ -80,6 +80,7 @@ Is Supporter: ${this.infoStore.support()?.supportsSince != null}
 
 ${this.header('Instance settings')}
 isUserAllowedToCreateTeams: ${instanceSettings?.isUserAllowedToCreateTeams}
+isUserAllowedToCreateApiTokens: ${instanceSettings?.isUserAllowedToCreateApiTokens}
 Show supporter badge: ${this.infoStore.support()?.showSupportBadge}
 Timezone: ${instanceSettings?.timezone}
 

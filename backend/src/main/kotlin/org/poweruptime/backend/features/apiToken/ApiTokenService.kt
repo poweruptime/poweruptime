@@ -79,6 +79,9 @@ class ApiTokenService(private val systemEmailService: SystemEmailService) {
     fun revokeAllOfUser(userId: ULong): Int = ApiToken.deleteByUserId(userId)
 
     @Transactional
+    fun revokeAllOfTeam(teamId: ULong): Int = ApiToken.deleteByTeamId(teamId)
+
+    @Transactional
     fun revokeAllOfTeamUser(teamId: ULong, userId: ULong): Int = ApiToken.deleteByTeamAndUserId(teamId, userId)
 
     @Transactional
