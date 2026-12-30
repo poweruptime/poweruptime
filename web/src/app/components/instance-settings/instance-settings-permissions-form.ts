@@ -37,6 +37,18 @@ import {AbstractModelEditFormComponent, SaveButton, injectIsValid} from '@app/fo
               {{ 'instanceSettings.permissions.allowUsersToCreateTeams' | transloco }}
             </label>
           </div>
+          <div class="grid gap-2">
+            <label class="flex items-center" hlmLabel for="isUserAllowedToCreateApiTokens">
+              <hlm-switch
+                class="mr-2"
+                inputId="isUserAllowedToCreateApiTokens"
+                formControlName="isUserAllowedToCreateApiTokens" />
+              {{ 'instanceSettings.permissions.allowUsersToCreateApiTokens' | transloco }}
+            </label>
+            <p class="text-muted-foreground text-sm">
+              {{ 'instanceSettings.permissions.allowUsersToCreateApiTokensHint' | transloco }}
+            </p>
+          </div>
         </div>
       </div>
       <div hlmCardFooter>
@@ -63,6 +75,7 @@ export class InstanceSettingsPermissionsForm extends AbstractModelEditFormCompon
   override disableInputFocus = true;
   override form = this.fb.nonNullable.group({
     isUserAllowedToCreateTeams: [false, [Validators.required]],
+    isUserAllowedToCreateApiTokens: [false, [Validators.required]],
   });
 
   readonly isValid = injectIsValid(this.form);

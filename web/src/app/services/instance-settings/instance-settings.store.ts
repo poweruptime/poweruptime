@@ -36,20 +36,32 @@ export const InstanceSettingsStore = signalStore(
         ),
       ),
     ),
-    setIsUserAllowedToCreateTeams: rxMethod<boolean | null>(
+    setPermissions: rxMethod<
+      Pick<
+        BackendType['InstanceSettingsResponse'],
+        'isUserAllowedToCreateTeams' | 'isUserAllowedToCreateApiTokens'
+      >
+    >(
       pipe(
-        filter((it): it is boolean => it !== null),
         tap(() => patchState(store, setPending())),
-        switchMap((it) =>
-          api.put('/v1/instance-settings/isUserAllowedToCreateTeams', {body: {it}}).pipe(
-            tapResponse({
-              next: (settings) => {
-                patchState(store, {settings}, setFulfilled());
-                infoStore.resetIsUserAllowedToCreateTeams();
-              },
-              error: (error) => patchState(store, setError(error)),
-            }),
-          ),
+        switchMap(({isUserAllowedToCreateTeams, isUserAllowedToCreateApiTokens}) =>
+          api
+            .put('/v1/instance-settings/isUserAllowedToCreateTeams', {
+              body: {it: isUserAllowedToCreateTeams},
+            })
+            .pipe(
+              // One after the other, because each answer contains all settings
+              switchMap(() =>
+                api.put('/v1/instance-settings/isUserAllowedToCreateApiTokens', {
+                  body: {it: isUserAllowedToCreateApiTokens},
+                }),
+              ),
+              tapResponse({
+                next: (settings) => patchState(store, {settings}, setFulfilled()),
+                error: (error) => patchState(store, setError(error)),
+                finalize: () => infoStore.resetIsUserAllowedToCreateTeams(),
+              }),
+            ),
         ),
       ),
     ),

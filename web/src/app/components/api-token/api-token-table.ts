@@ -6,12 +6,14 @@ import {
   input,
   viewChild,
 } from '@angular/core';
+import {RouterLink} from '@angular/router';
 
 import {HlmPaginator, HlmPaginatorImports} from '@dafnik/paginator';
 import {HlmSort, HlmSortImports} from '@dafnik/sort';
 import {HlmDataTableImports} from '@dafnik/table';
 import {TranslocoPipe} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
+import {HlmAlertImports} from '@spartan-ng/helm/alert';
 import {HlmBadgeImports} from '@spartan-ng/helm/badge';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
 import {HlmCardImports} from '@spartan-ng/helm/card';
@@ -22,7 +24,7 @@ import {HlmTableContainer} from '@spartan-ng/helm/table';
 import {BackendType} from '@app/api';
 import {TableLoadingBar} from '@app/components/table-loading-bar';
 import {RelativeTimeWithTooltip} from '@app/pipes';
-import {ApiTokensStore} from '@app/services';
+import {ApiTokensStore, InfoStore, ProfileStore} from '@app/services';
 import {trackBy} from '@app/util';
 
 import {ApiTokenCreateDialog, ApiTokenCreateDialogContext} from './api-token-create-dialog';
@@ -41,8 +43,23 @@ const DATE_FORMAT = 'yyyy.MM.dd HH:mm:ss';
         </p>
       </div>
       <div class="grid gap-2" hlmCardContent>
+        @if (isCreationDisabled()) {
+          <hlm-alert class="mb-2" id="api-token-creation-disabled">
+            <ng-icon name="lucideCircleAlert" />
+            @if (isSystemAdmin()) {
+              <h4 hlmAlertTitle>{{ 'apiToken.creationDisabled.adminTitle' | transloco }}</h4>
+              <p hlmAlertDescription>
+                {{ 'apiToken.creationDisabled.adminDescription' | transloco }}
+                <a routerLink="/settings">{{ 'nav.instanceSettings' | transloco }}</a>
+              </p>
+            } @else {
+              <h4 hlmAlertTitle>{{ 'apiToken.creationDisabled.title' | transloco }}</h4>
+              <p hlmAlertDescription>{{ 'apiToken.creationDisabled.description' | transloco }}</p>
+            }
+          </hlm-alert>
+        }
         <div class="flex flex-wrap gap-2">
-          @if (canCreate()) {
+          @if (canCreate() && isAllowedToCreate()) {
             <button id="api-token-create" (click)="openCreateDialog()" type="button" hlmBtn>
               <ng-icon class="text-[length:--spacing(4)]" name="lucideKey" />
               {{ 'apiToken.create' | transloco }}
@@ -212,6 +229,7 @@ const DATE_FORMAT = 'yyyy.MM.dd HH:mm:ss';
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ApiTokensStore],
   imports: [
+    RouterLink,
     TableLoadingBar,
     RelativeTimeWithTooltip,
     TranslocoPipe,
@@ -220,6 +238,7 @@ const DATE_FORMAT = 'yyyy.MM.dd HH:mm:ss';
     HlmDataTableImports,
     HlmSortImports,
     HlmPaginatorImports,
+    HlmAlertImports,
     HlmBadgeImports,
     HlmButtonImports,
     HlmCardImports,
@@ -228,6 +247,8 @@ const DATE_FORMAT = 'yyyy.MM.dd HH:mm:ss';
 })
 export class ApiTokenTable {
   private readonly dialog = inject(HlmDialogService);
+  private readonly infoStore = inject(InfoStore);
+  private readonly profileStore = inject(ProfileStore);
   protected readonly store = inject(ApiTokensStore);
   protected readonly trackBy = trackBy;
   protected readonly dateFormat = DATE_FORMAT;
@@ -235,10 +256,20 @@ export class ApiTokenTable {
   readonly teamId = input<string>();
   readonly canCreate = input(true);
 
+  protected readonly isSystemAdmin = computed(() => this.profileStore.role() === 'ADMIN');
+  /** The instance setting does not apply to system admins */
+  protected readonly isAllowedToCreate = computed(
+    () => this.isSystemAdmin() || !!this.infoStore.isUserAllowedToCreateApiTokens(),
+  );
+  protected readonly isCreationDisabled = computed(
+    () => !!this.profileStore.role() && this.infoStore.isUserAllowedToCreateApiTokens() === false,
+  );
+
   private readonly paginator = viewChild.required(HlmPaginator);
   private readonly sort = viewChild.required(HlmSort);
 
   constructor() {
+    this.infoStore.loadIsUserAllowedToCreateApiTokens();
     this.store.setHlmPaginator(this.paginator);
     this.store.setHlmSort(this.sort);
     this.store.setColumnsToDisplay(

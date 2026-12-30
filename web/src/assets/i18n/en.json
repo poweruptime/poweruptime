@@ -12,6 +12,12 @@
       "title": "API token created",
       "usage": "Send it with every request as:"
     },
+    "creationDisabled": {
+      "adminDescription": "Users of this instance are not allowed to. You can change this here:",
+      "adminTitle": "Only system admins can create API tokens",
+      "description": "System admins have not allowed it for users on this instance. Existing tokens keep working, and you can still rename or revoke them.",
+      "title": "API token creation is disabled"
+    },
     "description": "Access the poweruptime API from scripts and pipelines. A token acts as you, but only in one team and with the permissions you select.",
     "empty": "No API tokens yet",
     "expired": "Expired",
@@ -281,6 +287,8 @@
     "info": "{{general.instance}} {{general.info}}",
     "inviteUser": "{{general.invite}} {{general.user}}",
     "permissions": {
+      "allowUsersToCreateApiTokens": "Allow users to create API tokens",
+      "allowUsersToCreateApiTokensHint": "System admins can always create them. Existing tokens keep working if you turn this off.",
       "allowUsersToCreateTeams": "Allow users to create teams"
     },
     "retention": {

@@ -20,6 +20,7 @@ export const InfoStore = signalStore(
     support: BackendType['InfoSupportResponse'] | undefined;
     time: BackendType['InfoTimeResponse'] | undefined;
     isUserAllowedToCreateTeams: boolean | undefined;
+    isUserAllowedToCreateApiTokens: boolean | undefined;
     showNewVersionDialog: boolean | undefined;
     environment: BackendType['InfoAdminResponse'] | undefined;
   }>({
@@ -30,6 +31,7 @@ export const InfoStore = signalStore(
     support: undefined,
     time: undefined,
     isUserAllowedToCreateTeams: undefined,
+    isUserAllowedToCreateApiTokens: undefined,
     showNewVersionDialog: undefined,
     environment: undefined,
   }),
@@ -141,6 +143,21 @@ export const InfoStore = signalStore(
     resetIsUserAllowedToCreateTeams() {
       patchState(store, {isUserAllowedToCreateTeams: undefined});
     },
+    // Always asks again, because an admin can change it while others are logged in
+    loadIsUserAllowedToCreateApiTokens: rxMethod<void>(
+      pipe(
+        tap(() => patchState(store, setPending())),
+        switchMap(() =>
+          api.get('/v1/info/isUserAllowedToCreateApiTokens').pipe(
+            tapResponse({
+              next: ({it: isUserAllowedToCreateApiTokens}) =>
+                patchState(store, {isUserAllowedToCreateApiTokens}, setFulfilled()),
+              error: (error) => patchState(store, setError(error)),
+            }),
+          ),
+        ),
+      ),
+    ),
     loadShowNewVersionDialog: rxMethod<void>(
       pipe(
         tap(() => patchState(store, setPending())),

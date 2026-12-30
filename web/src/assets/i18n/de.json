@@ -12,6 +12,12 @@
       "title": "API-Token erstellt",
       "usage": "Sende ihn bei jeder Anfrage mit:"
     },
+    "creationDisabled": {
+      "adminDescription": "Benutzern dieser Instanz ist es nicht erlaubt. Das kannst du hier ändern:",
+      "adminTitle": "Nur System-Admins können API-Tokens erstellen",
+      "description": "System-Admins haben es für Benutzer dieser Instanz nicht erlaubt. Bestehende Tokens funktionieren weiter und können umbenannt oder widerrufen werden.",
+      "title": "Das Erstellen von API-Tokens ist deaktiviert"
+    },
     "description": "Greife aus Skripten und Pipelines auf die poweruptime API zu. Ein Token handelt in deinem Namen, aber nur in einem Team und mit den gewählten Berechtigungen.",
     "empty": "Noch keine API-Tokens",
     "expired": "Abgelaufen",
@@ -278,6 +284,8 @@
     "info": "{{general.instance}}-{{general.info}}",
     "inviteUser": "{{general.user}} {{general.invite}}en",
     "permissions": {
+      "allowUsersToCreateApiTokens": "Benutzern erlauben, API-Tokens zu erstellen",
+      "allowUsersToCreateApiTokensHint": "System-Admins können sie immer erstellen. Bestehende Tokens funktionieren weiter, wenn du das ausschaltest.",
       "allowUsersToCreateTeams": "Benutzern erlauben, Teams zu erstellen"
     },
     "retention": {

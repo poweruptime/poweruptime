@@ -155,3 +155,67 @@ test('revokes all API tokens of a team', async ({page}) => {
   expect(url.pathname + url.search).toBe(`/api/v1/api-token?teamId=${teamId}`);
   await expect(revokeAll).toBeDisabled();
 });
+
+test('only offers to create API tokens to those who are allowed to', async ({page}) => {
+  let role = 'USER';
+  let isAllowed = false;
+  await mockTokens(page, 1);
+  await page.route(/\/api\/v1\/profile$/, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({response, json: {...(await response.json()), role}});
+  });
+  await page.route('**/api/v1/info/isUserAllowedToCreateApiTokens', (route) =>
+    route.fulfill({json: {it: isAllowed}}),
+  );
+  const notice = page.locator('#api-token-creation-disabled');
+  const createButton = page.locator('#api-token-create');
+
+  await page.goto('/profile');
+  await expect(notice).toContainText('API token creation is disabled');
+  await expect(createButton).toHaveCount(0);
+  await expect(page.getByRole('button', {name: 'Revoke API token'})).toBeEnabled();
+
+  role = 'ADMIN';
+  await page.reload();
+  await expect(notice).toContainText('Only system admins can create API tokens');
+  await expect(notice.getByRole('link')).toHaveAttribute('href', '/settings');
+  await expect(createButton).toBeEnabled();
+
+  role = 'USER';
+
+  isAllowed = true;
+  await page.reload();
+  await expect(createButton).toBeEnabled();
+  await expect(notice).toHaveCount(0);
+});
+
+test('system admins allow users to create API tokens', async ({page}) => {
+  // The answers are kept in memory, because the browsers share one instance
+  const settings = {isUserAllowedToCreateTeams: false, isUserAllowedToCreateApiTokens: false};
+  await page.route(/\/api\/v1\/instance-settings(\/isUser\w+)?$/, async (route) => {
+    const request = route.request();
+    if (request.method() === 'GET') {
+      const response = await route.fetch();
+      await route.fulfill({response, json: {...(await response.json()), ...settings}});
+      return;
+    }
+    const key = request.url().split('/').pop() as keyof typeof settings;
+    settings[key] = request.postDataJSON().it;
+    await route.fulfill({status: 202, json: {timezone: 'UTC', ...settings}});
+  });
+  await page.goto('/settings');
+
+  const teams = page.getByRole('switch', {name: 'Allow users to create teams'});
+  const apiTokens = page.getByRole('switch', {name: 'Allow users to create API tokens'});
+  await expect(apiTokens).not.toBeChecked();
+  await teams.click();
+  await apiTokens.click();
+  await page.locator('#permissions-form').getByRole('button', {name: 'Save'}).click();
+
+  await expect
+    .poll(() => settings)
+    .toEqual({isUserAllowedToCreateTeams: true, isUserAllowedToCreateApiTokens: true});
+  await page.reload();
+  await expect(teams).toBeChecked();
+  await expect(apiTokens).toBeChecked();
+});
