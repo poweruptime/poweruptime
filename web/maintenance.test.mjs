@@ -5,11 +5,11 @@ import test from 'node:test';
 
 import {allPages} from './src/app/pages/home/maintenance/all-pages.ts';
 import {
-  addMinutes,
-  currentTime,
+  endAfter,
   formatMinutes,
   formatRelative,
   moveEnd,
+  nextHour,
   resolveSchedule,
   toDateTimeLocal,
   toInstant,
@@ -104,24 +104,77 @@ test('active maintenance keeps its start and can not be shortened', () => {
   assert.equal(schedule({endsAt: '2027-01-15T14:00'}, stored).endsAt, '2027-01-15T13:00:00Z');
 });
 
-test('moves the end with the start, also across a clock change', () => {
-  const zone = 'Europe/Vienna';
+const value = (more) => ({
+  startNow: false,
+  startsAt: '2027-01-15T12:00',
+  openEnded: false,
+  endsAt: '2027-01-15T14:00',
+  timeZone: 'Europe/Vienna',
+  ...more,
+});
+
+test('moves the end with the start', () => {
   assert.equal(
-    moveEnd('2027-01-15T12:00', '2027-01-16T22:30', '2027-01-15T14:00', zone),
-    '2027-01-17T00:30',
+    moveEnd(value({startsAt: '2027-01-16T22:30'}), '2027-01-15T12:00'),
+    '2027-01-16T23:30:00Z',
   );
-  assert.equal(addMinutes('2027-03-28T01:30', 60, zone), '2027-03-28T03:30');
   // Nothing to keep if the end was before the start
+  assert.equal(moveEnd(value({endsAt: '2027-01-15T11:00'}), '2027-01-15T12:00'), undefined);
+});
+
+test('calculates the end from the duration', () => {
+  assert.equal(endAfter(value(), 60), '2027-01-15T12:00:00Z');
+  // The clock skips an hour
+  assert.equal(endAfter(value({startsAt: '2027-03-28T01:30'}), 60), '2027-03-28T01:30:00Z');
+  assert.equal(endAfter(value({startsAt: '2027-03-28T02:30'}), 60), undefined);
+  const now = Date.parse('2027-01-15T10:20:30Z');
+  assert.equal(endAfter(value({startNow: true}), 60, undefined, now), '2027-01-15T11:21:00Z');
+  // Also while the clock repeats an hour
+  const repeated = Date.parse('2027-10-31T01:20:30Z');
+  assert.equal(endAfter(value({startNow: true}), 60, undefined, repeated), '2027-10-31T02:21:00Z');
+});
+
+test('keeps a calculated end in the hour that a clock change repeats', () => {
+  const zone = 'Europe/Vienna';
+  const startsAt = '2027-10-31T01:30';
+  const show = (computedEnd) => ({computedEnd, endsAt: toDateTimeLocal(computedEnd, zone)});
+
+  // Both are shown as 02:30
+  for (const [minutes, instant] of [
+    [60, '2027-10-31T00:30:00Z'],
+    [120, '2027-10-31T01:30:00Z'],
+  ]) {
+    const end = show(endAfter(value({startsAt}), minutes));
+    assert.deepEqual(end, {computedEnd: instant, endsAt: '2027-10-31T02:30'});
+    assert.equal(schedule({startsAt, ...end}).endsAt, instant);
+    // Moves on from there
+    assert.equal(
+      moveEnd(value({startsAt: '2027-10-31T01:00', ...end}), startsAt),
+      new Date(Date.parse(instant) - 30 * 60_000).toISOString().replace('.000', ''),
+    );
+  }
+
+  // Active maintenance can be extended through it
+  const stored = {
+    active: true,
+    startsAt: '2027-10-30T22:00:00Z',
+    endsAt: '2027-10-31T00:30:00Z',
+    timeZone: zone,
+  };
+  const extended = endAfter(value({endsAt: '2027-10-31T02:30'}), 60, stored);
+  assert.equal(extended, '2027-10-31T01:30:00Z');
+  assert.equal(endAfter(value(show(extended)), 60, stored), '2027-10-31T02:30:00Z');
+
+  // Any other repeated time is still unclear
+  const computedEnd = '2027-10-31T00:30:00Z';
   assert.equal(
-    moveEnd('2027-01-15T12:00', '2027-01-16T12:00', '2027-01-15T11:00', zone),
-    '2027-01-15T11:00',
+    schedule({startsAt, computedEnd, endsAt: '2027-10-31T02:45'}).endError,
+    'invalidTime',
   );
 });
 
-test('rounds the current time up and formats durations', () => {
-  const now = Date.parse('2027-01-15T10:20:30Z');
-  assert.equal(currentTime('Europe/Vienna', 'minute', now), '2027-01-15T11:21');
-  assert.equal(currentTime('Europe/Vienna', 'hour', now), '2027-01-15T12:00');
+test('rounds up to the next hour and formats durations', () => {
+  assert.equal(nextHour('Europe/Vienna', Date.parse('2027-01-15T10:20:30Z')), '2027-01-15T12:00');
   assert.equal(formatMinutes(90, 'en'), '1 hour 30 minutes');
   assert.equal(formatMinutes(1440, 'de'), '1 Tag');
 });

@@ -100,12 +100,14 @@ const DATE_FORMAT = 'yyyy.MM.dd HH:mm:ss';
               <ng-container hlmColumnDef="select">
                 <th *hlmHeaderCellDef hlm-header-cell>
                   <hlm-checkbox
+                    [aria-label]="'apiToken.selectAll' | transloco"
                     [checked]="store.isAllSelected()"
                     [indeterminate]="store.hasValue() && !store.isAllSelected()"
                     (checkedChange)="store.toggleAll()" />
                 </th>
                 <td *hlmCellDef="let row" hlm-cell>
                   <hlm-checkbox
+                    [aria-label]="'apiToken.select' | transloco: {name: row.name}"
                     [checked]="store.isSelected(row)"
                     (checkedChange)="store.toggle(row)" />
                 </td>

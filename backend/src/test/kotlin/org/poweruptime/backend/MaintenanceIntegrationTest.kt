@@ -373,8 +373,8 @@ class MaintenanceIntegrationTest(
         create("Newer", -600, 600).let(windows::finish)
         create("Active", -60, null)
 
-        fun titles(query: String): List<String> {
-            val body = mockMvc.get("/v1/maintenance?teamId=${window.teamId}&$query")
+        fun titles(query: String, vararg variables: String): List<String> {
+            val body = mockMvc.get("/v1/maintenance?teamId=${window.teamId}&$query", *variables)
                 .andExpect { status { isOk() } }.andReturn().response.contentAsString
             return JsonPath.read(body, "$.data[*].title")
         }
@@ -386,11 +386,22 @@ class MaintenanceIntegrationTest(
         assertThat(titles("sort=title_asc")).containsExactly("Active", "Later", "Newer", "Next", "Older")
         assertThat(titles("sort=startsAt_desc")).containsExactly("Later", "Next", "Active", "Newer", "Older")
 
+        assertThat(titles("sort=state_desc&sort=title_desc"))
+            .containsExactly("Older", "Newer", "Next", "Later", "Active")
+        assertThat(titles("sort=title_asc&sort=state_desc"))
+            .containsExactly("Active", "Later", "Newer", "Next", "Older")
+
         assertThat(titles("search=NE")).containsExactly("Next", "Newer")
         assertThat(titles("search=ne&states=COMPLETED")).containsExactly("Newer")
         assertThat(titles("search=missing")).isEmpty()
         assertThat(titles("search=${monitor().name.uppercase()}")).hasSize(5)
         assertThat(titles("search= ")).hasSize(5)
+        // Not wildcards
+        create("db_prod", 60, 120)
+        create("dbXprod", 60, 120)
+        assertThat(titles("search=B_P")).containsExactly("db_prod")
+        assertThat(titles("search={search}", "%")).isEmpty()
+        assertThat(titles("search={search}", "\\")).isEmpty()
         mockMvc.get("/v1/maintenance?teamId=${window.teamId}&sort=unknown").andExpect {
             status { isBadRequest() }
         }

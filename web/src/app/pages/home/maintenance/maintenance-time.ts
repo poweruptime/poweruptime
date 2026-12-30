@@ -35,6 +35,11 @@ export interface ScheduleValue {
   startsAt: string;
   openEnded: boolean;
   endsAt: string;
+  /**
+   * The instant that `endsAt` was calculated from, because a wall time repeated by a clock change can mean two.
+   * Ignored once `endsAt` shows another time.
+   */
+  computedEnd?: string;
   timeZone: string;
 }
 
@@ -72,14 +77,26 @@ export function resolveSchedule(
   return {...start, ...end};
 }
 
+function startInstant({startsAt, timeZone}: ScheduleValue, stored?: StoredSchedule) {
+  return toInstantOrKeep(startsAt, timeZone, stored?.startsAt, stored?.timeZone);
+}
+
+export function isComputedEnd({endsAt, computedEnd, timeZone}: ScheduleValue) {
+  return !!computedEnd && endsAt === toDateTimeLocal(computedEnd, timeZone);
+}
+
+function endInstant(value: ScheduleValue, stored?: StoredSchedule) {
+  return value.computedEnd && isComputedEnd(value)
+    ? value.computedEnd
+    : toInstantOrKeep(value.endsAt, value.timeZone, stored?.endsAt, stored?.timeZone);
+}
+
 function resolveStart(value: ScheduleValue, stored?: StoredSchedule): Schedule {
   if (stored?.active) return {startsAt: stored.startsAt};
   if (value.startNow) return {};
   if (!value.startsAt) return {startError: 'startRequired'};
   try {
-    return {
-      startsAt: toInstantOrKeep(value.startsAt, value.timeZone, stored?.startsAt, stored?.timeZone),
-    };
+    return {startsAt: startInstant(value, stored)};
   } catch {
     return {startError: 'invalidTime'};
   }
@@ -95,7 +112,7 @@ function resolveEnd(
   if (!value.endsAt) return {endError: 'endRequired'};
   let endsAt: string;
   try {
-    endsAt = toInstantOrKeep(value.endsAt, value.timeZone, stored?.endsAt, stored?.timeZone);
+    endsAt = endInstant(value, stored);
   } catch {
     return {endError: 'invalidTime'};
   }
@@ -108,31 +125,60 @@ function resolveEnd(
   return {endsAt};
 }
 
-export function addMinutes(value: string, minutes: number, timeZone: string) {
-  return toDateTimeLocal(
-    Temporal.Instant.from(toInstant(value, timeZone)).add({minutes}).toString(),
-    timeZone,
-  );
+function addMinutes(instant: string, minutes: number) {
+  return Temporal.Instant.from(instant).add({minutes}).toString();
 }
 
 export function minutesBetween(start: string, end: string) {
   return Math.round((Date.parse(end) - Date.parse(start)) / 60_000);
 }
 
-/** Moves the end together with the start, so that the duration stays the same */
-export function moveEnd(oldStart: string, newStart: string, end: string, timeZone: string) {
+/**
+ * The instant at which maintenance of this duration ends. Active maintenance is extended from its end, everything
+ * else lasts that long from its start. Undefined if that time is skipped or repeated by a clock change.
+ */
+export function endAfter(
+  value: ScheduleValue,
+  minutes: number,
+  stored?: StoredSchedule,
+  now = Date.now(),
+) {
+  const nextMinute = () =>
+    Temporal.Instant.fromEpochMilliseconds(now)
+      .round({smallestUnit: 'minute', roundingMode: 'ceil'})
+      .toString();
   try {
-    const duration = minutesBetween(toInstant(oldStart, timeZone), toInstant(end, timeZone));
-    return duration > 0 ? addMinutes(newStart, duration, timeZone) : end;
+    if (stored?.active) {
+      return addMinutes(value.endsAt ? endInstant(value, stored) : nextMinute(), minutes);
+    }
+    const fromNow = value.startNow || !value.startsAt;
+    return addMinutes(fromNow ? nextMinute() : startInstant(value, stored), minutes);
   } catch {
-    return end;
+    return undefined;
   }
 }
 
-export function currentTime(timeZone: string, roundUpTo: 'minute' | 'hour', now = Date.now()) {
+/**
+ * The instant to which the end moves together with the start, so that the duration stays the same. Undefined if
+ * there is no duration to keep.
+ */
+export function moveEnd(value: ScheduleValue, previousStart: string, stored?: StoredSchedule) {
+  try {
+    const duration = minutesBetween(
+      startInstant({...value, startsAt: previousStart}, stored),
+      endInstant(value, stored),
+    );
+    return duration > 0 ? addMinutes(startInstant(value, stored), duration) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The next full hour as a wall time */
+export function nextHour(timeZone: string, now = Date.now()) {
   return Temporal.Instant.fromEpochMilliseconds(now)
     .toZonedDateTimeISO(timeZone)
-    .round({smallestUnit: roundUpTo, roundingMode: 'ceil'})
+    .round({smallestUnit: 'hour', roundingMode: 'ceil'})
     .toPlainDateTime()
     .toString({smallestUnit: 'minute'});
 }

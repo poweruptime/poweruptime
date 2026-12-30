@@ -44,12 +44,13 @@ import {DateTimeInput} from './date-time-input';
 import {MaintenanceBadge} from './maintenance-badge';
 import {MaintenanceOverview} from './maintenance-overview';
 import {
-  addMinutes,
-  currentTime,
   dateTimeFormat,
+  endAfter,
   formatMinutes,
+  isComputedEnd,
   minutesBetween,
   moveEnd,
+  nextHour,
   resolveSchedule,
   toDateTimeLocal,
 } from './maintenance-time';
@@ -329,9 +330,9 @@ const DURATIONS = [30, 60, 120, 240, 480];
                             <hlm-toggle-group
                               class="flex-wrap"
                               [disabled]="form.disabled"
+                              [nullable]="false"
                               [spacing]="1.5"
                               [value]="duration()"
-                              (valueChange)="setDuration($any($event))"
                               type="single"
                               variant="outline"
                               aria-labelledby="duration-label">
@@ -339,6 +340,7 @@ const DURATIONS = [30, 60, 120, 240, 480];
                                 <button
                                   class="data-[state=on]:border-primary/40 dark:data-[state=on]:bg-primary/20 h-6 min-w-0 px-2 text-xs"
                                   [value]="option.minutes"
+                                  (click)="setDuration(option.minutes)"
                                   type="button"
                                   hlmToggleGroupItem>
                                   {{ option.label }}
@@ -568,6 +570,8 @@ export class MaintenanceEditPage implements OnInit {
     startNow: [false],
     startsAt: [''],
     endsAt: [''],
+    // Has no field, see `ScheduleValue`
+    computedEnd: [''],
     timeZone: [Intl.DateTimeFormat().resolvedOptions().timeZone, Validators.required],
     visibility:
       this.formBuilder.control<BackendType['CreateMaintenanceDto']['visibility']>('INTERNAL'),
@@ -717,6 +721,7 @@ export class MaintenanceEditPage implements OnInit {
         startsAt: toDateTimeLocal(maintenance.startsAt, maintenance.timeZone),
         // After the start, because changing the start also moves the end
         endsAt: maintenance.endsAt ? toDateTimeLocal(maintenance.endsAt, maintenance.timeZone) : '',
+        computedEnd: '',
         visibility: maintenance.visibility,
         alertBehavior: maintenance.alertBehavior,
         monitorIds: maintenance.monitors.map((monitor) => monitor.id),
@@ -741,26 +746,38 @@ export class MaintenanceEditPage implements OnInit {
         takeUntilDestroyed(),
       )
       .subscribe(([previous, current]) => {
-        const {endsAt, timeZone} = this.form.controls;
-        if (previous !== current && endsAt.value) {
-          endsAt.setValue(moveEnd(previous, current, endsAt.value, timeZone.value));
-        }
+        // The new start is not part of the value of the form yet
+        const value = {...this.form.getRawValue(), startsAt: current};
+        if (previous === current || !value.endsAt) return;
+        const end = moveEnd(value, previous, this.storedSchedule());
+        if (end) this.setEnd(end);
       });
+
+    // A time that was typed in is not the calculated one anymore, even if it is changed back to it
+    this.form.controls.endsAt.valueChanges.pipe(takeUntilDestroyed()).subscribe((endsAt) => {
+      const value = {...this.form.getRawValue(), endsAt};
+      if (value.computedEnd && !isComputedEnd(value)) this.form.controls.computedEnd.setValue('');
+    });
   }
 
   ngOnInit() {
     if (this.maintenanceId()) return;
-    const timeZone = this.form.controls.timeZone.value;
-    const startsAt = currentTime(timeZone, 'hour');
-    this.form.patchValue({startsAt, endsAt: this.endAfter(startsAt, 60)});
+    this.form.controls.startsAt.setValue(nextHour(this.form.controls.timeZone.value));
+    this.setDuration(60);
   }
 
   protected setDuration(minutes: number) {
-    const {startNow, startsAt, endsAt, timeZone} = this.form.getRawValue();
-    const now = currentTime(timeZone, 'minute');
-    // Active maintenance is extended from its end, everything else lasts that long from its start
-    const base = this.isActive() ? endsAt || now : startNow ? now : startsAt || now;
-    this.form.controls.endsAt.setValue(this.endAfter(base, minutes));
+    this.setEnd(endAfter(this.form.getRawValue(), minutes, this.storedSchedule()));
+  }
+
+  /** Empty without an instant. The start then shows an error. */
+  private setEnd(instant?: string) {
+    const timeZone = this.form.controls.timeZone.value;
+    this.form.patchValue({
+      // Before the end, which removes it if it does not match
+      computedEnd: instant ?? '',
+      endsAt: instant ? toDateTimeLocal(instant, timeZone) : '',
+    });
   }
 
   protected toggleNotification(event: NotificationEvent) {
@@ -771,21 +788,13 @@ export class MaintenanceEditPage implements OnInit {
     );
   }
 
-  /** Empty if the start is skipped or repeated by a clock change. The start then shows an error. */
-  private endAfter(start: string, minutes: number) {
-    try {
-      return addMinutes(start, minutes, this.form.controls.timeZone.value);
-    } catch {
-      return '';
-    }
+  private storedSchedule() {
+    const maintenance = this.maintenanceStore.maintenance();
+    return maintenance && {...maintenance, active: maintenance.state === 'ACTIVE'};
   }
 
   private resolveSchedule() {
-    const maintenance = this.maintenanceStore.maintenance();
-    return resolveSchedule(
-      this.value(),
-      maintenance && {...maintenance, active: maintenance.state === 'ACTIVE'},
-    );
+    return resolveSchedule(this.value(), this.storedSchedule());
   }
 
   private errorKey(error: ReturnType<typeof resolveSchedule>['startError']) {

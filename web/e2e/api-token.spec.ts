@@ -113,9 +113,10 @@ test('revokes only the selected API tokens that are visible', async ({page}) => 
 
   const table = page.locator('#api-tokens');
   const checkbox = (name: string) =>
-    table.locator('tr', {has: page.getByText(name, {exact: true})}).getByRole('checkbox');
+    table.getByRole('checkbox', {name: `Select API token ${name}`, exact: true});
   const revokeSelection = page.locator('#api-token-revoke-selection');
   await expect(revokeSelection).toBeDisabled();
+  await expect(table.getByRole('checkbox', {name: 'Select all API tokens'})).toBeVisible();
 
   // A selected token on another page is not revoked
   await checkbox('Token 0').click();
@@ -218,4 +219,30 @@ test('system admins allow users to create API tokens', async ({page}) => {
   await page.reload();
   await expect(teams).toBeChecked();
   await expect(apiTokens).toBeChecked();
+});
+
+test('shows which permissions were saved if only the first one was', async ({page}) => {
+  await page.route(/\/api\/v1\/instance-settings(\/isUser\w+)?$/, async (route) => {
+    const settings = {isUserAllowedToCreateTeams: false, isUserAllowedToCreateApiTokens: false};
+    const request = route.request();
+    if (request.method() === 'GET') {
+      const response = await route.fetch();
+      await route.fulfill({response, json: {...(await response.json()), ...settings}});
+    } else if (request.url().endsWith('/isUserAllowedToCreateTeams')) {
+      settings.isUserAllowedToCreateTeams = true;
+      await route.fulfill({status: 202, json: {timezone: 'UTC', ...settings}});
+    } else {
+      await route.fulfill({status: 500});
+    }
+  });
+  await page.goto('/settings');
+
+  const teams = page.getByRole('switch', {name: 'Allow users to create teams'});
+  const apiTokens = page.getByRole('switch', {name: 'Allow users to create API tokens'});
+  await teams.click();
+  await apiTokens.click();
+  await page.locator('#permissions-form').getByRole('button', {name: 'Save'}).click();
+
+  await expect(apiTokens).not.toBeChecked();
+  await expect(teams).toBeChecked();
 });

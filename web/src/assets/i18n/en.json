@@ -68,6 +68,8 @@
       "revokeSelection": "Revoke selection",
       "success": "Selected API tokens revoked"
     },
+    "select": "Select API token {{name}}",
+    "selectAll": "Select all API tokens",
     "selectTeam": "Select a team",
     "teamDescription": "Tokens of all team admins that can access this team.",
     "teamHint": "You can only select teams that you are an admin of.",

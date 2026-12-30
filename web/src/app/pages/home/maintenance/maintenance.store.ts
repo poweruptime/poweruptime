@@ -1,7 +1,7 @@
 import {inject} from '@angular/core';
 import {Router} from '@angular/router';
 
-import {EMPTY, exhaustMap, pipe, switchMap, tap} from 'rxjs';
+import {EMPTY, catchError, exhaustMap, pipe, retry, switchMap, tap} from 'rxjs';
 
 import {translate} from '@jsverse/transloco';
 import {tapResponse} from '@ngrx/operators';
@@ -20,6 +20,19 @@ const replaceLoaded =
   ({maintenance}: {maintenance: Maintenance | undefined}) => ({
     maintenance: maintenance?.id === saved.id ? saved : maintenance,
   });
+
+/** Without waiting for the server, because it does not allow to end a maintenance twice */
+const markFinished =
+  (id: string) =>
+  ({maintenance}: {maintenance: Maintenance | undefined}) => {
+    const now = new Date().toISOString();
+    return {
+      maintenance:
+        maintenance?.id === id
+          ? {...maintenance, state: 'COMPLETED' as const, endsAt: now, endedAt: now}
+          : maintenance,
+    };
+  };
 
 const replaceUpdates =
   (id: string, change: (updates: Maintenance['updates']) => Maintenance['updates']) =>
@@ -140,12 +153,19 @@ export const MaintenanceStore = signalStore(
             tap(() => patchState(store, {saving: true})),
             switchMap(() =>
               api.post('/v1/maintenance/{id}/finish', {params: {path: {id}}}).pipe(
-                switchMap(() => api.get('/v1/maintenance/{id}', {params: {path: {id}}})),
+                tap(() => {
+                  patchState(store, markFinished(id));
+                  toast.success(translate('maintenance.finished'));
+                }),
+                // Only for the exact time, so it does not matter if this fails
+                switchMap(() =>
+                  api.get('/v1/maintenance/{id}', {params: {path: {id}}}).pipe(
+                    retry({count: 2, delay: 1000}),
+                    catchError(() => EMPTY),
+                  ),
+                ),
                 tapResponse({
-                  next: (maintenance) => {
-                    patchState(store, replaceLoaded(maintenance));
-                    toast.success(translate('maintenance.finished'));
-                  },
+                  next: (maintenance) => patchState(store, replaceLoaded(maintenance)),
                   error: () => toast.error(translate('maintenance.error')),
                   finalize: () => patchState(store, {saving: false}),
                 }),

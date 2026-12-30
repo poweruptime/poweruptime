@@ -75,6 +75,9 @@ test('schedules, edits and starts maintenance', async ({page}, testInfo) => {
 
   await page.getByRole('button', {name: '2 hr'}).click();
   await expect(page.locator('#maintenance-summary')).toContainText('2 hours');
+  // Clicking it again keeps the duration
+  await page.getByRole('button', {name: '2 hr'}).click();
+  await expect(page.locator('#maintenance-summary')).toContainText('2 hours');
   await page.locator('#ends-at-time').fill('');
   await submit.click();
   await expect(page.getByText('Choose an end date and time.')).toBeVisible();
@@ -108,6 +111,32 @@ test('schedules, edits and starts maintenance', async ({page}, testInfo) => {
   await expect(page.getByRole('radio', {name: /^Allow normal alerts/})).toBeChecked();
   await submit.click();
   await expect(page.getByText('Maintenance updated.')).toBeVisible();
+});
+
+test('keeps the duration while the clock repeats an hour', async ({page}, testInfo) => {
+  const name = `E2E clock ${testInfo.project.name} ${Date.now()}`;
+  const {teamId, create} = await prepare(page, name);
+  // The last Sunday in October, 01:30 in Vienna
+  const october = new Date(Date.UTC(new Date().getUTCFullYear() + 1, 9, 31));
+  october.setUTCDate(31 - october.getUTCDay());
+  const start = october.getTime() - 30 * 60_000;
+  const id = await create(name, 60, {
+    startsAt: new Date(start).toISOString(),
+    endsAt: new Date(start + 15 * 60_000).toISOString(),
+  });
+  await page.goto(`/t/${teamId}/maintenance/${id}`);
+
+  await page.getByRole('button', {name: '1 hr', exact: true}).click();
+  await expect(page.locator('#ends-at-time')).toHaveValue('02:30');
+  await expect(page.locator('#maintenance-summary')).toContainText('1 hour');
+  const update = page.waitForRequest((it) => it.method() === 'PUT');
+  await page.locator('#maintenance-submit').click();
+  expect(Date.parse((await update).postDataJSON().endsAt)).toBe(start + 60 * 60_000);
+  await expect(page.getByText('Maintenance updated.')).toBeVisible();
+
+  // Typed in, it could be either of the two
+  await page.locator('#ends-at-time').fill('02:45');
+  await expect(page.locator('#maintenance-summary')).toHaveText('');
 });
 
 test('extends active maintenance', async ({page}, testInfo) => {
@@ -297,6 +326,22 @@ test('complains about completed maintenance without details', async ({page}, tes
 
   await expect(page.locator('#maintenance-no-details')).toContainText('No details provided :(');
   await page.screenshot({path: testInfo.outputPath('no-details.png')});
+});
+
+test('shows ended maintenance although it can not be loaded again', async ({page}, testInfo) => {
+  const name = `E2E ended ${testInfo.project.name} ${Date.now()}`;
+  const {teamId, create} = await prepare(page, name);
+  const id = await create(name);
+  await page.goto(`/t/${teamId}/maintenance/${id}`);
+  const finish = page.getByRole('button', {name: 'End now'});
+  await expect(finish).toBeVisible();
+  await page.route(`**/api/v1/maintenance/${id}`, (route) => route.fulfill({status: 500}));
+  await finish.click();
+  await page.getByRole('dialog').getByRole('button', {name: 'Confirm'}).click();
+
+  await expect(page.getByText('Maintenance ended.')).toBeVisible();
+  await expect(page.getByText('Completed', {exact: true})).toBeVisible();
+  await expect(finish).toHaveCount(0);
 });
 
 test('opens on a phone', async ({page}) => {

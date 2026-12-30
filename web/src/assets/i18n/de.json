@@ -68,6 +68,8 @@
       "revokeSelection": "Auswahl widerrufen",
       "success": "Ausgewählte API-Tokens widerrufen"
     },
+    "select": "API-Token {{name}} auswählen",
+    "selectAll": "Alle API-Tokens auswählen",
     "selectTeam": "Team auswählen",
     "teamDescription": "Tokens aller Team-Admins, die auf dieses Team zugreifen können.",
     "teamHint": "Du kannst nur Teams auswählen, in denen du Admin bist.",

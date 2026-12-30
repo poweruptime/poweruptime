@@ -1,6 +1,7 @@
 package org.poweruptime.backend.features.maintenance.domain
 
 import org.jetbrains.exposed.v1.core.Case
+import org.jetbrains.exposed.v1.core.LikePattern
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
@@ -42,7 +43,8 @@ fun Maintenance.isInAnyState(states: Collection<MaintenanceState>, now: Instant)
 
 /** Whether the title or the name of an affected monitor contains [search]. */
 fun Maintenance.matches(search: String): Op<Boolean> {
-    val pattern = "%${search.lowercase()}%"
+    val literal = LikePattern.ofLiteral(search.lowercase())
+    val pattern = LikePattern("%${literal.pattern}%", literal.escapeChar)
     return (name.lowerCase() like pattern) or (
         id inSubQuery (
             MaintenanceMonitor
@@ -54,27 +56,24 @@ fun Maintenance.matches(search: String): Op<Boolean> {
 }
 
 /**
- * Sorts by what needs attention first unless another order is requested: active windows, then upcoming ones
- * starting with the next, then completed ones starting with the latest.
+ * Sorts as requested. Otherwise, and for equal ones, by what needs attention first: active windows, then upcoming
+ * ones starting with the next, then completed ones starting with the latest.
  */
 fun Query.sortMaintenances(pageable: Pageable, now: Instant): Query {
-    val requested = pageable.getSortOrders()
-    if (requested.isNotEmpty() && requested.none { it.property == "state" }) {
-        return sortBy(pageable) {
-            when (it) {
-                "title" -> Maintenance.name
-                "startsAt" -> Maintenance.startsAt
-                else -> null
-            }
-        }.orderBy(Maintenance.id, SortOrder.DESC)
-    }
     val upcoming = Maintenance.startsAt greater now
-    val rank = Case()
+    val state = Case()
         .When(upcoming, intLiteral(1))
         .When(Maintenance.endsAt lessEq now, intLiteral(2))
         .Else(intLiteral(0))
-    return orderBy(
-        rank to (requested.firstOrNull()?.sortOrder ?: SortOrder.ASC),
+    return sortBy(pageable) {
+        when (it) {
+            "state" -> state
+            "title" -> Maintenance.name
+            "startsAt" -> Maintenance.startsAt
+            else -> null
+        }
+    }.orderBy(
+        state to SortOrder.ASC,
         // Empty for all other windows, so that they are only sorted by the last two columns
         Case().When(upcoming, Maintenance.startsAt).Else(Op.nullOp()) to SortOrder.ASC,
         Maintenance.startsAt to SortOrder.DESC,

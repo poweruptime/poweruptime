@@ -1,6 +1,6 @@
 import {inject} from '@angular/core';
 
-import {filter, pipe, switchMap, tap} from 'rxjs';
+import {catchError, filter, pipe, switchMap, tap, throwError} from 'rxjs';
 
 import {tapResponse} from '@ngrx/operators';
 import {patchState, signalStore, withHooks, withMethods, withState} from '@ngrx/signals';
@@ -51,10 +51,18 @@ export const InstanceSettingsStore = signalStore(
             })
             .pipe(
               // One after the other, because each answer contains all settings
-              switchMap(() =>
-                api.put('/v1/instance-settings/isUserAllowedToCreateApiTokens', {
-                  body: {it: isUserAllowedToCreateApiTokens},
-                }),
+              switchMap((settings) =>
+                api
+                  .put('/v1/instance-settings/isUserAllowedToCreateApiTokens', {
+                    body: {it: isUserAllowedToCreateApiTokens},
+                  })
+                  .pipe(
+                    catchError((error) => {
+                      // The first setting is saved nevertheless
+                      patchState(store, {settings});
+                      return throwError(() => error);
+                    }),
+                  ),
               ),
               tapResponse({
                 next: (settings) => patchState(store, {settings}, setFulfilled()),
