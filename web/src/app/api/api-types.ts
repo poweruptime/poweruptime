@@ -3856,7 +3856,10 @@ export interface operations {
         sort?: components['schemas']['sort'];
         /** @description Required unless the request is made with an API token, which uses its own team. */
         teamId?: string;
-        state?: 'UPCOMING' | 'ACTIVE' | 'COMPLETED';
+        /** @description All states if it is empty */
+        states?: ('UPCOMING' | 'ACTIVE' | 'COMPLETED')[];
+        /** @description Part of the title or of the name of an affected monitor */
+        search?: string;
       };
       header?: never;
       path?: never;

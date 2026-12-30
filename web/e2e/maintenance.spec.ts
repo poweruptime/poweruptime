@@ -1,12 +1,13 @@
 import {Page, expect, test} from '@playwright/test';
 
-/** Creates two monitors and returns the id of the team */
+/** Creates two monitors and returns what is needed for more requests */
 async function prepare(page: Page, name: string) {
   const teams = page.waitForResponse((it) => new URL(it.url()).pathname === '/api/v1/team');
   await page.goto('/t');
   const response = await teams;
   const teamId = (await response.json()).data[0].id;
   const authorization = (await response.request().allHeaders())['authorization']!;
+  const monitorIds: string[] = [];
   for (const suffix of ['A', 'B']) {
     const created = await page.request.post('/api/v1/monitor', {
       headers: {authorization},
@@ -21,13 +22,41 @@ async function prepare(page: Page, name: string) {
       },
     });
     expect(created.ok()).toBe(true);
+    monitorIds.push((await created.json()).id);
   }
-  return teamId;
+  /** Relative to now in minutes, without a start it starts immediately */
+  const create = async (title: string, startsIn?: number, more = {}) => {
+    const time = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
+    const created = await page.request.post('/api/v1/maintenance', {
+      headers: {authorization},
+      data: {
+        teamId,
+        title,
+        monitorIds,
+        timeZone: 'Europe/Vienna',
+        visibility: 'PUBLIC',
+        alertBehavior: 'SUPPRESS',
+        ...(startsIn ? {startsAt: time(startsIn)} : {startNow: true}),
+        endsAt: time((startsIn ?? 0) + 60),
+        ...more,
+      },
+    });
+    expect(created.ok()).toBe(true);
+    return (await created.json()).id as string;
+  };
+  return {teamId, create};
+}
+
+/** Opens a maintenance from the list, which may have more windows than fit on the first page */
+async function openFromList(page: Page, teamId: string, name: string) {
+  await expect(page).toHaveURL(/\/maintenance$/);
+  await page.goto(`/t/${teamId}/maintenance?size=1000`);
+  await page.getByRole('link', {name}).click();
 }
 
 test('schedules, edits and starts maintenance', async ({page}, testInfo) => {
   const name = `E2E ${testInfo.project.name} ${Date.now()}`;
-  const teamId = await prepare(page, name);
+  const {teamId} = await prepare(page, name);
   await page.goto(`/t/${teamId}/maintenance/new`);
 
   // Saving an incomplete form explains what is missing
@@ -37,7 +66,7 @@ test('schedules, edits and starts maintenance', async ({page}, testInfo) => {
   await expect(page.getByText('Select at least one monitor.')).toBeVisible();
 
   await page.fill('#title', name);
-  await page.getByRole('radio', {name: /^Public/}).check();
+  await page.getByText('Public', {exact: true}).click();
 
   // Only the monitors that match the search are selected
   await page.fill('#monitors-search', name);
@@ -67,7 +96,7 @@ test('schedules, edits and starts maintenance', async ({page}, testInfo) => {
   expect(Date.parse(body.endsAt) - Date.parse(body.startsAt)).toBe(4 * 60 * 60 * 1000);
 
   // Everything is still there when it is edited
-  await page.getByRole('link', {name}).click();
+  await openFromList(page, teamId, name);
   await expect(page.locator('#title')).toHaveValue(name);
   await expect(page.locator('#maintenance-summary')).toContainText('4 hours');
   await expect(page.getByRole('radio', {name: /^Public/})).toBeChecked();
@@ -75,14 +104,15 @@ test('schedules, edits and starts maintenance', async ({page}, testInfo) => {
     'aria-pressed',
     'true',
   );
-  await page.getByRole('radio', {name: /^Allow normal alerts/}).check();
+  await page.getByText('Allow normal alerts').click();
+  await expect(page.getByRole('radio', {name: /^Allow normal alerts/})).toBeChecked();
   await submit.click();
   await expect(page.getByText('Maintenance updated.')).toBeVisible();
 });
 
 test('extends active maintenance', async ({page}, testInfo) => {
   const name = `E2E active ${testInfo.project.name} ${Date.now()}`;
-  const teamId = await prepare(page, name);
+  const {teamId} = await prepare(page, name);
   await page.goto(`/t/${teamId}/maintenance/new`);
 
   await page.fill('#title', name);
@@ -91,16 +121,182 @@ test('extends active maintenance', async ({page}, testInfo) => {
   await page.getByLabel(`${name} A`).click();
   await page.getByRole('button', {name: 'Start maintenance'}).click();
 
-  await page.getByRole('tab', {name: 'Active'}).click();
-  await page.getByRole('link', {name}).click();
+  await openFromList(page, teamId, name);
   await expect(page.locator('#title')).toHaveCount(0);
-  await expect(page.getByText(`${name} A`)).toBeVisible();
+  await expect(page.getByText(`${name} A`, {exact: true})).toBeVisible();
 
   const update = page.waitForRequest((it) => it.method() === 'PUT');
   await page.getByRole('button', {name: '1 hr', exact: true}).click();
   await page.locator('#maintenance-submit').click();
   expect((await update).url()).toContain('/active');
   await expect(page.getByText('Maintenance updated.')).toBeVisible();
+});
+
+test('lists maintenance by status and manages it from the menu', async ({page}, testInfo) => {
+  const name = `E2E list ${testInfo.project.name} ${Date.now()}`;
+  const {teamId, create} = await prepare(page, name);
+  await create(`${name} later`, 1);
+  await create(`${name} now`, undefined, {
+    internalDescription: '<p>Call <b>Alex</b></p><p>before the restart</p>',
+  });
+  const row = (title: string) => page.getByRole('row').filter({hasText: `${name} ${title}`});
+  const openMenu = (title: string) => row(title).getByRole('button').click();
+  await page.goto(`/t/${teamId}/maintenance?size=1000`);
+
+  // Active and upcoming ones are shown without choosing anything
+  await expect(row('now')).toContainText('Active');
+  await expect(row('now')).toContainText('Call Alex · before the restart');
+  await expect(row('now')).toContainText('Checks paused');
+  await expect(row('later')).toContainText('Upcoming');
+
+  await openMenu('now');
+  await page.getByRole('menuitem', {name: 'End now'}).click();
+  await page.getByRole('dialog').getByRole('button', {name: 'Cancel'}).click();
+  await expect(row('now')).toContainText('Active');
+  await openMenu('now');
+  await page.getByRole('menuitem', {name: 'End now'}).click();
+  await page.getByRole('dialog').getByRole('button', {name: 'Confirm'}).click();
+  await expect(page.getByText('Maintenance ended.')).toBeVisible();
+  await expect(row('now')).toHaveCount(0);
+
+  await page.locator('#maintenance-states').click();
+  await page.getByRole('option', {name: 'Completed'}).click();
+  await page.keyboard.press('Escape');
+  await expect(row('now')).toContainText('Completed');
+  await expect(row('later')).toBeVisible();
+  // The filter survives a reload
+  await page.reload();
+  await expect(row('now')).toContainText('Completed');
+
+  await openMenu('later');
+  await page.getByRole('menuitem', {name: 'Delete'}).click();
+  await page.getByRole('dialog').getByRole('button', {name: 'Confirm'}).click();
+  await expect(page.getByText('Maintenance deleted.')).toBeVisible();
+  await expect(row('later')).toHaveCount(0);
+
+  // Completed maintenance can only be read, except for its public updates
+  await row('now').getByRole('link').click();
+  await expect(page.getByRole('heading', {name: `${name} now`})).toBeVisible();
+  await expect(page.getByText('before the restart')).toBeVisible();
+  await expect(page.locator('#maintenance-no-details')).toHaveCount(0);
+  await expect(page.locator('#maintenance-form')).toHaveCount(0);
+  await expect(page.getByRole('button', {name: 'Add public update'})).toBeVisible();
+});
+
+test('changes pages and starts at the first one with another filter', async ({page}, testInfo) => {
+  const name = `E2E pages ${testInfo.project.name} ${Date.now()}`;
+  const {teamId, create} = await prepare(page, name);
+  for (let i = 0; i < 11; i++) await create(`${name} ${i}`, 600 + i);
+  await page.goto(`/t/${teamId}/maintenance?filter.state=UPCOMING`);
+
+  await expect(page.locator('tbody tr')).toHaveCount(10);
+  // First, previous, next and last page
+  await page.locator('hlm-paginator li button').nth(2).click();
+  await expect(page.locator('tbody tr').first()).toBeVisible();
+  await expect(page).toHaveURL(/page=1/);
+
+  await page.locator('#maintenance-states').click();
+  await page.getByRole('option', {name: 'Active'}).click();
+  await expect(page).not.toHaveURL(/page=1/);
+  await expect(page).not.toHaveURL(/filter\.state/);
+});
+
+test('writes public updates without losing changes to the form', async ({page}, testInfo) => {
+  const name = `E2E updates ${testInfo.project.name} ${Date.now()}`;
+  const {teamId, create} = await prepare(page, name);
+  await create(name, 60);
+  await page.goto(`/t/${teamId}/maintenance?size=1000`);
+  await page.getByRole('row').filter({hasText: name}).getByRole('button').click();
+  await page.getByRole('menuitem', {name: 'Add public update'}).click();
+
+  await page.fill('#title', `${name} changed`);
+  const updates = page.locator('#maintenance-updates');
+  const text = updates.frameLocator('iframe').locator('body');
+  await text.click();
+  await text.pressSequentially('We are preparing');
+  await updates.getByRole('button', {name: 'Publish update'}).click();
+  await expect(updates.locator('li')).toContainText('We are preparing');
+  await expect(page.locator('#title')).toHaveValue(`${name} changed`);
+
+  await updates.getByRole('button', {name: 'Edit'}).click();
+  // The editor sets the text once it is loaded, which replaces anything typed before
+  await expect(text).toHaveText('We are preparing');
+  await text.click();
+  await page.keyboard.press('End');
+  await text.pressSequentially(' everything');
+  await updates.getByRole('button', {name: 'Save'}).click();
+  await expect(updates.locator('li')).toContainText('We are preparing everything');
+
+  await updates.getByRole('button', {name: 'Delete'}).click();
+  await page.getByRole('dialog').getByRole('button', {name: 'Confirm'}).click();
+  await expect(updates.getByText('No updates yet.')).toBeVisible();
+  await expect(page.locator('#title')).toHaveValue(`${name} changed`);
+});
+
+test('searches titles and monitors', async ({page}, testInfo) => {
+  const name = `E2E search ${testInfo.project.name} ${Date.now()}`;
+  const {teamId, create} = await prepare(page, name);
+  await create(`${name} database`, 600);
+  await create(`${name} router`, 601);
+  await page.goto(`/t/${teamId}/maintenance?page=1&size=1`);
+
+  const search = page.getByRole('textbox', {name: 'Search'});
+  const rows = page.locator('tbody tr');
+  // Typed key by key, nothing may get lost while the filter is written to the URL
+  await search.pressSequentially(`${name} DATA`);
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText(`${name} database`);
+  await expect(search).toHaveValue(`${name} DATA`);
+  await expect(page).not.toHaveURL(/page=1/);
+  await page.reload();
+  await expect(rows).toContainText(`${name} database`);
+  await expect(search).toHaveValue(`${name} DATA`);
+
+  // Both windows affect this monitor
+  await page.goto(`/t/${teamId}/maintenance?size=10`);
+  await search.fill(`${name} b`);
+  await expect(rows).toHaveCount(2);
+
+  await search.fill(`${name} missing`);
+  await expect(page.getByText('Nothing matches your filters.')).toBeVisible();
+  await page.getByRole('button', {name: 'Show all'}).click();
+  await expect(search).toHaveValue('');
+  await expect(rows.first()).toBeVisible();
+});
+
+test('members read maintenance without changing it', async ({page}, testInfo) => {
+  const name = `E2E member ${testInfo.project.name} ${Date.now()}`;
+  const {teamId, create} = await prepare(page, name);
+  const id = await create(name, 60, {publicDescription: '<p>Short interruptions</p>'});
+  await page.route(`**/api/v1/team/${teamId}`, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({response, json: {...(await response.json()), role: 'MEMBER'}});
+  });
+
+  await page.goto(`/t/${teamId}/maintenance?size=1000`);
+  const row = page.getByRole('row').filter({hasText: name});
+  await expect(row).toContainText('Upcoming');
+  await expect(row.getByRole('button')).toHaveCount(0);
+  await expect(page.getByRole('link', {name: 'New maintenance'})).toHaveCount(0);
+
+  await page.goto(`/t/${teamId}/maintenance/${id}?compose=true`);
+  await expect(page.getByText('Only team admins can change this maintenance.')).toBeVisible();
+  await expect(page.getByText('Short interruptions')).toBeVisible();
+  await expect(page.getByText('No updates yet.')).toBeVisible();
+  await expect(page.locator('#maintenance-form')).toHaveCount(0);
+  await expect(page.getByRole('button', {name: 'Add public update'})).toHaveCount(0);
+});
+
+test('complains about completed maintenance without details', async ({page}, testInfo) => {
+  const name = `E2E silent ${testInfo.project.name} ${Date.now()}`;
+  const {teamId, create} = await prepare(page, name);
+  const id = await create(name, undefined, {visibility: 'INTERNAL'});
+  await page.goto(`/t/${teamId}/maintenance/${id}`);
+  await page.getByRole('button', {name: 'End now'}).click();
+  await page.getByRole('dialog').getByRole('button', {name: 'Confirm'}).click();
+
+  await expect(page.locator('#maintenance-no-details')).toContainText('No details provided :(');
+  await page.screenshot({path: testInfo.outputPath('no-details.png')});
 });
 
 test('opens on a phone', async ({page}) => {

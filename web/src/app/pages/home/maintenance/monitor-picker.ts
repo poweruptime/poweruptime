@@ -12,7 +12,9 @@ import {TranslocoPipe} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
 import {HlmCheckboxImports} from '@spartan-ng/helm/checkbox';
 import {HlmInputGroupImports} from '@spartan-ng/helm/input-group';
+import {HlmLabelImports} from '@spartan-ng/helm/label';
 import {HlmSkeletonImports} from '@spartan-ng/helm/skeleton';
+import {HlmTooltipImports} from '@spartan-ng/helm/tooltip';
 
 import {BackendType} from '@app/api';
 import {MonitorStatusBackground} from '@app/directives';
@@ -31,7 +33,7 @@ import {MonitorStatusBackground} from '@app/directives';
                 [indeterminate]="someVisibleSelected() && !allVisibleSelected()"
                 (checkedChange)="toggleVisible()"
                 inputId="monitors-all" />
-              <label class="text-sm font-medium" for="monitors-all">
+              <label hlmLabel for="monitors-all">
                 {{ 'maintenance.monitorsSelectAll' | transloco }}
               </label>
             </div>
@@ -66,12 +68,13 @@ import {MonitorStatusBackground} from '@app/directives';
                   [inputId]="'monitor-' + monitor.id"
                   (checkedChange)="toggle(monitor.id)" />
                 <label
-                  class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-2 text-sm"
-                  [for]="'monitor-' + monitor.id">
+                  class="min-w-0 flex-1 cursor-pointer py-2 leading-snug font-normal"
+                  [for]="'monitor-' + monitor.id"
+                  hlmLabel>
                   <span
                     class="size-2 shrink-0 rounded-full"
-                    [monitor-status-background]="monitor.status"
-                    [title]="monitor.status"></span>
+                    [hlmTooltip]="monitor.status"
+                    [monitor-status-background]="monitor.status"></span>
                   <span class="truncate">{{ monitor.name }}</span>
                   <span class="text-muted-foreground ms-auto shrink-0 text-xs">
                     {{ 'monitor.checker.' + monitor.type | transloco }}
@@ -104,7 +107,9 @@ import {MonitorStatusBackground} from '@app/directives';
     MonitorStatusBackground,
     HlmCheckboxImports,
     HlmInputGroupImports,
+    HlmLabelImports,
     HlmSkeletonImports,
+    HlmTooltipImports,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -21,12 +21,16 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import org.poweruptime.backend.core.domain.Page
 import org.poweruptime.backend.core.domain.findIdByPublicIdOrThrow
+import org.poweruptime.backend.core.domain.paginate
 import org.poweruptime.backend.core.dto.Pageable
 import org.poweruptime.backend.core.exceptions.BadRequestException
 import org.poweruptime.backend.core.exceptions.NotFoundException
 import org.poweruptime.backend.core.utils.orThrowNotFound
 import org.poweruptime.backend.features.maintenance.domain.findSuppressedMonitorIds
 import org.poweruptime.backend.features.maintenance.domain.hasNotEnded
+import org.poweruptime.backend.features.maintenance.domain.isInAnyState
+import org.poweruptime.backend.features.maintenance.domain.matches
+import org.poweruptime.backend.features.maintenance.domain.sortMaintenances
 import org.poweruptime.backend.features.maintenance.dto.CreateMaintenanceDto
 import org.poweruptime.backend.features.maintenance.dto.EditActiveMaintenanceDto
 import org.poweruptime.backend.features.maintenance.dto.UpdateMaintenanceDto
@@ -99,31 +103,26 @@ class MaintenanceService(
         .innerJoin(Monitor)
         .selectAll()
         .where { MaintenanceMonitor.maintenanceId eq maintenanceId }
+        .orderBy(Monitor.name)
         .map { Monitor.rowToMonitorRecord(it) }
 
-    fun getAllPaginated(pageable: Pageable, teamId: ULong, state: MaintenanceState?): Page<MaintenanceRecord> {
+    fun getAllPaginated(
+        pageable: Pageable,
+        teamId: ULong,
+        states: List<MaintenanceState>? = null,
+        search: String? = null,
+    ): Page<MaintenanceRecord> {
         val now = Instant.now()
         val base = Maintenance
             .selectAll()
             .where { (Maintenance.teamId eq teamId) and Maintenance.deleted.isNull() }
-
-        when (state) {
-            MaintenanceState.UPCOMING -> base.andWhere { Maintenance.startsAt greater now }
-
-            MaintenanceState.ACTIVE -> base.andWhere {
-                (Maintenance.startsAt lessEq now) and Maintenance.hasNotEnded(now)
-            }
-
-            MaintenanceState.COMPLETED -> base.andWhere { Maintenance.endsAt lessEq now }
-
-            null -> Unit
-        }
+        if (!states.isNullOrEmpty()) base.andWhere { Maintenance.isInAnyState(states, now) }
+        if (!search.isNullOrBlank()) base.andWhere { Maintenance.matches(search.trim()) }
 
         val total = base.count()
         val content = base
-            .orderBy(Maintenance.startsAt, SortOrder.DESC)
-            .limit(pageable.pageSize)
-            .offset(pageable.offset)
+            .sortMaintenances(pageable, now)
+            .paginate(pageable)
             .map { Maintenance.rowToMaintenanceRecord(it) }
 
         val updates = updatesFor(content.map { it.id })

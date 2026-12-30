@@ -9,8 +9,8 @@ import {
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from '@angular/forms';
 
 import {TranslocoPipe} from '@jsverse/transloco';
-import {HlmButtonImports} from '@spartan-ng/helm/button';
 import {HlmInputGroupImports} from '@spartan-ng/helm/input-group';
+import {HlmToggleGroupImports} from '@spartan-ng/helm/toggle-group';
 
 import {formatMinutes} from './maintenance-time';
 
@@ -20,21 +20,26 @@ const MAX_MINUTES = 30 * 24 * 60;
 /** Its value contains the minutes before the start */
 @Component({
   template: `
-    <div class="flex flex-wrap gap-2">
+    <hlm-toggle-group
+      class="flex-wrap"
+      [disabled]="isDisabled()"
+      [nullable]="true"
+      [spacing]="2"
+      [value]="selected()"
+      (valueChange)="update($any($event) ?? [])"
+      type="multiple"
+      size="sm"
+      variant="outline">
       @for (option of options(); track option.minutes) {
         <button
-          class="aria-pressed:border-primary/40 aria-pressed:bg-primary/5 dark:aria-pressed:border-primary/60 dark:aria-pressed:bg-primary/20 font-normal aria-pressed:font-medium"
-          [attr.aria-pressed]="option.selected"
-          [disabled]="isDisabled()"
-          (click)="toggle(option.minutes)"
+          class="data-[state=on]:border-primary/40 dark:data-[state=on]:bg-primary/20"
+          [value]="option.minutes"
           type="button"
-          hlmBtn
-          size="sm"
-          variant="outline">
+          hlmToggleGroupItem>
           {{ option.label }}
         </button>
       }
-    </div>
+    </hlm-toggle-group>
     <div class="mt-3" hlmInputGroup>
       <input
         id="reminder-custom"
@@ -64,7 +69,7 @@ const MAX_MINUTES = 30 * 24 * 60;
   providers: [
     {provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => ReminderPicker), multi: true},
   ],
-  imports: [TranslocoPipe, HlmButtonImports, HlmInputGroupImports],
+  imports: [TranslocoPipe, HlmInputGroupImports, HlmToggleGroupImports],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReminderPicker implements ControlValueAccessor {
@@ -72,7 +77,7 @@ export class ReminderPicker implements ControlValueAccessor {
 
   protected readonly maxMinutes = MAX_MINUTES;
   protected readonly isDisabled = signal(false);
-  private readonly selected = signal<number[]>([]);
+  protected readonly selected = signal<number[]>([]);
   /** Stays listed after it is deselected, so that a misclick can be undone */
   private readonly custom = signal<number[]>([]);
   private onChange?: (minutes: number[]) => void;
@@ -83,17 +88,8 @@ export class ReminderPicker implements ControlValueAccessor {
       .map((minutes) => ({
         minutes,
         label: formatMinutes(minutes, this.locale()),
-        selected: this.selected().includes(minutes),
       })),
   );
-
-  protected toggle(minutes: number) {
-    this.update(
-      this.selected().includes(minutes)
-        ? this.selected().filter((it) => it !== minutes)
-        : [...this.selected(), minutes],
-    );
-  }
 
   protected add(input: HTMLInputElement) {
     const minutes = input.valueAsNumber;
@@ -103,7 +99,7 @@ export class ReminderPicker implements ControlValueAccessor {
     if (!this.selected().includes(minutes)) this.update([...this.selected(), minutes]);
   }
 
-  private update(selected: number[]) {
+  protected update(selected: number[]) {
     this.selected.set(selected);
     this.onChange?.(selected);
   }

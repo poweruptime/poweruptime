@@ -156,3 +156,24 @@ export function formatMinutes(
     .map(([value, unit]) => format(value, unit))
     .join(' ');
 }
+
+/** Shows times of the browser if there is no time zone or the browser does not know it */
+export function dateTimeFormat(locale: string, timeZone?: string) {
+  const options = {dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23'} as const;
+  try {
+    return new Intl.DateTimeFormat(locale, {...options, timeZone});
+  } catch {
+    return new Intl.DateTimeFormat(locale, options);
+  }
+}
+
+/** For example `in 2 hours` or `3 days ago` */
+export function formatRelative(date: string, locale: string, now = Date.now()) {
+  const minutes = Math.round((Date.parse(date) - now) / 60_000);
+  const hours = Math.round(minutes / MINUTES_PER_HOUR);
+  // `this minute` instead of `in 0 minutes`
+  const format = new Intl.RelativeTimeFormat(locale, {numeric: minutes ? 'always' : 'auto'});
+  if (Math.abs(minutes) < MINUTES_PER_HOUR) return format.format(minutes, 'minute');
+  if (Math.abs(hours) < 48) return format.format(hours, 'hour');
+  return format.format(Math.round(minutes / MINUTES_PER_DAY), 'day');
+}

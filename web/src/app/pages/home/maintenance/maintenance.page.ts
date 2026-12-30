@@ -1,31 +1,33 @@
-import {DatePipe, NgTemplateOutlet} from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  signal,
-  untracked,
-} from '@angular/core';
-import {FormControl, ReactiveFormsModule, Validators} from '@angular/forms';
-import {RouterLink} from '@angular/router';
+import {ChangeDetectionStrategy, Component, computed, inject} from '@angular/core';
+import {FormsModule} from '@angular/forms';
+import {ActivatedRoute, Params, Router, RouterLink} from '@angular/router';
 
-import {TranslocoPipe, translate} from '@jsverse/transloco';
+import {TranslocoPipe} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
+import {HlmAlertImports} from '@spartan-ng/helm/alert';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
-import {HlmCardImports} from '@spartan-ng/helm/card';
-import {HlmTabsImports} from '@spartan-ng/helm/tabs';
+import {HlmEmptyImports} from '@spartan-ng/helm/empty';
+import {HlmInputGroupImports} from '@spartan-ng/helm/input-group';
+import {HlmLabelImports} from '@spartan-ng/helm/label';
+import {HlmSelectImports} from '@spartan-ng/helm/select';
+import {injectQueryParams} from 'ngxtension/inject-query-params';
+import {linkedQueryParam} from 'ngxtension/linked-query-param';
 
-import type {BackendType} from '@app/api';
-import {ShadowRender} from '@app/components';
-import {Editor} from '@app/components/editor';
-import {MaintenanceTimeline} from '@app/components/maintenance-timeline';
 import {IsTeamAdmin} from '@app/directives';
 import {SelectedTeamStore} from '@app/services';
 
-import {MaintenanceStore} from './maintenance.store';
+import {MaintenanceTable} from './maintenance-table';
 import {MaintenanceState} from './maintenance.types';
+import {MaintenancesStore} from './maintenances.store';
+
+const STATES: {value: MaintenanceState; label: string}[] = [
+  {value: 'ACTIVE', label: 'maintenance.active'},
+  {value: 'UPCOMING', label: 'maintenance.upcoming'},
+  {value: 'COMPLETED', label: 'maintenance.completed'},
+];
+const DEFAULT_STATES = 'ACTIVE,UPCOMING';
+/** Without a parameter the default states are shown, so nothing selected needs a value too */
+const ALL_STATES = 'ALL';
 
 @Component({
   template: `
@@ -33,297 +35,162 @@ import {MaintenanceState} from './maintenance.types';
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h1 class="text-3xl font-semibold">{{ 'general.maintenance' | transloco }}</h1>
         <a *isTeamAdmin hlmBtn routerLink="new">
-          <ng-icon name="lucideCirclePlus" hlm size="sm" />
+          <ng-icon class="text-[length:--spacing(4)]" name="bootstrapPlusCircle" />
           {{ 'maintenance.create' | transloco }}
         </a>
       </div>
 
-      <hlm-tabs [tab]="maintenanceStore.state()" (tabActivated)="setState($event)">
-        <hlm-tabs-list class="h-auto p-0.5" [attr.aria-label]="'general.maintenance' | transloco">
-          <button hlmTabsTrigger="UPCOMING" type="button">
-            {{ 'maintenance.upcoming' | transloco }}
-          </button>
-          <button hlmTabsTrigger="ACTIVE" type="button">
-            {{ 'maintenance.active' | transloco }}
-          </button>
-          <button hlmTabsTrigger="COMPLETED" type="button">
-            {{ 'maintenance.completed' | transloco }}
-          </button>
-        </hlm-tabs-list>
-      </hlm-tabs>
+      <div class="flex flex-wrap items-center gap-3">
+        <label hlmLabel for="maintenance-states">{{ 'general.status' | transloco }}</label>
+        <hlm-select-multiple [value]="states()" (valueChange)="setStates($event ?? [])">
+          <hlm-select-trigger class="min-w-56" buttonId="maintenance-states">
+            <hlm-select-placeholder>
+              {{ 'maintenance.allStates' | transloco }}
+            </hlm-select-placeholder>
+            <ng-template hlmSelectValues>
+              <hlm-select-values-content>
+                @for (state of selectedStates(); track state.value) {
+                  {{ state.label | transloco }}{{ $last ? '' : ',' }}
+                }
+              </hlm-select-values-content>
+            </ng-template>
+          </hlm-select-trigger>
+          <hlm-select-content *hlmSelectPortal>
+            <hlm-select-group>
+              @for (state of allStates; track state.value) {
+                <hlm-select-item [value]="state.value">
+                  {{ state.label | transloco }}
+                </hlm-select-item>
+              }
+            </hlm-select-group>
+          </hlm-select-content>
+        </hlm-select-multiple>
 
-      @if (maintenanceStore.loading()) {
-        <p role="status">{{ 'general.loading' | transloco }}</p>
-      } @else if (maintenanceStore.error()) {
-        <p role="alert">{{ 'maintenance.error' | transloco }}</p>
-      } @else if (maintenanceStore.isEmpty()) {
-        <section hlmCard>
-          <div class="grid gap-2 text-center" hlmCardContent>
-            <ng-icon class="text-muted-foreground mx-auto" name="lucideCalendarClock" size="36" />
-            <h2 class="text-lg font-medium">{{ 'maintenance.empty' | transloco }}</h2>
-            <p class="text-muted-foreground text-sm">
-              {{ 'maintenance.hint' | transloco }}
-            </p>
+        <div class="w-72" hlmInputGroup>
+          <div hlmInputGroupAddon>
+            <ng-icon class="text-[length:--spacing(4)]" name="bootstrapSearch" />
           </div>
-        </section>
-      } @else {
-        <div class="grid gap-3">
-          @for (maintenance of maintenanceStore.maintenances(); track maintenance.id) {
-            <section hlmCard>
-              <div class="grid gap-3" hlmCardContent>
-                <div class="flex flex-wrap items-start justify-between gap-3">
-                  <div class="grid gap-1">
-                    @if (
-                      (maintenance.state === 'UPCOMING' ||
-                        (maintenance.state === 'ACTIVE' && maintenance.startedAt)) &&
-                      selectedTeamStore.selectedTeam()?.role === 'ADMIN'
-                    ) {
-                      <a
-                        class="text-lg font-medium hover:underline"
-                        routerLink="{{ maintenance.id }}">
-                        {{ maintenance.title }}
-                      </a>
-                    } @else {
-                      <h2 class="text-lg font-medium">{{ maintenance.title }}</h2>
-                    }
-                    <p class="text-muted-foreground text-sm">
-                      {{ maintenance.startsAt | date: 'medium' }} -
-                      {{
-                        maintenance.endsAt
-                          ? (maintenance.endsAt | date: 'medium')
-                          : ('maintenance.openEnded' | transloco)
-                      }}
-                    </p>
-                  </div>
-                  <div class="flex flex-wrap gap-2 text-sm">
-                    <span class="rounded-md border px-2 py-1">
-                      {{ 'maintenance.' + maintenance.visibility | transloco }}
-                    </span>
-                    <span class="rounded-md border px-2 py-1">
-                      {{ 'maintenance.' + maintenance.alertBehavior | transloco }}
-                    </span>
-                    <ng-container *isTeamAdmin>
-                      @if (maintenance.state === 'ACTIVE' && maintenance.startedAt) {
-                        <button
-                          (click)="finish(maintenance.id, maintenance.title)"
-                          hlmBtn
-                          type="button">
-                          {{ 'maintenance.finish' | transloco }}
-                        </button>
-                      }
-                      @if (maintenance.visibility === 'PUBLIC' && !composing()) {
-                        <button
-                          (click)="openEditor(maintenance.id)"
-                          hlmBtn
-                          variant="outline"
-                          type="button">
-                          {{ 'maintenance.addUpdate' | transloco }}
-                        </button>
-                      }
-                    </ng-container>
-                    <button
-                      *isTeamAdmin
-                      (click)="remove(maintenance.id, maintenance.title)"
-                      hlmBtn
-                      variant="destructive"
-                      type="button">
-                      {{ 'general.delete' | transloco }}
-                    </button>
-                  </div>
-                </div>
-                @if (maintenance.internalDescription) {
-                  <div class="bg-muted rounded-md p-3">
-                    <h3 class="text-sm font-medium">
-                      {{ 'maintenance.internalDescription' | transloco }}
-                    </h3>
-                    <pu-shadow-render [html]="maintenance.internalDescription" />
-                  </div>
-                }
-                @if (maintenance.visibility === 'PUBLIC') {
-                  @if (maintenance.publicDescription) {
-                    <h3 class="text-sm font-medium">
-                      {{ 'maintenance.publicDescription' | transloco }}
-                    </h3>
-                  }
-                  <ng-template #composer>
-                    <fieldset class="grid gap-3" *isTeamAdmin>
-                      <legend class="mb-2 text-sm font-medium">
-                        {{
-                          (composing()?.updateId
-                            ? 'maintenance.editUpdate'
-                            : 'maintenance.addUpdate'
-                          ) | transloco
-                        }}
-                      </legend>
-                      <pu-editor [formControl]="updateBody" />
-                      <div class="flex gap-2">
-                        <button
-                          [disabled]="updateBody.invalid || maintenanceStore.savingUpdate()"
-                          (click)="saveUpdate()"
-                          hlmBtn
-                          type="button">
-                          {{
-                            (composing()?.updateId ? 'general.save' : 'maintenance.publish')
-                              | transloco
-                          }}
-                        </button>
-                        <button
-                          [disabled]="maintenanceStore.savingUpdate()"
-                          (click)="closeEditor()"
-                          hlmBtn
-                          variant="outline"
-                          type="button">
-                          {{ 'general.cancel' | transloco }}
-                        </button>
-                      </div>
-                    </fieldset>
-                  </ng-template>
-                  <ng-template #actions let-update>
-                    @if (composing()?.updateId === update.id) {
-                      <ng-container [ngTemplateOutlet]="composer" />
-                    } @else if (!composing()) {
-                      <div class="mt-1 flex gap-1">
-                        <button
-                          (click)="openEditor(maintenance.id, update)"
-                          type="button"
-                          hlmBtn
-                          size="sm"
-                          variant="outline">
-                          {{ 'general.edit' | transloco }}
-                        </button>
-                        <button
-                          (click)="removeUpdate(maintenance.id, update.id)"
-                          type="button"
-                          hlmBtn
-                          size="sm"
-                          variant="ghost">
-                          {{ 'general.delete' | transloco }}
-                        </button>
-                      </div>
-                    }
-                  </ng-template>
-                  @if (composing()?.id === maintenance.id && !composing()?.updateId) {
-                    <ng-container [ngTemplateOutlet]="composer" />
-                  }
-                  <pu-maintenance-timeline
-                    [actions]="
-                      selectedTeamStore.selectedTeam()?.role === 'ADMIN' ? actions : undefined
-                    "
-                    [description]="maintenance.publicDescription"
-                    [updates]="maintenance.updates" />
-                }
-                <div class="text-muted-foreground text-sm">
-                  {{ 'maintenance.count' | transloco: {count: maintenance.monitors.length} }}
-                </div>
-              </div>
-            </section>
+          <input
+            [attr.aria-label]="'general.search' | transloco"
+            [ngModel]="searchParam()"
+            [placeholder]="'maintenance.searchPlaceholder' | transloco"
+            (ngModelChange)="setSearch($event)"
+            hlmInputGroupInput />
+          @if (searchParam()) {
+            <button (click)="setSearch('')" hlmInputGroupButton type="button">
+              <ng-icon class="text-[length:--spacing(4)]" name="bootstrapXLg" />
+              <span class="sr-only">{{ 'general.clear' | transloco }}</span>
+            </button>
           }
         </div>
+      </div>
+
+      @if (maintenancesStore.error()) {
+        <hlm-alert variant="destructive">
+          <h4 hlmAlertTitle>{{ 'maintenance.error' | transloco }}</h4>
+        </hlm-alert>
+      } @else if (maintenancesStore.isEmpty()) {
+        <div class="border border-dashed" hlmEmpty>
+          <div hlmEmptyHeader>
+            <div hlmEmptyMedia variant="icon">
+              <ng-icon class="text-[length:--spacing(6)]" name="lucideCalendarClock" />
+            </div>
+            <div hlmEmptyTitle>{{ 'maintenance.empty' | transloco }}</div>
+            <div hlmEmptyDescription>
+              {{ (hasFilter() ? 'maintenance.emptyFiltered' : 'maintenance.hint') | transloco }}
+            </div>
+          </div>
+          <div class="flex-row justify-center" hlmEmptyContent>
+            @if (hasFilter()) {
+              <button (click)="showAll()" type="button" hlmBtn variant="outline">
+                {{ 'maintenance.showAll' | transloco }}
+              </button>
+            }
+          </div>
+        </div>
+      } @else {
+        <pu-maintenance-table />
       }
     </div>
   `,
   selector: 'pu-maintenance-page',
-  providers: [DatePipe],
+  providers: [MaintenancesStore],
   imports: [
+    FormsModule,
     TranslocoPipe,
     IsTeamAdmin,
-    Editor,
-    ReactiveFormsModule,
-    ShadowRender,
-    MaintenanceTimeline,
+    MaintenanceTable,
     RouterLink,
-    DatePipe,
-    NgTemplateOutlet,
     NgIcon,
+    HlmAlertImports,
     HlmButtonImports,
-    HlmCardImports,
-    HlmTabsImports,
+    HlmEmptyImports,
+    HlmInputGroupImports,
+    HlmLabelImports,
+    HlmSelectImports,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MaintenancePage {
-  protected readonly maintenanceStore = inject(MaintenanceStore);
-  protected readonly selectedTeamStore = inject(SelectedTeamStore);
+  protected readonly maintenancesStore = inject(MaintenancesStore);
+  private readonly router = inject(Router);
+  private readonly activatedRoute = inject(ActivatedRoute);
 
-  protected readonly composing = signal<{id: string; updateId?: string} | undefined>(undefined);
-  protected readonly updateBody = new FormControl('', {
-    nonNullable: true,
-    validators: [Validators.required],
+  protected readonly allStates = STATES;
+  private readonly stateParam = injectQueryParams('filter.state');
+  protected readonly selectedStates = computed(() => {
+    const selected = (this.stateParam() ?? DEFAULT_STATES).split(',');
+    return STATES.filter(({value}) => selected.includes(value));
   });
+  protected readonly states = computed(() => this.selectedStates().map(({value}) => value));
 
-  protected openEditor(id: string, update?: BackendType['MaintenanceUpdateRecord']) {
-    this.updateBody.reset(update?.body ?? '');
-    this.composing.set({id, updateId: update?.id});
-  }
+  protected readonly searchParam = linkedQueryParam('filter.search', {
+    stringify: (value) => value || null,
+    replaceUrl: true,
+  });
+  private readonly pageParam = linkedQueryParam('page', {replaceUrl: true});
+  private readonly search = computed(() => this.searchParam()?.trim() || undefined);
 
-  protected closeEditor() {
-    this.updateBody.reset();
-    this.composing.set(undefined);
-  }
-
-  // Keeps a draft started on another tab while the request was pending.
-  private closeEditorIfUnlisted() {
-    const id = this.composing()?.id;
-    if (!this.maintenanceStore.maintenances().some((item) => item.id === id)) this.closeEditor();
-  }
-
-  protected saveUpdate() {
-    const draft = this.composing();
-    const body = this.updateBody.value?.trim();
-    if (!draft || !body) return;
-    this.maintenanceStore.saveUpdate({
-      ...draft,
-      body,
-      onSaved: () => {
-        if (this.composing() === draft) this.closeEditor();
-      },
-    });
-  }
-
-  protected removeUpdate(id: string, updateId: string) {
-    if (window.confirm(translate('maintenance.confirmDeleteUpdate'))) {
-      this.maintenanceStore.deleteUpdate({id, updateId});
-    }
-  }
-
-  protected finish(id: string, title: string) {
-    if (window.confirm(translate('maintenance.confirmFinish', {title}))) {
-      this.maintenanceStore.finish({id, onSuccess: () => this.closeEditorIfUnlisted()});
-    }
-  }
+  protected readonly hasFilter = computed(
+    () => !!this.search() || (this.states().length > 0 && this.states().length < STATES.length),
+  );
 
   constructor() {
-    this.maintenanceStore.load(
+    const teamId = inject(SelectedTeamStore).selectedTeamId;
+    this.maintenancesStore.load(
       computed(() => ({
-        teamId: this.selectedTeamStore.selectedTeamId(),
-        state: this.maintenanceStore.state(),
+        teamId: teamId(),
+        states: this.states(),
+        search: this.search(),
+        ...this.maintenancesStore.pageable(),
       })),
     );
-
-    // The draft belongs to a window of the previous team.
-    effect(() => {
-      this.selectedTeamStore.selectedTeamId();
-      untracked(() => this.closeEditor());
-    });
-
-    // Text typed while a save is pending would be lost when the editor closes.
-    effect(() => {
-      if (this.maintenanceStore.savingUpdate()) {
-        this.updateBody.disable();
-      } else {
-        this.updateBody.enable();
-      }
-    });
   }
 
-  protected remove(id: string, title: string) {
-    if (window.confirm(translate('maintenance.confirm', {title}))) {
-      this.maintenanceStore.delete({id, onSuccess: () => this.closeEditorIfUnlisted()});
-    }
+  protected setStates(states: MaintenanceState[]) {
+    const param = STATES.filter(({value}) => states.includes(value))
+      .map(({value}) => value)
+      .join(',');
+    this.setFilter({'filter.state': param === DEFAULT_STATES ? null : param || ALL_STATES});
   }
 
-  protected setState(state: string) {
-    this.closeEditor();
-    this.maintenanceStore.setState(state as MaintenanceState);
+  protected setSearch(search: string) {
+    // Both are written in one navigation
+    this.searchParam.set(search);
+    this.pageParam.set(null);
+  }
+
+  protected showAll() {
+    this.setFilter({'filter.state': ALL_STATES, 'filter.search': null});
+  }
+
+  private setFilter(queryParams: Params) {
+    void this.router.navigate([], {
+      relativeTo: this.activatedRoute,
+      queryParamsHandling: 'merge',
+      // In one navigation, because the current page may not exist with the new filter
+      queryParams: {...queryParams, page: null},
+      replaceUrl: true,
+    });
   }
 }

@@ -8,6 +8,7 @@ import {
   addMinutes,
   currentTime,
   formatMinutes,
+  formatRelative,
   moveEnd,
   resolveSchedule,
   toDateTimeLocal,
@@ -123,4 +124,14 @@ test('rounds the current time up and formats durations', () => {
   assert.equal(currentTime('Europe/Vienna', 'hour', now), '2027-01-15T12:00');
   assert.equal(formatMinutes(90, 'en'), '1 hour 30 minutes');
   assert.equal(formatMinutes(1440, 'de'), '1 Tag');
+});
+
+test('describes how far away a time is', () => {
+  const relative = (date, locale = 'en') => formatRelative(date, locale, NOW);
+  assert.equal(relative('2027-01-15T10:30:00Z'), 'in 30 minutes');
+  assert.equal(relative('2027-01-15T10:59:40Z'), 'in 1 hour');
+  assert.equal(relative('2027-01-15T09:59:50Z'), 'this minute');
+  assert.equal(relative('2027-01-15T08:00:00Z', 'de'), 'vor 2 Stunden');
+  assert.equal(relative('2027-01-17T09:00:00Z'), 'in 47 hours');
+  assert.equal(relative('2027-01-20T10:00:00Z'), 'in 5 days');
 });

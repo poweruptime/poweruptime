@@ -1,218 +1,213 @@
-import {computed, inject} from '@angular/core';
+import {inject} from '@angular/core';
 import {Router} from '@angular/router';
 
-import {EMPTY, concatMap, exhaustMap, pipe, switchMap, tap} from 'rxjs';
+import {EMPTY, exhaustMap, pipe, switchMap, tap} from 'rxjs';
 
 import {translate} from '@jsverse/transloco';
 import {tapResponse} from '@ngrx/operators';
-import {patchState, signalStore, withComputed, withMethods, withState} from '@ngrx/signals';
+import {patchState, signalStore, withMethods, withState} from '@ngrx/signals';
 import {rxMethod} from '@ngrx/signals/rxjs-interop';
 import {toast} from '@spartan-ng/brain/sonner';
 
 import {BackendType, injectAPI} from '@app/api';
+import {injectConfirmDeleteDialog$, injectConfirmDialog$} from '@app/components';
 
-import {allPages} from './all-pages';
-import {MaintenanceState} from './maintenance.types';
+type Maintenance = BackendType['MaintenanceResponse'];
 
 // A save can finish after another record was opened. That record must stay loaded.
 const replaceLoaded =
-  (saved: BackendType['MaintenanceResponse']) =>
-  ({maintenance}: {maintenance: BackendType['MaintenanceResponse'] | undefined}) => ({
+  (saved: Maintenance) =>
+  ({maintenance}: {maintenance: Maintenance | undefined}) => ({
     maintenance: maintenance?.id === saved.id ? saved : maintenance,
   });
 
+const replaceUpdates =
+  (id: string, change: (updates: Maintenance['updates']) => Maintenance['updates']) =>
+  ({
+    maintenance,
+    updates,
+  }: {
+    maintenance: Maintenance | undefined;
+    updates: Maintenance['updates'];
+  }) => ({
+    updates: maintenance?.id === id ? change(updates) : updates,
+  });
+
+/** One maintenance and its public updates */
 export const MaintenanceStore = signalStore(
   withState<{
-    maintenances: BackendType['MaintenanceResponse'][];
-    maintenance: BackendType['MaintenanceResponse'] | undefined;
-    state: MaintenanceState;
+    maintenance: Maintenance | undefined;
+    // Not read from the maintenance, because a new one resets the form and its unsaved changes
+    updates: Maintenance['updates'];
     loading: boolean;
     saving: boolean;
     savingUpdate: boolean;
     error: unknown;
   }>({
-    maintenances: [],
     maintenance: undefined,
-    state: 'UPCOMING',
+    updates: [],
     loading: false,
     saving: false,
     savingUpdate: false,
     error: undefined,
   }),
-  withComputed(({maintenances}) => ({
-    isEmpty: computed(() => maintenances().length === 0),
-  })),
-  withMethods((store, api = injectAPI(), router = inject(Router)) => ({
-    setState(state: MaintenanceState) {
-      patchState(store, {state});
-    },
-    load: rxMethod<{teamId: string | undefined; state: MaintenanceState}>(
-      pipe(
-        tap(() => patchState(store, {loading: true, error: undefined, maintenances: []})),
-        switchMap(({teamId, state}) =>
-          !teamId
-            ? EMPTY
-            : allPages((page) =>
-                api.get('/v1/maintenance', {
-                  params: {query: {teamId, state, page, size: 100}},
-                }),
-              ).pipe(
-                tapResponse({
-                  next: (response) =>
-                    patchState(store, {
-                      maintenances: response,
-                      loading: false,
-                      error: undefined,
-                    }),
-                  error: (error) => patchState(store, {loading: false, error}),
-                }),
-              ),
-        ),
-      ),
-    ),
-    loadById: rxMethod<string | undefined>(
-      pipe(
-        tap((id) => patchState(store, {loading: !!id, maintenance: undefined, error: undefined})),
-        switchMap((id) =>
-          !id
-            ? EMPTY
-            : api.get('/v1/maintenance/{id}', {params: {path: {id}}}).pipe(
-                tapResponse({
-                  next: (maintenance) => patchState(store, {maintenance, loading: false}),
-                  error: (error) => patchState(store, {loading: false, error}),
-                }),
-              ),
-        ),
-      ),
-    ),
-    create: rxMethod<BackendType['CreateMaintenanceDto']>(
-      exhaustMap((body) => {
-        patchState(store, {saving: true});
-        return api.post('/v1/maintenance', {body}).pipe(
-          tapResponse({
-            next: () => {
-              toast.success(translate('maintenance.created'));
-              void router.navigate(['/t', body.teamId, 'maintenance']);
-            },
-            error: () => toast.error(translate('maintenance.error')),
-            finalize: () => patchState(store, {saving: false}),
-          }),
-        );
-      }),
-    ),
-    update: rxMethod<BackendType['UpdateMaintenanceDto']>(
-      exhaustMap((body) => {
-        patchState(store, {saving: true});
-        return api.put('/v1/maintenance', {body}).pipe(
-          tapResponse({
-            next: (maintenance) => {
-              patchState(store, replaceLoaded(maintenance));
-              toast.success(translate('maintenance.updated'));
-            },
-            error: () => toast.error(translate('maintenance.error')),
-            finalize: () => patchState(store, {saving: false}),
-          }),
-        );
-      }),
-    ),
-    editActive: rxMethod<{id: string; body: BackendType['EditActiveMaintenanceDto']}>(
-      exhaustMap(({id, body}) => {
-        patchState(store, {saving: true});
-        return api.put('/v1/maintenance/{id}/active', {params: {path: {id}}, body}).pipe(
-          tapResponse({
-            next: (maintenance) => {
-              patchState(store, replaceLoaded(maintenance));
-              toast.success(translate('maintenance.updated'));
-            },
-            error: () => toast.error(translate('maintenance.error')),
-            finalize: () => patchState(store, {saving: false}),
-          }),
-        );
-      }),
-    ),
-    finish: rxMethod<{id: string; onSuccess: () => void}>(
-      concatMap(({id, onSuccess}) =>
-        api.post('/v1/maintenance/{id}/finish', {params: {path: {id}}}).pipe(
-          tapResponse({
-            next: () => {
-              if (store.state() === 'ACTIVE') {
-                patchState(store, {
-                  maintenances: store.maintenances().filter((item) => item.id !== id),
-                });
-              }
-              onSuccess();
-              toast.success(translate('maintenance.finished'));
-            },
-            error: () => toast.error(translate('maintenance.error')),
-          }),
-        ),
-      ),
-    ),
-    saveUpdate: rxMethod<{id: string; updateId?: string; body: string; onSaved: () => void}>(
-      exhaustMap(({id, updateId, body, onSaved}) => {
-        patchState(store, {savingUpdate: true});
-        const request = updateId
-          ? api.put('/v1/maintenance/{id}/updates/{updateId}', {
-              params: {path: {id, updateId}},
-              body: {body},
-            })
-          : api.post('/v1/maintenance/{id}/updates', {params: {path: {id}}, body: {body}});
-        return request.pipe(
-          tapResponse({
-            next: (updated) => {
-              patchState(store, {
-                maintenances: store.maintenances().map((item) => (item.id === id ? updated : item)),
-              });
-              onSaved();
-              toast.success(
-                translate(updateId ? 'maintenance.updateSaved' : 'maintenance.published'),
-              );
-            },
-            error: () => toast.error(translate('maintenance.error')),
-            finalize: () => patchState(store, {savingUpdate: false}),
-          }),
-        );
-      }),
-    ),
-    deleteUpdate: rxMethod<{id: string; updateId: string}>(
-      concatMap(({id, updateId}) =>
-        api
-          .delete('/v1/maintenance/{id}/updates/{updateId}', {params: {path: {id, updateId}}})
-          .pipe(
-            tapResponse({
-              next: () => {
-                patchState(store, {
-                  maintenances: store.maintenances().map((item) =>
-                    item.id === id
-                      ? {
-                          ...item,
-                          updates: item.updates.filter((update) => update.id !== updateId),
-                        }
-                      : item,
-                  ),
-                });
-                toast.success(translate('maintenance.updateDeleted'));
-              },
-              error: () => toast.error(translate('maintenance.error')),
+  withMethods(
+    (
+      store,
+      api = injectAPI(),
+      router = inject(Router),
+      confirmDialog$ = injectConfirmDialog$(),
+      confirmDeleteDialog$ = injectConfirmDeleteDialog$(),
+    ) => ({
+      loadById: rxMethod<string | undefined>(
+        pipe(
+          tap((id) =>
+            patchState(store, {
+              loading: !!id,
+              maintenance: undefined,
+              updates: [],
+              error: undefined,
             }),
           ),
-      ),
-    ),
-    delete: rxMethod<{id: string; onSuccess: () => void}>(
-      concatMap(({id, onSuccess}) =>
-        api.delete('/v1/maintenance/{id}', {params: {path: {id}}}).pipe(
-          tapResponse({
-            next: () => {
-              patchState(store, {
-                maintenances: store.maintenances().filter((maintenance) => maintenance.id !== id),
-              });
-              onSuccess();
-              toast.success(translate('maintenance.deleted'));
-            },
-            error: () => toast.error(translate('maintenance.error')),
-          }),
+          switchMap((id) =>
+            !id
+              ? EMPTY
+              : api.get('/v1/maintenance/{id}', {params: {path: {id}}}).pipe(
+                  tapResponse({
+                    next: (maintenance) =>
+                      patchState(store, {
+                        maintenance,
+                        updates: maintenance.updates,
+                        loading: false,
+                      }),
+                    error: (error) => patchState(store, {loading: false, error}),
+                  }),
+                ),
+          ),
         ),
       ),
-    ),
-  })),
+      create: rxMethod<BackendType['CreateMaintenanceDto']>(
+        exhaustMap((body) => {
+          patchState(store, {saving: true});
+          return api.post('/v1/maintenance', {body}).pipe(
+            tapResponse({
+              next: () => {
+                toast.success(translate('maintenance.created'));
+                void router.navigate(['/t', body.teamId, 'maintenance']);
+              },
+              error: () => toast.error(translate('maintenance.error')),
+              finalize: () => patchState(store, {saving: false}),
+            }),
+          );
+        }),
+      ),
+      update: rxMethod<BackendType['UpdateMaintenanceDto']>(
+        exhaustMap((body) => {
+          patchState(store, {saving: true});
+          return api.put('/v1/maintenance', {body}).pipe(
+            tapResponse({
+              next: (maintenance) => {
+                patchState(store, replaceLoaded(maintenance));
+                toast.success(translate('maintenance.updated'));
+              },
+              error: () => toast.error(translate('maintenance.error')),
+              finalize: () => patchState(store, {saving: false}),
+            }),
+          );
+        }),
+      ),
+      editActive: rxMethod<{id: string; body: BackendType['EditActiveMaintenanceDto']}>(
+        exhaustMap(({id, body}) => {
+          patchState(store, {saving: true});
+          return api.put('/v1/maintenance/{id}/active', {params: {path: {id}}, body}).pipe(
+            tapResponse({
+              next: (maintenance) => {
+                patchState(store, replaceLoaded(maintenance));
+                toast.success(translate('maintenance.updated'));
+              },
+              error: () => toast.error(translate('maintenance.error')),
+              finalize: () => patchState(store, {saving: false}),
+            }),
+          );
+        }),
+      ),
+      finish: rxMethod<{id: string; title: string}>(
+        exhaustMap(({id, title}) =>
+          confirmDialog$(
+            translate('maintenance.confirmFinish.title', {title}),
+            translate('maintenance.confirmFinish.description'),
+          ).pipe(
+            tap(() => patchState(store, {saving: true})),
+            switchMap(() =>
+              api.post('/v1/maintenance/{id}/finish', {params: {path: {id}}}).pipe(
+                switchMap(() => api.get('/v1/maintenance/{id}', {params: {path: {id}}})),
+                tapResponse({
+                  next: (maintenance) => {
+                    patchState(store, replaceLoaded(maintenance));
+                    toast.success(translate('maintenance.finished'));
+                  },
+                  error: () => toast.error(translate('maintenance.error')),
+                  finalize: () => patchState(store, {saving: false}),
+                }),
+              ),
+            ),
+          ),
+        ),
+      ),
+      saveUpdate: rxMethod<{id: string; updateId?: string; body: string; onSaved: () => void}>(
+        exhaustMap(({id, updateId, body, onSaved}) => {
+          patchState(store, {savingUpdate: true});
+          const request = updateId
+            ? api.put('/v1/maintenance/{id}/updates/{updateId}', {
+                params: {path: {id, updateId}},
+                body: {body},
+              })
+            : api.post('/v1/maintenance/{id}/updates', {params: {path: {id}}, body: {body}});
+          return request.pipe(
+            tapResponse({
+              next: ({updates}) => {
+                patchState(
+                  store,
+                  replaceUpdates(id, () => updates),
+                );
+                onSaved();
+                toast.success(
+                  translate(updateId ? 'maintenance.updateSaved' : 'maintenance.published'),
+                );
+              },
+              error: () => toast.error(translate('maintenance.error')),
+              finalize: () => patchState(store, {savingUpdate: false}),
+            }),
+          );
+        }),
+      ),
+      deleteUpdate: rxMethod<{id: string; updateId: string}>(
+        exhaustMap(({id, updateId}) =>
+          confirmDeleteDialog$(
+            translate('maintenance.confirmDeleteUpdate.title'),
+            translate('maintenance.confirmDeleteUpdate.description'),
+          ).pipe(
+            switchMap(() =>
+              api
+                .delete('/v1/maintenance/{id}/updates/{updateId}', {
+                  params: {path: {id, updateId}},
+                })
+                .pipe(
+                  tapResponse({
+                    next: () => {
+                      patchState(
+                        store,
+                        replaceUpdates(id, (updates) => updates.filter((it) => it.id !== updateId)),
+                      );
+                      toast.success(translate('maintenance.updateDeleted'));
+                    },
+                    error: () => toast.error(translate('maintenance.error')),
+                  }),
+                ),
+            ),
+          ),
+        ),
+      ),
+    }),
+  ),
 );
