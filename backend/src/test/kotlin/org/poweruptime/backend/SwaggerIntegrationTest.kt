@@ -92,10 +92,23 @@ class SwaggerEnabledIntegrationTest(@Autowired private val mockMvc: MockMvc) : B
                 name to schema.at("/discriminator/mapping").properties().associate { it.key to it.value.asString() }
             }
 
-        assertThat(mappings.keys).contains("MonitorData", "NotificationMethodData")
-        assertThat(mappings["MonitorData"]).containsEntry("PING", "#/components/schemas/PingMonitorDataRecord")
-        assertThat(mappings["NotificationMethodData"])
-            .containsEntry("APPRISE", "#/components/schemas/AppriseNotificationMethodDataRecord")
+        assertThat(mappings["MonitorData"]).isEqualTo(
+            mapOf(
+                "DNS" to "#/components/schemas/DnsMonitorDataRecord",
+                "HTTP" to "#/components/schemas/HttpMonitorDataRecord",
+                "PING" to "#/components/schemas/PingMonitorDataRecord",
+                "PUSH" to "#/components/schemas/PushMonitorDataRecord",
+                "SSL_CERTIFICATE" to "#/components/schemas/SSLCertificateMonitorDataRecord",
+            ),
+        )
+        assertThat(mappings["NotificationMethodData"]).isEqualTo(
+            mapOf(
+                "APPRISE" to "#/components/schemas/AppriseNotificationMethodDataRecord",
+                "DISCORD" to "#/components/schemas/DiscordNotificationMethodDataRecord",
+                "EMAIL" to "#/components/schemas/EmailNotificationMethodDataRecord",
+                "SLACK" to "#/components/schemas/SlackNotificationMethodDataRecord",
+            ),
+        )
 
         mappings.forEach { (name, mapping) ->
             val property = schemas.at("/$name/discriminator/propertyName").asString()
