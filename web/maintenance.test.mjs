@@ -5,6 +5,11 @@ import test from 'node:test';
 
 import {allPages} from './src/app/pages/home/maintenance/all-pages.ts';
 import {
+  addMinutes,
+  currentTime,
+  formatMinutes,
+  moveEnd,
+  resolveSchedule,
   toDateTimeLocal,
   toInstant,
   toInstantOrKeep,
@@ -48,4 +53,74 @@ test('loads monitors across page boundaries including the final partial page', a
     ),
   );
   assert.deepEqual(items, monitors);
+});
+
+const NOW = Date.parse('2027-01-15T10:00:00Z');
+const schedule = (value, stored) =>
+  resolveSchedule(
+    {
+      startNow: false,
+      startsAt: '2027-01-15T12:00',
+      openEnded: false,
+      endsAt: '2027-01-15T13:00',
+      timeZone: 'Europe/Vienna',
+      ...value,
+    },
+    stored,
+    NOW,
+  );
+
+test('resolves scheduled, immediate and open-ended maintenance', () => {
+  assert.deepEqual(schedule({}), {
+    startsAt: '2027-01-15T11:00:00Z',
+    endsAt: '2027-01-15T12:00:00Z',
+  });
+  assert.deepEqual(schedule({startNow: true, startsAt: ''}), {endsAt: '2027-01-15T12:00:00Z'});
+  assert.deepEqual(schedule({openEnded: true, endsAt: ''}), {startsAt: '2027-01-15T11:00:00Z'});
+});
+
+test('explains what is wrong with a schedule', () => {
+  assert.equal(schedule({startsAt: ''}).startError, 'startRequired');
+  assert.equal(schedule({startsAt: '2027-03-28T02:30'}).startError, 'invalidTime');
+  assert.equal(schedule({endsAt: ''}).endError, 'endRequired');
+  assert.equal(schedule({endsAt: '2027-10-31T02:30'}).endError, 'invalidTime');
+  assert.equal(schedule({endsAt: '2027-01-15T12:00'}).endError, 'endBeforeStart');
+  assert.equal(schedule({startNow: true, endsAt: '2027-01-15T11:00'}).endError, 'endInPast');
+});
+
+test('active maintenance keeps its start and can not be shortened', () => {
+  const stored = {
+    active: true,
+    startsAt: '2027-01-15T09:00:30Z',
+    endsAt: '2027-01-15T12:00:30Z',
+    timeZone: 'Europe/Vienna',
+  };
+  assert.deepEqual(schedule({startsAt: ''}, stored), {
+    startsAt: stored.startsAt,
+    endsAt: stored.endsAt,
+  });
+  assert.equal(schedule({endsAt: '2027-01-15T12:30'}, stored).endError, 'cannotShorten');
+  assert.equal(schedule({endsAt: '2027-01-15T14:00'}, stored).endsAt, '2027-01-15T13:00:00Z');
+});
+
+test('moves the end with the start, also across a clock change', () => {
+  const zone = 'Europe/Vienna';
+  assert.equal(
+    moveEnd('2027-01-15T12:00', '2027-01-16T22:30', '2027-01-15T14:00', zone),
+    '2027-01-17T00:30',
+  );
+  assert.equal(addMinutes('2027-03-28T01:30', 60, zone), '2027-03-28T03:30');
+  // Nothing to keep if the end was before the start
+  assert.equal(
+    moveEnd('2027-01-15T12:00', '2027-01-16T12:00', '2027-01-15T11:00', zone),
+    '2027-01-15T11:00',
+  );
+});
+
+test('rounds the current time up and formats durations', () => {
+  const now = Date.parse('2027-01-15T10:20:30Z');
+  assert.equal(currentTime('Europe/Vienna', 'minute', now), '2027-01-15T11:21');
+  assert.equal(currentTime('Europe/Vienna', 'hour', now), '2027-01-15T12:00');
+  assert.equal(formatMinutes(90, 'en'), '1 hour 30 minutes');
+  assert.equal(formatMinutes(1440, 'de'), '1 Tag');
 });

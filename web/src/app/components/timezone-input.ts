@@ -20,7 +20,7 @@ import {GroupedTimezones} from '@app/services';
 
 @Component({
   template: `
-    <hlm-combobox [(value)]="value" autoFocus="first-tabbable">
+    <hlm-combobox [(value)]="value" [disabled]="isDisabled()" autoFocus="first-tabbable">
       <hlm-combobox-trigger class="w-full justify-between font-normal">
         <span hlmComboboxValue></span>
       </hlm-combobox-trigger>

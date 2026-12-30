@@ -34,6 +34,8 @@ export class Editor implements ControlValueAccessor {
 
   placeholder = input<string>('');
   autocompleteVariables = input<string[]>();
+  /** Lower and with fewer tools, for forms with other fields */
+  compact = input(false);
 
   init = computed(() => {
     const currentTheme = this.themeService.resolvedTheme();
@@ -44,12 +46,14 @@ export class Editor implements ControlValueAccessor {
       base_url: '/tinymce', // Root for resources
       suffix: '.min', // Suffix to use when loading resources
       plugins: 'advlist link image lists wordcount table searchreplace emoticons autoresize',
-      toolbar:
-        'undo redo | styles | bold italic underline strikethrough | ' +
-        'alignleft aligncenter alignright alignjustify | bullist numlist | ' +
-        'outdent indent | link image table emoticons',
+      toolbar: this.compact()
+        ? 'bold italic underline | bullist numlist | link image table emoticons | styles'
+        : 'undo redo | styles | bold italic underline strikethrough | ' +
+          'alignleft aligncenter alignright alignjustify | bullist numlist | ' +
+          'outdent indent | link image table emoticons',
+      min_height: this.compact() ? 180 : undefined,
       max_height: 700,
-      menubar: 'edit insert format table',
+      menubar: this.compact() ? false : 'edit insert format table',
       skin: currentTheme === 'dark' ? 'oxide-dark' : 'oxide',
       content_css: currentTheme === 'dark' ? 'dark' : 'default',
       menu: {
