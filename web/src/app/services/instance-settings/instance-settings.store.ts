@@ -51,15 +51,20 @@ export const InstanceSettingsStore = signalStore(
             })
             .pipe(
               // One after the other, because each answer contains all settings
-              switchMap((settings) =>
+              switchMap((saved) =>
                 api
                   .put('/v1/instance-settings/isUserAllowedToCreateApiTokens', {
                     body: {it: isUserAllowedToCreateApiTokens},
                   })
                   .pipe(
                     catchError((error) => {
-                      // The first setting is saved nevertheless
-                      patchState(store, {settings});
+                      // The first setting is saved nevertheless. The others can be newer than this answer.
+                      patchState(store, ({settings}) => ({
+                        settings: settings && {
+                          ...settings,
+                          isUserAllowedToCreateTeams: saved.isUserAllowedToCreateTeams,
+                        },
+                      }));
                       return throwError(() => error);
                     }),
                   ),

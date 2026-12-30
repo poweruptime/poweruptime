@@ -125,6 +125,12 @@ test('keeps the duration while the clock repeats an hour', async ({page}, testIn
     endsAt: new Date(start + 15 * 60_000).toISOString(),
   });
   await page.goto(`/t/${teamId}/maintenance/${id}`);
+  // The page can still scroll a bit until the editors are loaded
+  const editors = page.locator('pu-editor iframe');
+  await expect(editors).toHaveCount(2);
+  for (const editor of await editors.all()) {
+    await expect(editor.contentFrame().locator('body[contenteditable=true]')).toBeVisible();
+  }
 
   await page.getByRole('button', {name: '1 hr', exact: true}).click();
   await expect(page.locator('#ends-at-time')).toHaveValue('02:30');
@@ -137,6 +143,19 @@ test('keeps the duration while the clock repeats an hour', async ({page}, testIn
   // Typed in, it could be either of the two
   await page.locator('#ends-at-time').fill('02:45');
   await expect(page.locator('#maintenance-summary')).toHaveText('');
+});
+
+test('explains that the end has passed while the form was open', async ({page}, testInfo) => {
+  const name = `E2E late ${testInfo.project.name} ${Date.now()}`;
+  const {teamId, create} = await prepare(page, name);
+  const id = await create(name, 60);
+  await page.goto(`/t/${teamId}/maintenance/${id}`);
+  await expect(page.locator('#maintenance-summary')).toContainText('1 hour');
+  await expect(page.locator('#maintenance-submit')).toBeEnabled();
+
+  await page.clock.setFixedTime(Date.now() + 3 * 60 * 60_000);
+  await page.locator('#maintenance-submit').click();
+  await expect(page.getByText('The end must be in the future.')).toBeVisible();
 });
 
 test('extends active maintenance', async ({page}, testInfo) => {

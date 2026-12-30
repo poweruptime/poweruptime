@@ -619,7 +619,12 @@ export class MaintenanceEditPage implements OnInit {
     () => this.submitted() && !this.isActive() && !this.selectedMonitorIds().length,
   );
 
-  private readonly schedule = computed(() => this.resolveSchedule());
+  /** Checks the schedule again, because the end can pass without a change to the form */
+  private readonly checkedAt = signal(Date.now());
+  private readonly schedule = computed(() => {
+    this.checkedAt();
+    return resolveSchedule(this.value(), this.storedSchedule());
+  });
   protected readonly startError = computed(() => this.errorKey(this.schedule().startError));
   protected readonly endError = computed(() => this.errorKey(this.schedule().endError));
   protected readonly startsInPast = computed(() => {
@@ -793,10 +798,6 @@ export class MaintenanceEditPage implements OnInit {
     return maintenance && {...maintenance, active: maintenance.state === 'ACTIVE'};
   }
 
-  private resolveSchedule() {
-    return resolveSchedule(this.value(), this.storedSchedule());
-  }
-
   private errorKey(error: ReturnType<typeof resolveSchedule>['startError']) {
     if (!error) return undefined;
     // An empty field is only a mistake once the form is submitted
@@ -825,8 +826,8 @@ export class MaintenanceEditPage implements OnInit {
     if (!teamId || this.maintenanceStore.saving() || !this.canEdit() || this.isLoadingMonitors()) {
       return;
     }
-    // Resolved again, because time has passed since the last change
-    const {startsAt, endsAt, startError, endError} = this.resolveSchedule();
+    this.checkedAt.set(Date.now());
+    const {startsAt, endsAt, startError, endError} = this.schedule();
     const monitorIds = this.selectedMonitorIds();
     if (this.form.invalid || startError || endError || (!this.isActive() && !monitorIds.length)) {
       this.showErrors();

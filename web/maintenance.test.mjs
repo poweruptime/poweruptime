@@ -118,6 +118,17 @@ test('moves the end with the start', () => {
     moveEnd(value({startsAt: '2027-01-16T22:30'}), '2027-01-15T12:00'),
     '2027-01-16T23:30:00Z',
   );
+  // Including the seconds, which the fields do not show
+  const stored = {
+    active: false,
+    startsAt: '2027-01-15T11:00:30Z',
+    endsAt: '2027-01-15T13:00:00Z',
+    timeZone: 'Europe/Vienna',
+  };
+  assert.equal(
+    moveEnd(value({startsAt: '2027-01-15T12:30'}), '2027-01-15T12:00', stored),
+    '2027-01-15T13:29:30Z',
+  );
   // Nothing to keep if the end was before the start
   assert.equal(moveEnd(value({endsAt: '2027-01-15T11:00'}), '2027-01-15T12:00'), undefined);
 });

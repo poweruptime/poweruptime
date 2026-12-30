@@ -27,6 +27,10 @@ import {ThemeService} from 'dfx-theme';
     },
   ],
   imports: [EditorComponent, FormsModule],
+  host: {
+    // The height of `min_height`, so that the page does not move under the pointer once the editor is loaded
+    '[class]': "compact() ? 'block min-h-[180px]' : ''",
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Editor implements ControlValueAccessor {
@@ -51,6 +55,8 @@ export class Editor implements ControlValueAccessor {
         : 'undo redo | styles | bold italic underline strikethrough | ' +
           'alignleft aligncenter alignright alignjustify | bullist numlist | ' +
           'outdent indent | link image table emoticons',
+      // It starts with 400 otherwise, until it is resized to its content
+      height: this.compact() ? 180 : undefined,
       min_height: this.compact() ? 180 : undefined,
       max_height: 700,
       menubar: this.compact() ? false : 'edit insert format table',

@@ -129,6 +129,7 @@ function addMinutes(instant: string, minutes: number) {
   return Temporal.Instant.from(instant).add({minutes}).toString();
 }
 
+/** Rounded, only to show it */
 export function minutesBetween(start: string, end: string) {
   return Math.round((Date.parse(end) - Date.parse(start)) / 60_000);
 }
@@ -164,11 +165,12 @@ export function endAfter(
  */
 export function moveEnd(value: ScheduleValue, previousStart: string, stored?: StoredSchedule) {
   try {
-    const duration = minutesBetween(
+    const previous = Temporal.Instant.from(
       startInstant({...value, startsAt: previousStart}, stored),
-      endInstant(value, stored),
     );
-    return duration > 0 ? addMinutes(startInstant(value, stored), duration) : undefined;
+    const duration = previous.until(endInstant(value, stored));
+    if (duration.sign <= 0) return undefined;
+    return Temporal.Instant.from(startInstant(value, stored)).add(duration).toString();
   } catch {
     return undefined;
   }

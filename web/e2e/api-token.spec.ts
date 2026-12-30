@@ -221,28 +221,62 @@ test('system admins allow users to create API tokens', async ({page}) => {
   await expect(apiTokens).toBeChecked();
 });
 
-test('shows which permissions were saved if only the first one was', async ({page}) => {
-  await page.route(/\/api\/v1\/instance-settings(\/isUser\w+)?$/, async (route) => {
-    const settings = {isUserAllowedToCreateTeams: false, isUserAllowedToCreateApiTokens: false};
-    const request = route.request();
-    if (request.method() === 'GET') {
-      const response = await route.fetch();
-      await route.fulfill({response, json: {...(await response.json()), ...settings}});
-    } else if (request.url().endsWith('/isUserAllowedToCreateTeams')) {
-      settings.isUserAllowedToCreateTeams = true;
-      await route.fulfill({status: 202, json: {timezone: 'UTC', ...settings}});
-    } else {
-      await route.fulfill({status: 500});
-    }
-  });
-  await page.goto('/settings');
+test('keeps everything that was saved if only the second permission fails', async ({page}) => {
+  const settings = {
+    timezone: 'UTC',
+    showNewVersionDialog: false,
+    trustOAuthProviderMFA: false,
+    isUserAllowedToCreateTeams: false,
+    isUserAllowedToCreateApiTokens: false,
+  };
+  let fail = () => {};
+  const failed = new Promise<void>((resolve) => (fail = resolve));
+  await page.route(
+    /\/instance-settings(\/(timezone|show\w+|trust\w+|isUser\w+))?$/,
+    async (route) => {
+      const request = route.request();
+      const key = request.url().split('/').pop()!;
+      if (request.method() === 'GET') {
+        const response = await route.fetch();
+        await route.fulfill({response, json: {...(await response.json()), ...settings}});
+      } else if (key === 'isUserAllowedToCreateApiTokens') {
+        await failed;
+        await route.fulfill({status: 500});
+      } else {
+        Object.assign(settings, {[key]: request.postDataJSON().it});
+        await route.fulfill({status: 202, json: settings});
+      }
+    },
+  );
+  const answer = (key: string) => page.waitForResponse((it) => it.url().endsWith(`/${key}`));
+  const save = (form: string) =>
+    page.locator(form).getByRole('button', {name: 'Save'}).first().click();
+  await page.goto('/profile');
+  await page.locator('a[href="/settings"]').first().click();
 
   const teams = page.getByRole('switch', {name: 'Allow users to create teams'});
   const apiTokens = page.getByRole('switch', {name: 'Allow users to create API tokens'});
+  const versionDialog = page.locator('#showNewVersionDialog');
   await teams.click();
   await apiTokens.click();
-  await page.locator('#permissions-form').getByRole('button', {name: 'Save'}).click();
+  const firstSaved = answer('isUserAllowedToCreateTeams');
+  const secondFailed = answer('isUserAllowedToCreateApiTokens');
+  await save('#permissions-form');
+  await firstSaved;
 
-  await expect(apiTokens).not.toBeChecked();
+  // Another form is saved before the second permission fails
+  await versionDialog.click();
+  const otherSaved = answer('showNewVersionDialog');
+  await save('#general-form');
+  await otherSaved;
+  fail();
+  await secondFailed;
+
+  // The settings are not loaded again when the page is opened again
+  await page.goBack();
+  await expect(page).toHaveURL(/profile/);
+  await page.goForward();
   await expect(teams).toBeChecked();
+  await expect(apiTokens).not.toBeChecked();
+  await expect(versionDialog).toBeChecked();
 });
