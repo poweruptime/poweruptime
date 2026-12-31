@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0
+
+### Minor Changes
+
+- 45db50d: Use the poweruptime API from scripts and pipelines with API tokens. Create a token in your profile or team settings, limit it to one team and the permissions it needs, and choose when it expires. Team admins can see and revoke all tokens of their team. Only system admins can create tokens until you allow it for all users in the instance settings.
+- 45db50d: Call the API from your server or CI with `purl`, a small script that only needs `curl`. Requests with an API token no longer need a team ID.
+- 56562c1: Schedule maintenance for selected monitors or start it immediately. Choose when to notify your team, pause checks or adjust alerts, and extend or end maintenance as needed. Publish a description and timestamped updates on status pages while keeping internal notes private.
+- 43fc881: Enable HTTP/3 for the web app and API in production Docker Compose deployments. Traefik now binds UDP port 443 alongside TCP port 443. Allow inbound UDP traffic on port 443 to use HTTP/3.
+
 ## 0.7.0
 
 ### Minor Changes

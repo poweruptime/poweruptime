@@ -4,7 +4,7 @@
 set -eu
 
 # Updated by scripts/release.mjs
-PURL_VERSION="0.7.0"
+PURL_VERSION="0.8.0"
 
 EXIT_API=1
 EXIT_USAGE=2

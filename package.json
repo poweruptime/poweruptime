@@ -1,6 +1,6 @@
 {
   "name": "poweruptime",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "scripts": {
     "web:build": "pnpm -C web build",
     "web:build:docker": "pnpm -C web build:docker",
