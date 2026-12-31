@@ -157,7 +157,7 @@ export class PingChartFilter {
   protected readonly endDate = computed(() => (this.end() ? new Date(this.end()!) : undefined));
 
   protected readonly pingChartEmpty = computed(() =>
-    this.checkResultsPingStore.data()?.data?.every((it) => it.value === 0),
+    this.checkResultsPingStore.data()?.data?.every((it) => (it.value ?? null) === null),
   );
 
   protected readonly validDateRange = injectDateRangeValidator(31, this.start, this.end);

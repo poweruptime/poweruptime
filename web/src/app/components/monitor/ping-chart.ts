@@ -20,7 +20,7 @@ const monotone = d3Curve(curveMonotoneX);
 
 /** Ping timeline whose missing measurements are null, rendered as gaps. */
 export type PingChartData = Omit<BackendType['PingTimelineResponse'], 'data'> & {
-  data: {name: string; value: number | null}[];
+  data: {name: string; value?: number | null}[];
 };
 
 @Component({
