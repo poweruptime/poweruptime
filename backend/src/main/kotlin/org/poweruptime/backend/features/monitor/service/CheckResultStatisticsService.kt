@@ -274,11 +274,11 @@ fun calculateHistoricalUptime(
     timeOption: TimeOption,
 ): BigDecimal {
     val daysCount = (timeOption.hours / HOURS_PER_DAY).toInt()
-    // Ensure the list is large enough
-    if (daysCount > historicalDayUptimes.size) {
+    // With a shorter history, this is the uptime of the days there are
+    val days = historicalDayUptimes.take(daysCount)
+    if (days.isEmpty()) {
         return BigDecimal("100.000")
     }
-    val days = historicalDayUptimes.take(daysCount)
     val totalUptime = days.fold(BigDecimal.ZERO) { acc, day -> acc + day.uptime }
     return totalUptime.divide(BigDecimal(days.size), PRECISION_SCALE, RoundingMode.HALF_UP)
 }

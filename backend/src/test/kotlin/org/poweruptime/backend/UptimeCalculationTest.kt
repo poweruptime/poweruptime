@@ -334,18 +334,43 @@ class UptimeCalculationTest {
         }
 
         @Test
-        fun `test incorrect list`() {
+        fun `test history shorter than time option`() {
             assertThat(
                 calculateHistoricalUptime(
                     listOf(
                         getTestHistoricalDayUptimeRecord(
                             date = date_12_12_2024,
-                            uptime = BigDecimal("100.000"),
+                            uptime = BigDecimal("50.000"),
                         ),
                     ),
                     TimeOption.THREE_DAYS,
                 ),
-            ).isEqualTo(BigDecimal("100.000"))
+            ).isEqualTo(BigDecimal("50.000"))
+        }
+
+        @Test
+        fun `test one year with a full history`() {
+            // Today and the 365 days before are all there is
+            val days = (0L..365L).map {
+                getTestHistoricalDayUptimeRecord(
+                    date = date_12_12_2024.minusDays(it),
+                    uptime = BigDecimal(if (it < 73) "0" else "100"),
+                )
+            }
+
+            assertThat(calculateHistoricalUptime(days, TimeOption.ONE_YEAR)).isEqualTo(BigDecimal("80.000"))
+        }
+
+        @Test
+        fun `test one year with 200 days of history`() {
+            val days = (0L until 200L).map {
+                getTestHistoricalDayUptimeRecord(
+                    date = date_12_12_2024.minusDays(it),
+                    uptime = BigDecimal(if (it < 50) "0" else "100"),
+                )
+            }
+
+            assertThat(calculateHistoricalUptime(days, TimeOption.ONE_YEAR)).isEqualTo(BigDecimal("75.000"))
         }
 
         @Test
