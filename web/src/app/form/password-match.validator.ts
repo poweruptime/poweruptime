@@ -4,7 +4,8 @@ export function passwordMatchValidator(control: AbstractControl): {mismatch: tru
   const newPassword = control.get('newPassword')?.value as string | null;
   const confirmPassword = control.get('confirmPassword')?.value as string | null;
 
-  return !!newPassword && !!confirmPassword && newPassword === confirmPassword
+  // Empty fields are reported by their own required validator
+  return !newPassword || !confirmPassword || newPassword === confirmPassword
     ? null
     : {mismatch: true};
 }

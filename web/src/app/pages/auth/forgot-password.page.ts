@@ -128,7 +128,10 @@ import {ForgotPasswordStore} from '@app/services';
                 }
               </hlm-field>
 
-              @if (resetPasswordForm.controls.newPassword.errors?.['mismatch']) {
+              @if (
+                resetPasswordForm.controls.newPassword.controls.confirmPassword.touched &&
+                resetPasswordForm.controls.newPassword.errors?.['mismatch']
+              ) {
                 <hlm-field-error>
                   {{ 'form.validation.passwordMismatch' | transloco }}
                 </hlm-field-error>

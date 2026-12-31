@@ -133,7 +133,10 @@ import {AuthStore} from '@app/services';
               }
             </hlm-field>
 
-            @if (form.controls.newPassword.errors?.['mismatch']) {
+            @if (
+              form.controls.newPassword.controls.confirmPassword.touched &&
+              form.controls.newPassword.errors?.['mismatch']
+            ) {
               <hlm-field-error>
                 {{ 'form.validation.passwordMismatch' | transloco }}
               </hlm-field-error>
