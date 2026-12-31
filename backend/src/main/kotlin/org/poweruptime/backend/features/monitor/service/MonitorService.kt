@@ -48,6 +48,8 @@ import org.poweruptime.backend.features.tag.TagService
 import org.poweruptime.backend.features.team.model.Team
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionSynchronization
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.time.Instant
 
 @Suppress("TooManyFunctions")
@@ -202,7 +204,8 @@ class MonitorService(
                         ),
                     )
                 }.also {
-                    it.monitor.stop().start()
+                    // Replaces the running schedule
+                    it.monitor.start()
                 }
         }
 
@@ -342,8 +345,15 @@ class MonitorService(
         monitor.stop()
     }
 
+    /** Starts the schedule after the commit, because its first check can run before that and needs the monitor. */
     private fun MonitorRecord.start(booting: Boolean = false): MonitorRecord = apply {
-        monitorScheduler.start(this, booting)
+        TransactionSynchronizationManager.registerSynchronization(
+            object : TransactionSynchronization {
+                override fun afterCommit() {
+                    monitorScheduler.start(this@start, booting)
+                }
+            },
+        )
     }
 
     private fun MonitorRecord.stop(): MonitorRecord = apply {

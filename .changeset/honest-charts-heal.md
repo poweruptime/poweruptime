@@ -8,3 +8,4 @@ Fixes
 - A rising ping is shown in red and a falling ping in green, not the other way around.
 - The ping chart shows a gap during an outage instead of a ping of 0 ms.
 - Days with less than 90% uptime are no longer green in the uptime heatmap.
+- A new monitor no longer misses its first check.
