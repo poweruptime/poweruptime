@@ -10,3 +10,4 @@ Fixes
 - Days with less than 90% uptime are no longer green in the uptime heatmap.
 - A new monitor no longer misses its first check.
 - Password forms only show that the passwords do not match after both were entered.
+- Deleted monitors are no longer listed in notification methods. A restored monitor still gets its notification methods back, even if they were saved in the meantime.

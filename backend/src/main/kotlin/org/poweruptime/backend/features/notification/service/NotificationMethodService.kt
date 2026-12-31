@@ -1,9 +1,13 @@
 package org.poweruptime.backend.features.notification.service
 
+import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inSubQuery
+import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insertAndGetId
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.update
 import org.poweruptime.backend.core.domain.Page
 import org.poweruptime.backend.core.domain.deleteById
@@ -20,6 +24,7 @@ import org.poweruptime.backend.core.utils.NANO_ID_SMALL_LENGTH
 import org.poweruptime.backend.core.utils.RandomGenerator
 import org.poweruptime.backend.features.authentication.permission.ensureAllInTeam
 import org.poweruptime.backend.features.monitor.model.CheckResultRecord
+import org.poweruptime.backend.features.monitor.model.Monitor
 import org.poweruptime.backend.features.monitor.model.MonitorRecord
 import org.poweruptime.backend.features.monitor.model.MonitorStatus
 import org.poweruptime.backend.features.monitor.model.MonitorType
@@ -135,8 +140,10 @@ class NotificationMethodService(
                 .getByPublicId(dto.monitorIds)
                 .ensureAllInTeam(notificationMethod.teamId) { monitor -> monitor.teamId }
                 .map { monitor -> monitor.id }
+            // Keeps deleted monitors connected, so that they get their notification methods back when restored
             MonitorNotificationMethod.deleteWhere {
-                MonitorNotificationMethod.notificationMethodId eq notificationMethod.id
+                (MonitorNotificationMethod.notificationMethodId eq notificationMethod.id) and
+                    (monitorId inSubQuery Monitor.select(Monitor.id).where { Monitor.deleted.isNull() })
             }
 
             MonitorNotificationMethod.batchInsert(monitorIds) { monitorId ->
