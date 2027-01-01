@@ -11,6 +11,7 @@
 /web/.angular
 /web/node_modules
 /web/dist
+/web/ui-review/output
 
 build.gradle.kts
 gradlew

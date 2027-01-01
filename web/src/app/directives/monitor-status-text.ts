@@ -12,9 +12,15 @@ import {BackendType} from '@app/api';
     // DOWN (red)
     '[class.text-red-700]': 'status() === "DOWN"',
     '[class.dark:text-red-400]': 'status() === "DOWN"',
-    // PENDING / MAINTENANCE / PAUSED (blue)
-    '[class.text-blue-700]': '["PENDING","MAINTENANCE","PAUSED"].includes(status())',
-    '[class.dark:text-blue-400]': '["PENDING","MAINTENANCE","PAUSED"].includes(status())',
+    // MAINTENANCE (blue)
+    '[class.text-blue-700]': 'status() === "MAINTENANCE"',
+    '[class.dark:text-blue-400]': 'status() === "MAINTENANCE"',
+    // PENDING (amber)
+    '[class.text-amber-700]': 'status() === "PENDING"',
+    '[class.dark:text-amber-400]': 'status() === "PENDING"',
+    // PAUSED (gray)
+    '[class.text-zinc-700]': 'status() === "PAUSED"',
+    '[class.dark:text-zinc-400]': 'status() === "PAUSED"',
   },
 })
 export class MonitorStatusText {

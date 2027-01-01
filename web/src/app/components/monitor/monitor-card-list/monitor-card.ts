@@ -10,12 +10,12 @@ import {HlmCardImports} from '@spartan-ng/helm/card';
 import {HlmContextMenuImports} from '@spartan-ng/helm/context-menu';
 import {HlmDropdownMenuImports} from '@spartan-ng/helm/dropdown-menu';
 import {HlmSkeletonImports} from '@spartan-ng/helm/skeleton';
-import {DfxLowerCaseExceptFirstLettersPipe} from 'dfx-helper';
 
 import type {BackendType} from '@app/api';
-import {MonitorStatusTextBackground, Tag} from '@app/directives';
+import {Tag} from '@app/directives';
 import {LastCheckResultsStore, MonitorActionStore} from '@app/services';
 
+import {MonitorStatus} from '../monitor-status';
 import {UptimeTimeline} from '../uptime-timeline';
 
 @Component({
@@ -36,16 +36,7 @@ import {UptimeTimeline} from '../uptime-timeline';
             {{ _monitor.name }}
           </h3>
 
-          <span
-            class="rounded-4xl px-2 py-0.5 text-sm"
-            [monitor-status-text-background]="_monitor.status"
-            mono>
-            @if (_monitor.status === 'UP') {
-              {{ _monitor.oneDayUptime }}
-            } @else {
-              {{ _monitor.status | s_lowerCaseAllExceptFirstLetter }}
-            }
-          </span>
+          <pu-monitor-status [status]="_monitor.status" [uptime]="_monitor.oneDayUptime" />
         </div>
 
         @let _isHovering = isHovering();
@@ -145,10 +136,9 @@ import {UptimeTimeline} from '../uptime-timeline';
   imports: [
     RouterLink,
     UptimeTimeline,
-    MonitorStatusTextBackground,
+    MonitorStatus,
     Tag,
     RouterLinkActive,
-    DfxLowerCaseExceptFirstLettersPipe,
     TranslocoPipe,
     HlmSkeletonImports,
     HlmCardImports,

@@ -19,7 +19,7 @@ import {MonitorDetailsYearlyUptimeStore, PublicMonitorDetailStore} from '@app/se
         <div class="flex items-center gap-4">
           <h1 class="text-4xl font-bold">{{ monitor.name }}</h1>
 
-          <pu-monitor-status [status]="monitor.status" />
+          <pu-monitor-status [status]="monitor.status" size="lg" />
         </div>
 
         <section class="gap-2" hlmCard>

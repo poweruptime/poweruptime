@@ -1,12 +1,10 @@
 import {SlicePipe} from '@angular/common';
 import {ChangeDetectionStrategy, Component, computed, inject} from '@angular/core';
-import {FormsModule} from '@angular/forms';
 import {RouterLink} from '@angular/router';
 
 import {TranslocoPipe} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
-import {HlmInputGroupImports} from '@spartan-ng/helm/input-group';
 import {HlmLabelImports} from '@spartan-ng/helm/label';
 import {HlmSelectImports} from '@spartan-ng/helm/select';
 import {HlmSwitchImports} from '@spartan-ng/helm/switch';
@@ -18,87 +16,79 @@ import {IsTeamAdmin} from '@app/directives';
 import {NotificationMethodsStore, SelectedTeamStore} from '@app/services';
 import {arrayToParam, paramToArray} from '@app/util';
 
-import {TableFilter, hasActiveFilters} from '../table-filter';
+import {ListHeader} from '../list-header';
+import {SearchInput} from '../search-input';
+import {hasActiveFilters} from '../table-filter';
 import {NotificationMethodTable} from './notification-method-table';
 import {NotificationMethodsEmpty} from './notification-methods-empty';
 
 @Component({
   template: `
-    @if (notificationMethodsStore.isEmpty() && !hasActiveFilters()) {
-      <pu-notification-methods-empty />
-    } @else {
-      <div class="grid gap-2">
-        <pu-table-filter>
-          <a *isTeamAdmin hlmBtn routerLink="new" head>
-            {{ 'notificationMethod.edit.create' | transloco }}
-          </a>
-
-          <div class="flex justify-end">
-            <label
-              class="inline-flex min-w-40 items-center justify-end"
-              hlmLabel
-              for="showDuplicates">
-              {{ 'notificationMethod.edit.useByDefault' | transloco }}
-              <hlm-switch class="mr-2" [(checked)]="useByDefaultFilter" inputId="showDuplicates" />
-            </label>
+    <div class="grid grid-cols-1 gap-4">
+      @let _isEmpty = notificationMethodsStore.isEmpty() && !hasActiveFilters();
+      <pu-list-header [title]="'general.notificationMethods' | transloco">
+        <div action>
+          @if (!_isEmpty) {
+            <a *isTeamAdmin hlmBtn routerLink="new">
+              <ng-icon class="text-[length:--spacing(4)]" name="bootstrapPlusCircle" />
+              {{ 'notificationMethod.edit.create' | transloco }}
+            </a>
+          }
+        </div>
+        @if (!_isEmpty) {
+          <div class="flex items-center gap-3">
+            <label hlmLabel for="types">{{ 'general.type' | transloco }}</label>
+            <hlm-select-multiple class="inline-block" [(value)]="typesFilter">
+              <hlm-select-trigger class="min-w-48" buttonId="types">
+                <hlm-select-placeholder>{{ 'general.all' | transloco }}</hlm-select-placeholder>
+                <ng-template hlmSelectValues let-values>
+                  <hlm-select-values-content>
+                    @for (value of values | slice: 0 : 2; track value) {
+                      {{ value }}{{ !$last ? ',' : '' }}
+                    }
+                    @if (values.length > 2) {
+                      (+{{ values.length - 2 }} more)
+                    }
+                  </hlm-select-values-content>
+                </ng-template>
+              </hlm-select-trigger>
+              <hlm-select-content *hlmSelectPortal>
+                <hlm-select-group>
+                  @for (type of types; track type.value) {
+                    <hlm-select-item [value]="type.value">{{ type.name }}</hlm-select-item>
+                  }
+                </hlm-select-group>
+              </hlm-select-content>
+            </hlm-select-multiple>
           </div>
 
-          <hlm-select-multiple class="inline-block" [(value)]="typesFilter">
-            <hlm-select-trigger class="min-w-48">
-              <hlm-select-placeholder>{{ 'general.type' | transloco }}</hlm-select-placeholder>
-              <ng-template hlmSelectValues let-values>
-                <hlm-select-values-content>
-                  @for (value of values | slice: 0 : 2; track value) {
-                    {{ value }}{{ !$last ? ',' : '' }}
-                  }
-                  @if (values.length > 2) {
-                    (+{{ values.length - 2 }} more)
-                  }
-                </hlm-select-values-content>
-              </ng-template>
-            </hlm-select-trigger>
-            <hlm-select-content *hlmSelectPortal>
-              <hlm-select-group>
-                @for (type of types; track type.value) {
-                  <hlm-select-item [value]="type.value">{{ type.name }}</hlm-select-item>
-                }
-              </hlm-select-group>
-            </hlm-select-content>
-          </hlm-select-multiple>
+          <pu-search-input [(value)]="searchFilter" />
 
-          <div class="min-w-72" hlmInputGroup>
-            <div hlmInputGroupAddon>
-              <ng-icon class="text-[length:--spacing(4)]" name="bootstrapSearch" />
-            </div>
-            <input
-              [(ngModel)]="searchFilter"
-              [placeholder]="'general.search' | transloco"
-              hlmInputGroupInput />
-            @if ((searchFilter()?.length ?? 0) > 0) {
-              <button (click)="searchFilter.set('')" hlmInputGroupButton type="button">
-                <ng-icon class="text-[length:--spacing(4)]" name="bootstrapXLg" />
-                <span class="sr-only">{{ 'general.clear' | transloco }}</span>
-              </button>
-            }
-          </div>
-        </pu-table-filter>
+          <label hlmLabel for="useByDefault">
+            <hlm-switch [(checked)]="useByDefaultFilter" inputId="useByDefault" />
+            {{ 'notificationMethod.edit.useByDefault' | transloco }}
+          </label>
+        }
+      </pu-list-header>
 
+      @if (_isEmpty) {
+        <pu-notification-methods-empty />
+      } @else {
         <pu-notification-method-table />
-      </div>
-    }
+      }
+    </div>
   `,
   selector: 'pu-notification-method-list',
   imports: [
-    FormsModule,
+    SearchInput,
+    ListHeader,
     RouterLink,
     TranslocoPipe,
     IsTeamAdmin,
-    TableFilter,
     NotificationMethodTable,
     HlmButtonImports,
     NgIcon,
     HlmSelectImports,
-    HlmInputGroupImports,
     HlmLabelImports,
     HlmSwitchImports,
     NotificationMethodsEmpty,

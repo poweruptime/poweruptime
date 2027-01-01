@@ -162,6 +162,7 @@
     "about": "Über",
     "activated": "Aktiviert",
     "admin": "Admin",
+    "all": "Alle",
     "backupCode": "Backup-Code",
     "backupCodes": "{{general.backupCode}}s",
     "body": "Body",
@@ -183,6 +184,7 @@
     "createdAt": "Erstellt am",
     "data": "Daten",
     "date": "Datum",
+    "default": "Standard",
     "delete": "Löschen",
     "deleteSelection": "Auswahl {{general.delete}}en",
     "deleted": "Gelöscht",
@@ -223,11 +225,15 @@
     "monitors": "Monitore",
     "name": "Name",
     "noDataAvailable": "Keine Daten verfügbar.",
+    "noResults": "Keine Ergebnisse",
+    "noResultsHint": "Nichts passt zu deinen Filtern.",
+    "notActivated": "Nicht aktiviert",
     "nothingFound": "Nichts gefunden :(",
     "notificationMethod": "Benachrichtigungsmethode",
     "notificationMethods": "Benachrichtigungsmethoden",
     "notifications": "Benachrichtigungen",
     "open": "Öffnen",
+    "openMenu": "Menü öffnen",
     "options": "Optionen",
     "overview": "Übersicht",
     "password": "Passwort",
@@ -242,6 +248,7 @@
     "public": "Öffentlich",
     "recycleBin": "Papierkorb",
     "redirecting": "Weiterleiten …",
+    "resetFilters": "Filter zurücksetzen",
     "restore": "Wiederherstellen",
     "restoreSuccess": "Element(e) erfolgreich wiederhergestellt.",
     "role": "Rolle",
@@ -406,7 +413,6 @@
     "notificationsDescription": "Gesendet über die Benachrichtigungsmethoden der betroffenen Monitore",
     "openEnded": "Kein geplantes Ende",
     "openEndedHint": "Bis du sie beendest",
-    "openMenu": "Wartungsmenü öffnen",
     "pickDate": "Datum wählen",
     "progress": "Wartung läuft.",
     "publicDescription": "Öffentliche Beschreibung · Statusseite",
@@ -509,7 +515,7 @@
       "retries": "{{retries}}× Wiederholungen"
     },
     "edit": {
-      "create": "Neuen {{general.monitor}} erstellen",
+      "create": "Neuer {{general.monitor}}",
       "dns": {
         "matches": {
           "label": "Übereinstimmungen",
@@ -564,7 +570,9 @@
     },
     "status": {
       "down": "Offline",
+      "maintenance": "Wartung",
       "paused": "Pausiert",
+      "pending": "Ausstehend",
       "up": "Online"
     }
   },
@@ -590,7 +598,7 @@
     },
     "list": {
       "empty": {
-        "createNotificationMethod": "Neue {{general.notificationMethod}} erstellen",
+        "createNotificationMethod": "Neue {{general.notificationMethod}}",
         "description": "PowerUptime hat noch keine Benachrichtigung gesendet. Richte {{general.notificationMethods}} ein oder schau dir die {{general.checks}} an.",
         "manageNotificationMethods": "{{general.notificationMethods}} verwalten",
         "openCheckResults": "{{general.checkResults}} öffnen",
@@ -606,7 +614,7 @@
         "urlHelp": "Weitere Infos findest du [link:webhookHelpUrl]hier[/link]."
       },
       "body": "Body-Vorlage",
-      "create": "Neue {{general.notificationMethod}} erstellen",
+      "create": "Neue {{general.notificationMethod}}",
       "discord": {
         "displayName": "Anzeigename",
         "url": "Discord-Webhook-{{general.url}}",
@@ -681,13 +689,17 @@
     },
     "settings": "{{general.profile}}-{{general.settings}}"
   },
+  "recycleBin": {
+    "empty": "Nichts gelöscht",
+    "emptyHint": "Gelöschte Einträge erscheinen hier und können wiederhergestellt werden."
+  },
   "refreshIn": {
     "lastUpdate": "Letztes Update: {{value}}",
     "refreshIn": "Aktualisierung in {{value}} Sekunden."
   },
   "statusPage": {
     "edit": {
-      "create": "Neue {{general.statusPage}} erstellen",
+      "create": "Neue {{general.statusPage}}",
       "domainNames": {
         "enter": "{{general.domainName}} eingeben",
         "inUse": "Folgende Domain-Namen sind bereits vergeben: „{{domainNames}}“",
@@ -714,7 +726,7 @@
     },
     "list": {
       "empty": {
-        "createStatusPage": "Neue {{general.statusPage}} erstellen",
+        "createStatusPage": "Neue {{general.statusPage}}",
         "description": "Du hast noch keine {{general.statusPages}} erstellt. Lege jetzt deine erste an.",
         "openMonitors": "Zurück zu {{general.monitors}}",
         "title": "Noch keine {{general.statusPages}}."

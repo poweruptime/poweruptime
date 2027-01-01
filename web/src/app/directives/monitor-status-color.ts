@@ -16,11 +16,21 @@ import {BackendType} from '@app/api';
     '[class.text-red-700]': 'status() === "DOWN"',
     '[class.dark:bg-red-950]': 'status() === "DOWN"',
     '[class.dark:text-red-400]': 'status() === "DOWN"',
-    // PENDING / MAINTENANCE / PAUSED (blue)
-    '[class.bg-blue-50]': '["PENDING","MAINTENANCE","PAUSED"].includes(status())',
-    '[class.text-blue-700]': '["PENDING","MAINTENANCE","PAUSED"].includes(status())',
-    '[class.dark:bg-blue-950]': '["PENDING","MAINTENANCE","PAUSED"].includes(status())',
-    '[class.dark:text-blue-400]': '["PENDING","MAINTENANCE","PAUSED"].includes(status())',
+    // MAINTENANCE (blue)
+    '[class.bg-blue-50]': 'status() === "MAINTENANCE"',
+    '[class.text-blue-700]': 'status() === "MAINTENANCE"',
+    '[class.dark:bg-blue-950]': 'status() === "MAINTENANCE"',
+    '[class.dark:text-blue-400]': 'status() === "MAINTENANCE"',
+    // PENDING (amber)
+    '[class.bg-amber-50]': 'status() === "PENDING"',
+    '[class.text-amber-700]': 'status() === "PENDING"',
+    '[class.dark:bg-amber-950]': 'status() === "PENDING"',
+    '[class.dark:text-amber-400]': 'status() === "PENDING"',
+    // PAUSED (gray)
+    '[class.bg-zinc-50]': 'status() === "PAUSED"',
+    '[class.text-zinc-700]': 'status() === "PAUSED"',
+    '[class.dark:bg-zinc-950]': 'status() === "PAUSED"',
+    '[class.dark:text-zinc-400]': 'status() === "PAUSED"',
   },
 })
 export class MonitorStatusColor {

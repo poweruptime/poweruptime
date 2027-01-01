@@ -1,3 +1,4 @@
+import {LowerCasePipe} from '@angular/common';
 import {ChangeDetectionStrategy, Component, computed, inject, viewChild} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
 import {RouterLink} from '@angular/router';
@@ -94,7 +95,9 @@ import {MaintenancesStore} from './maintenances.store';
                     <span
                       class="size-2 shrink-0 rounded-full"
                       [monitor-status-background]="monitor.status"
-                      [hlmTooltip]="monitor.status"></span>
+                      [hlmTooltip]="
+                        'monitor.status.' + (monitor.status | lowercase) | transloco
+                      "></span>
                     <span class="max-w-40 truncate">{{ monitor.name }}</span>
                     @if (element.monitors.length > 1) {
                       <span [hlmTooltip]="element.otherMonitors" hlmBadge variant="secondary">
@@ -126,7 +129,7 @@ import {MaintenancesStore} from './maintenances.store';
                   hlmBtn
                   stopPropagation
                   variant="ghost">
-                  <span class="sr-only">{{ 'maintenance.openMenu' | transloco }}</span>
+                  <span class="sr-only">{{ 'general.openMenu' | transloco }}</span>
                   <ng-icon class="text-[length:--spacing(4)]" name="bootstrapThreeDotsVertical" />
                 </button>
 
@@ -202,6 +205,7 @@ import {MaintenancesStore} from './maintenances.store';
   `,
   selector: 'pu-maintenance-table',
   imports: [
+    LowerCasePipe,
     RouterLink,
     StopPropagationDirective,
     TranslocoPipe,

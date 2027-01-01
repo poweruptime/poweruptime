@@ -7,8 +7,7 @@ import {HlmButtonImports} from '@spartan-ng/helm/button';
 import {HlmTooltipImports} from '@spartan-ng/helm/tooltip';
 
 import {BackendType} from '@app/api';
-import {UptimeTimeline} from '@app/components/monitor';
-import {MonitorStatusTextBackground} from '@app/directives';
+import {MonitorStatus, UptimeTimeline} from '@app/components/monitor';
 
 @Component({
   template: `
@@ -16,16 +15,13 @@ import {MonitorStatusTextBackground} from '@app/directives';
       @for (monitor of monitors(); track monitor.id) {
         <div class="flex flex-col justify-between gap-y-2 lg:flex-row lg:items-center">
           <div class="inline-flex items-center gap-4">
-            <strong
-              class="max-w-24 truncate rounded-lg px-2 py-1"
-              [monitor-status-text-background]="monitor.status"
-              [hlmTooltip]="tooltip">
-              @if (monitor.status === 'UP') {
-                {{ monitor.oneDayUptime }}
-              } @else {
-                {{ monitor.status }}
-              }
-            </strong>
+            <!-- Same width for all where there is space, so that the names line up -->
+            <div class="shrink-0 lg:w-28">
+              <pu-monitor-status
+                [status]="monitor.status"
+                [uptime]="monitor.oneDayUptime"
+                [hlmTooltip]="tooltip" />
+            </div>
             <ng-template #tooltip>
               <span>
                 @if (monitor.status === 'UP') {
@@ -70,7 +66,7 @@ import {MonitorStatusTextBackground} from '@app/directives';
     RouterLink,
     TranslocoPipe,
     UptimeTimeline,
-    MonitorStatusTextBackground,
+    MonitorStatus,
     HlmTooltipImports,
     HlmButtonImports,
     NgIcon,

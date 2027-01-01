@@ -51,3 +51,6 @@ Thumbs.db
 
 # ng-icons
 /src/assets/icons
+
+# UI review screenshots
+/ui-review/output

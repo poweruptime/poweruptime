@@ -11,12 +11,12 @@ import {HlmDropdownMenuImports} from '@spartan-ng/helm/dropdown-menu';
 import {HlmTableContainer} from '@spartan-ng/helm/table';
 import {StopPropagationDirective} from 'dfx-helper';
 
-import {MonitorStatusTextBackground} from '@app/directives';
 import {RelativeTimeWithTooltip} from '@app/pipes';
 import {NotificationsStore} from '@app/services';
 import {trackBy} from '@app/util';
 
 import {TableLoadingBar} from '../../table-loading-bar';
+import {MonitorStatus} from '../monitor-status';
 
 @Component({
   template: `
@@ -44,11 +44,7 @@ import {TableLoadingBar} from '../../table-loading-bar';
                 {{ 'general.status' | transloco }}
               </th>
               <td *hlmCellDef="let element" hlm-cell>
-                <span
-                  class="rounded-md px-2 py-1 font-bold"
-                  [monitor-status-text-background]="element.status">
-                  {{ element.status }}
-                </span>
+                <pu-monitor-status [status]="element.status" />
               </td>
             </ng-container>
 
@@ -146,7 +142,7 @@ import {TableLoadingBar} from '../../table-loading-bar';
     TableLoadingBar,
     TranslocoPipe,
     RelativeTimeWithTooltip,
-    MonitorStatusTextBackground,
+    MonitorStatus,
     StopPropagationDirective,
     HlmPaginator,
     HlmTableContainer,

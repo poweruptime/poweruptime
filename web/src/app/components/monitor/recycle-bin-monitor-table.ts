@@ -7,7 +7,7 @@ import {TranslocoPipe} from '@jsverse/transloco';
 import {HlmCheckboxImports} from '@spartan-ng/helm/checkbox';
 import {HlmTableContainer} from '@spartan-ng/helm/table';
 
-import {TableLoadingBar} from '@app/components';
+import {TableEmpty, TableLoadingBar} from '@app/components';
 import {RelativeTimeWithTooltip} from '@app/pipes';
 import {MonitorsStore} from '@app/services';
 import {trackBy} from '@app/util';
@@ -64,9 +64,17 @@ import {trackBy} from '@app/util';
         </div>
       </div>
 
+      @if (monitorsStore.hasNoResults()) {
+        <pu-table-empty
+          description="recycleBin.emptyHint"
+          icon="bootstrapTrash"
+          title="recycleBin.empty" />
+      }
+
       <pu-table-loading-bar [loading]="monitorsStore.isPending()" />
 
       <hlm-paginator
+        [class.hidden]="monitorsStore.hasNoResults()"
         [pageSizeOptions]="[10, 20, 50, 100, 200]"
         [pageSize]="monitorsStore.size()"
         [pageIndex]="monitorsStore.page()"
@@ -77,6 +85,7 @@ import {trackBy} from '@app/util';
   selector: 'pu-recycle-bin-monitor-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TableEmpty,
     TableLoadingBar,
     TranslocoPipe,
     RelativeTimeWithTooltip,

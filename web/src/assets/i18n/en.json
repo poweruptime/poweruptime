@@ -162,6 +162,7 @@
     "about": "About",
     "activated": "Activated",
     "admin": "Admin",
+    "all": "All",
     "backupCode": "Backup Code",
     "backupCodes": "{{general.backupCode}}s",
     "body": "Request Body",
@@ -184,6 +185,7 @@
     "createdAt": "Created At",
     "data": "Data",
     "date": "Date",
+    "default": "Default",
     "delete": "Delete",
     "deleteSelection": "{{general.delete}} Selection",
     "deleted": "Deleted",
@@ -224,11 +226,15 @@
     "monitors": "Monitors",
     "name": "Name",
     "noDataAvailable": "No data available.",
+    "noResults": "No results",
+    "noResultsHint": "Nothing matches your filters.",
+    "notActivated": "Not activated",
     "nothingFound": "Nothing found :(",
     "notificationMethod": "Notification method",
     "notificationMethods": "Notification methods",
     "notifications": "Notifications",
     "open": "Open",
+    "openMenu": "Open menu",
     "options": "Options",
     "overview": "Overview",
     "password": "Password",
@@ -244,6 +250,7 @@
     "recycleBin": "Recycle Bin",
     "redirecting": "Redirecting...",
     "reset": "Reset",
+    "resetFilters": "Reset filters",
     "restore": "Restore",
     "restoreSuccess": "Successfully restored item(s).",
     "role": "Role",
@@ -410,7 +417,6 @@
     "notificationsDescription": "Sent through the notification methods of the affected monitors",
     "openEnded": "No scheduled end",
     "openEndedHint": "Until you end it",
-    "openMenu": "Open maintenance menu",
     "pickDate": "Pick a date",
     "progress": "Maintenance in progress.",
     "publicDescription": "Public description · Status page",
@@ -515,7 +521,7 @@
       "retries": "{{retries}}x retries"
     },
     "edit": {
-      "create": "Create new {{general.monitor}}",
+      "create": "New {{general.monitor}}",
       "dns": {
         "matches": {
           "enter": "Enter match",
@@ -571,7 +577,9 @@
     },
     "status": {
       "down": "Down",
+      "maintenance": "Maintenance",
       "paused": "Paused",
+      "pending": "Pending",
       "up": "Up"
     }
   },
@@ -597,7 +605,7 @@
     },
     "list": {
       "empty": {
-        "createNotificationMethod": "Create new {{general.notificationMethod}}",
+        "createNotificationMethod": "New {{general.notificationMethod}}",
         "description": "poweruptime hasn't sent a notification yet. Configure {{general.notificationMethods}} or take a look at the {{general.checks}}.",
         "manageNotificationMethods": "Manage {{general.notificationMethods}}",
         "openCheckResults": "Open {{general.checkResults}}",
@@ -613,7 +621,7 @@
         "urlHelp": "Find more information [link:webhookHelpUrl]here[/link]."
       },
       "body": "Body template",
-      "create": "Create new {{general.notificationMethod}}",
+      "create": "New {{general.notificationMethod}}",
       "discord": {
         "displayName": "Display name",
         "url": "Discord Webhook {{general.url}}",
@@ -655,7 +663,7 @@
         "via": " via "
       },
       "empty": {
-        "createNotificationMethod": "Create new {{general.notificationMethods}}",
+        "createNotificationMethod": "New {{general.notificationMethod}}",
         "description": "You haven't created any {{general.notificationMethods}} yet. Get started by adding your first one.",
         "openMonitors": "Back to {{general.monitors}}",
         "title": "No {{general.notificationMethods}} yet."
@@ -691,13 +699,17 @@
     },
     "settings": "{{general.profile}} {{general.settings}}"
   },
+  "recycleBin": {
+    "empty": "Nothing deleted",
+    "emptyHint": "Deleted items appear here and can be restored."
+  },
   "refreshIn": {
     "lastUpdate": "Last update: {{value}}",
     "refreshIn": "Refresh in {{value}} seconds."
   },
   "statusPage": {
     "edit": {
-      "create": "Create new {{general.statusPage}}",
+      "create": "New {{general.statusPage}}",
       "domainNames": {
         "enter": "Enter {{general.domainName}}",
         "inUse": "Following domain names are already taken: \"{{domainNames}}\"",
@@ -724,7 +736,7 @@
     },
     "list": {
       "empty": {
-        "createStatusPage": "Create new {{general.statusPage}}",
+        "createStatusPage": "New {{general.statusPage}}",
         "description": "You haven't created any {{general.statusPages}} yet. Get started by adding your first one.",
         "openMonitors": "Back to {{general.monitors}}",
         "title": "No {{general.statusPages}} yet."

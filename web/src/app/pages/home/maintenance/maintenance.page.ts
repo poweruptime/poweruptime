@@ -1,5 +1,4 @@
 import {ChangeDetectionStrategy, Component, computed, inject} from '@angular/core';
-import {FormsModule} from '@angular/forms';
 import {ActivatedRoute, Params, Router, RouterLink} from '@angular/router';
 
 import {TranslocoPipe} from '@jsverse/transloco';
@@ -7,12 +6,12 @@ import {NgIcon} from '@ng-icons/core';
 import {HlmAlertImports} from '@spartan-ng/helm/alert';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
 import {HlmEmptyImports} from '@spartan-ng/helm/empty';
-import {HlmInputGroupImports} from '@spartan-ng/helm/input-group';
 import {HlmLabelImports} from '@spartan-ng/helm/label';
 import {HlmSelectImports} from '@spartan-ng/helm/select';
 import {injectQueryParams} from 'ngxtension/inject-query-params';
 import {linkedQueryParam} from 'ngxtension/linked-query-param';
 
+import {ListHeader, SearchInput} from '@app/components';
 import {IsTeamAdmin} from '@app/directives';
 import {SelectedTeamStore} from '@app/services';
 
@@ -31,59 +30,45 @@ const ALL_STATES = 'ALL';
 
 @Component({
   template: `
-    <div class="grid gap-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-3xl font-semibold">{{ 'general.maintenance' | transloco }}</h1>
-        <a *isTeamAdmin hlmBtn routerLink="new">
+    <div class="grid grid-cols-1 gap-4">
+      <pu-list-header [title]="'general.maintenance' | transloco">
+        <a *isTeamAdmin action hlmBtn routerLink="new">
           <ng-icon class="text-[length:--spacing(4)]" name="bootstrapPlusCircle" />
           {{ 'maintenance.create' | transloco }}
         </a>
-      </div>
 
-      <div class="flex flex-wrap items-center gap-3">
-        <label hlmLabel for="maintenance-states">{{ 'general.status' | transloco }}</label>
-        <hlm-select-multiple [value]="states()" (valueChange)="setStates($event ?? [])">
-          <hlm-select-trigger class="min-w-56" buttonId="maintenance-states">
-            <hlm-select-placeholder>
-              {{ 'maintenance.allStates' | transloco }}
-            </hlm-select-placeholder>
-            <ng-template hlmSelectValues>
-              <hlm-select-values-content>
-                @for (state of selectedStates(); track state.value) {
-                  {{ state.label | transloco }}{{ $last ? '' : ',' }}
+        <div class="flex items-center gap-3">
+          <label hlmLabel for="maintenance-states">{{ 'general.status' | transloco }}</label>
+          <hlm-select-multiple [value]="states()" (valueChange)="setStates($event ?? [])">
+            <hlm-select-trigger class="min-w-56" buttonId="maintenance-states">
+              <hlm-select-placeholder>
+                {{ 'maintenance.allStates' | transloco }}
+              </hlm-select-placeholder>
+              <ng-template hlmSelectValues>
+                <hlm-select-values-content>
+                  @for (state of selectedStates(); track state.value) {
+                    {{ state.label | transloco }}{{ $last ? '' : ',' }}
+                  }
+                </hlm-select-values-content>
+              </ng-template>
+            </hlm-select-trigger>
+            <hlm-select-content *hlmSelectPortal>
+              <hlm-select-group>
+                @for (state of allStates; track state.value) {
+                  <hlm-select-item [value]="state.value">
+                    {{ state.label | transloco }}
+                  </hlm-select-item>
                 }
-              </hlm-select-values-content>
-            </ng-template>
-          </hlm-select-trigger>
-          <hlm-select-content *hlmSelectPortal>
-            <hlm-select-group>
-              @for (state of allStates; track state.value) {
-                <hlm-select-item [value]="state.value">
-                  {{ state.label | transloco }}
-                </hlm-select-item>
-              }
-            </hlm-select-group>
-          </hlm-select-content>
-        </hlm-select-multiple>
-
-        <div class="w-72" hlmInputGroup>
-          <div hlmInputGroupAddon>
-            <ng-icon class="text-[length:--spacing(4)]" name="bootstrapSearch" />
-          </div>
-          <input
-            [attr.aria-label]="'general.search' | transloco"
-            [ngModel]="searchParam()"
-            [placeholder]="'maintenance.searchPlaceholder' | transloco"
-            (ngModelChange)="setSearch($event)"
-            hlmInputGroupInput />
-          @if (searchParam()) {
-            <button (click)="setSearch('')" hlmInputGroupButton type="button">
-              <ng-icon class="text-[length:--spacing(4)]" name="bootstrapXLg" />
-              <span class="sr-only">{{ 'general.clear' | transloco }}</span>
-            </button>
-          }
+              </hlm-select-group>
+            </hlm-select-content>
+          </hlm-select-multiple>
         </div>
-      </div>
+
+        <pu-search-input
+          [value]="searchParam()"
+          (valueChange)="setSearch($event ?? '')"
+          label="maintenance.searchPlaceholder" />
+      </pu-list-header>
 
       @if (maintenancesStore.error()) {
         <hlm-alert variant="destructive">
@@ -116,7 +101,8 @@ const ALL_STATES = 'ALL';
   selector: 'pu-maintenance-page',
   providers: [MaintenancesStore],
   imports: [
-    FormsModule,
+    SearchInput,
+    ListHeader,
     TranslocoPipe,
     IsTeamAdmin,
     MaintenanceTable,
@@ -125,7 +111,6 @@ const ALL_STATES = 'ALL';
     HlmAlertImports,
     HlmButtonImports,
     HlmEmptyImports,
-    HlmInputGroupImports,
     HlmLabelImports,
     HlmSelectImports,
   ],

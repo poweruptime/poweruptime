@@ -29,7 +29,7 @@ import {MonitorEditPage} from './monitor-edit.page';
         @if (monitorDetailStore.monitor(); as monitor) {
           <div class="flex flex-wrap justify-between gap-4">
             <div class="flex items-center gap-4">
-              <pu-monitor-status [status]="monitor.status" />
+              <pu-monitor-status [status]="monitor.status" size="lg" />
               <h1 class="text-foreground text-xl font-semibold">{{ monitor.name }}</h1>
 
               <a

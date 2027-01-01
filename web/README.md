@@ -27,3 +27,18 @@
    `,
 })
 ```
+
+### UI review screenshots
+
+Captures every dashboard, table, info, edit and public page with fixed example data: desktop light and
+dark, and mobile. Needs Docker and a built app (`pnpm web:build:docker` and
+`./gradlew backend:bootJar -Pversion=local` in the project root).
+
+```shell
+pnpm -C web ui-review      # start the isolated stack on port 4300 and capture all pages
+pnpm -C web ui-review:down # remove the stack and its data
+```
+
+The result is in `web/ui-review/output/index.html`. For each page it also lists its height in screens, how
+much is cut off sideways, targets that are too small and axe findings. Add new pages in
+`web/ui-review/pages.ts`.

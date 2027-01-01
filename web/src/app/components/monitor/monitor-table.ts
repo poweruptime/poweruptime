@@ -18,11 +18,11 @@ import {HlmSkeletonImports} from '@spartan-ng/helm/skeleton';
 import {HlmTableContainer} from '@spartan-ng/helm/table';
 import {StopPropagationDirective} from 'dfx-helper';
 
-import {MonitorStatusTextBackground} from '@app/directives';
 import {LastCheckResultsStore, MonitorsStore} from '@app/services';
 import {trackBy} from '@app/util';
 
 import {TableLoadingBar} from '../';
+import {MonitorStatus} from './monitor-status';
 import {InfiniteUptimeTimeline} from './uptime-timeline';
 
 @Component({
@@ -56,15 +56,7 @@ import {InfiniteUptimeTimeline} from './uptime-timeline';
                 {{ 'general.status' | transloco }}
               </th>
               <td *hlmCellDef="let element" hlm-cell>
-                <strong
-                  class="max-w-24 truncate rounded-lg px-2 py-1 font-bold"
-                  [monitor-status-text-background]="element.status">
-                  @if (element.status === 'UP') {
-                    {{ element.oneDayUptime }}
-                  } @else {
-                    {{ element.status }}
-                  }
-                </strong>
+                <pu-monitor-status [status]="element.status" [uptime]="element.oneDayUptime" />
               </td>
             </ng-container>
 
@@ -125,7 +117,7 @@ import {InfiniteUptimeTimeline} from './uptime-timeline';
     StopPropagationDirective,
     TranslocoPipe,
     InfiniteUptimeTimeline,
-    MonitorStatusTextBackground,
+    MonitorStatus,
     HlmSkeletonImports,
     HlmTableContainer,
     HlmDataTableImports,

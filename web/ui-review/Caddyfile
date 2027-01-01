@@ -1,0 +1,10 @@
+{
+	auto_https off
+	admin off
+}
+
+:80 {
+	@broken host legacy.acme.test
+	respond @broken "Service Unavailable" 503
+	respond "OK" 200
+}

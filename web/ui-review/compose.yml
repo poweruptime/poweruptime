@@ -1,0 +1,82 @@
+# A complete poweruptime that only exists for the screenshots. It has its own project name, volumes and ports, so it
+# runs next to the development stack and never touches its data.
+name: poweruptime-ui-review
+
+services:
+  poweruptime-db:
+    image: postgres:18.7-bookworm
+    environment:
+      POSTGRES_DB: poweruptime
+      POSTGRES_USER: poweruptime
+      POSTGRES_PASSWORD: poweruptime
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U poweruptime -d poweruptime']
+      interval: 2s
+      retries: 60
+
+  poweruptime-rabbitmq:
+    image: rabbitmq:4.4.1-management
+    hostname: poweruptime-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: poweruptime
+      RABBITMQ_DEFAULT_PASS: poweruptime
+    healthcheck:
+      test: rabbitmq-diagnostics -q ping
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  # Answers for every monitored host, so that checks behave the same offline
+  upstream:
+    image: caddy:2-alpine
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    networks:
+      default:
+        aliases:
+          - www.acme.test
+          - api.acme.test
+          - checkout.acme.test
+          - docs.acme.test
+          - auth.acme.test
+          - legacy.acme.test
+          - cache.acme.test
+          - hooks.acme.test
+
+  poweruptime-backend:
+    build:
+      context: ../../backend
+    depends_on:
+      poweruptime-db:
+        condition: service_healthy
+      poweruptime-rabbitmq:
+        condition: service_healthy
+    environment:
+      POWERUPTIME_HOST: localhost:4300
+      DATABASE_HOST: poweruptime-db
+      DATABASE_PASSWORD: poweruptime
+      RABBIT_HOST: poweruptime-rabbitmq
+      RABBIT_PASSWORD: poweruptime
+      TEMP_NOTIFICATIONS_ENABLED: 'true'
+      RATE_LIMIT_ENABLED: 'false'
+      MAIL_ENABLED: 'false'
+      MAIL_HOST: mail.acme.test
+      MAIL_PORT: '587'
+      MAIL_USERNAME: test
+      MAIL_PASSWORD: test
+    healthcheck:
+      # Only the interval, the check itself is in the Dockerfile
+      interval: 3s
+
+  poweruptime-web:
+    build:
+      context: ..
+    depends_on:
+      poweruptime-backend:
+        condition: service_healthy
+    environment:
+      POWERUPTIME_HOST: localhost:4300
+    healthcheck:
+      interval: 3s
+    ports:
+      - '127.0.0.1:4300:4200'
