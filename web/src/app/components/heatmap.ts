@@ -1,7 +1,14 @@
 import {DatePipe} from '@angular/common';
-import {ChangeDetectionStrategy, Component, input, signal} from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  afterRenderEffect,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 
-import {HlmCardImports} from '@spartan-ng/helm/card';
 import {HlmTooltipImports} from '@spartan-ng/helm/tooltip';
 import {linkedQueryParam, paramToNumber} from 'ngxtension/linked-query-param';
 import {RepeatPipe} from 'ngxtension/repeat-pipe';
@@ -17,8 +24,9 @@ import {BackendType} from '../api';
 @Component({
   template: `
     @let _selected = selected();
-    <div class="flex flex-row gap-2 overflow-x-auto pt-0.5 pb-8">
-      <div class="text-xxs flex flex-col gap-3 pr-2">
+    <div class="flex flex-row gap-2 overflow-x-auto pt-0.5 pb-8" #days>
+      <div
+        class="text-xxs bg-card after:from-card sticky start-0 z-10 -mb-8 flex flex-col gap-3 pr-2 pb-8 after:absolute after:inset-y-0 after:start-full after:w-3 after:bg-linear-to-r">
         <div class="heatmap-x-axis-label">Mon</div>
         <div class="heatmap-x-axis-label">Tue</div>
         <div class="heatmap-x-axis-label">Wed</div>
@@ -29,10 +37,7 @@ import {BackendType} from '../api';
       </div>
       @for (entry of entries(); track entry.name; let index = $index) {
         @let _firstWeekNotFull = index === 0 && entry.series.length < 7;
-        <div
-          class="relative flex flex-col gap-2"
-          [class.justify-end]="_firstWeekNotFull"
-          [style.margin-bottom]="_firstWeekNotFull ? '1.85rem' : ''">
+        <div class="relative flex flex-col gap-2" [class.justify-end]="_firstWeekNotFull">
           @for (day of entry.series; track day.date) {
             @let number = day.value | heatmapDotNumber;
             @if (!_selected || _selected <= number) {
@@ -59,9 +64,7 @@ import {BackendType} from '../api';
 
           @let xAxis = entry.name | heatmapXAxisFormatting;
           @if (xAxis !== '') {
-            <span
-              class="absolute left-0"
-              [style.bottom]="_firstWeekNotFull ? '-1.68rem' : '-0.75rem'">
+            <span class="absolute -bottom-5 left-0">
               <span class="text-xxs whitespace-nowrap">
                 {{ xAxis | date: 'MMM, yy' : 'en-US' }}
               </span>
@@ -69,32 +72,27 @@ import {BackendType} from '../api';
           }
         </div>
       }
-      <div class="pl-8">
-        <section hlmCard>
-          <div class="grid grid-flow-col grid-rows-6 gap-x-4 gap-y-2" hlmCardContent>
-            @for (i of 11 | repeat; track i; let first = $first; let last = $last) {
-              <div
-                class="heatmap-legend-text flex h-3 w-12 items-center justify-between whitespace-nowrap">
-                @let number = i + '0' | heatmapDotNumber;
-                <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
-                <div
-                  class="heatmap-dot"
-                  [class.scale-125]="_selected === number"
-                  [style.background-color]="number | heatmapDotBackground"
-                  (keydown)="_selected === number ? selected.set(null) : selected.set(number)"
-                  (click)="_selected === number ? selected.set(null) : selected.set(number)"></div>
-                @if (first) {
-                  <span>0%</span>
-                } @else if (last) {
-                  <span>100%</span>
-                } @else {
-                  <span>> {{ i }}0%</span>
-                }
-              </div>
-            }
-          </div>
-        </section>
-      </div>
+    </div>
+    <div class="flex flex-wrap gap-x-4 gap-y-2">
+      @for (i of 11 | repeat; track i; let first = $first; let last = $last) {
+        <div class="heatmap-legend-text flex h-3 items-center gap-1.5 whitespace-nowrap">
+          @let number = i + '0' | heatmapDotNumber;
+          <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
+          <div
+            class="heatmap-dot"
+            [class.scale-125]="_selected === number"
+            [style.background-color]="number | heatmapDotBackground"
+            (keydown)="_selected === number ? selected.set(null) : selected.set(number)"
+            (click)="_selected === number ? selected.set(null) : selected.set(number)"></div>
+          @if (first) {
+            <span>0%</span>
+          } @else if (last) {
+            <span>100%</span>
+          } @else {
+            <span>> {{ i }}0%</span>
+          }
+        </div>
+      }
     </div>
   `,
   styles: `
@@ -126,7 +124,6 @@ import {BackendType} from '../api';
     RepeatPipe,
     HeatmapDotNumberPipe,
     HlmTooltipImports,
-    HlmCardImports,
   ],
 })
 export class Heatmap {
@@ -138,4 +135,15 @@ export class Heatmap {
     parse: paramToNumber(),
     queryParamsHandling: 'merge',
   });
+
+  private readonly days = viewChild.required<ElementRef<HTMLElement>>('days');
+
+  constructor() {
+    // The latest days are the interesting ones, and they are at the end
+    afterRenderEffect(() => {
+      this.entries();
+      const days = this.days().nativeElement;
+      days.scrollLeft = days.scrollWidth;
+    });
+  }
 }

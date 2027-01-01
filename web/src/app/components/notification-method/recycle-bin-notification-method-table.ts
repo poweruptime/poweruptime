@@ -7,7 +7,7 @@ import {TranslocoPipe} from '@jsverse/transloco';
 import {HlmCheckboxImports} from '@spartan-ng/helm/checkbox';
 import {HlmTableContainer} from '@spartan-ng/helm/table';
 
-import {TableLoadingBar} from '@app/components';
+import {TableEmpty, TableLoadingBar} from '@app/components';
 import {RelativeTimeWithTooltip} from '@app/pipes';
 import {NotificationMethodsStore} from '@app/services';
 import {trackBy} from '@app/util';
@@ -68,9 +68,17 @@ import {trackBy} from '@app/util';
         </div>
       </div>
 
+      @if (notificationMethodsStore.hasNoResults()) {
+        <pu-table-empty
+          description="recycleBin.emptyHint"
+          icon="bootstrapTrash"
+          title="recycleBin.empty" />
+      }
+
       <pu-table-loading-bar [loading]="notificationMethodsStore.isPending()" />
 
       <hlm-paginator
+        [class.hidden]="notificationMethodsStore.hasNoResults()"
         [pageSizeOptions]="[10, 20, 50, 100, 200]"
         [pageSize]="notificationMethodsStore.size()"
         [pageIndex]="notificationMethodsStore.page()"
@@ -81,6 +89,7 @@ import {trackBy} from '@app/util';
   selector: 'pu-recycle-bin-notification-method-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TableEmpty,
     TableLoadingBar,
     TranslocoPipe,
     RelativeTimeWithTooltip,

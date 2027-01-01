@@ -39,6 +39,14 @@ class PingTimelineTest {
     }
 
     @Test
+    fun `test average counts every ping instead of every bucket`() {
+        val timeline = getTimeline(0L to 100L, 60L to 100L, 120L to 100L, PRECISION_IN_SECONDS to 1000L)
+
+        assertThat(timeline.data.map { it.value }).containsExactly(100L, 1000L, null, null)
+        assertThat(timeline.averagePingMs).isEqualTo(325L)
+    }
+
+    @Test
     fun `test a measured ping of 0 ms is kept`() {
         assertThat(getTimeline(0L to 0L).data.map { it.value }).containsExactly(0L, null, null, null)
     }
@@ -48,6 +56,7 @@ class PingTimelineTest {
         val timeline = getTimeline()
 
         assertThat(timeline.data.map { it.value }).containsOnlyNulls().hasSize(4)
+        assertThat(timeline.averagePingMs).isNull()
         assertThat(timeline.smallestValue).isEqualTo(0L)
         assertThat(timeline.highestValue).isEqualTo(0L)
     }

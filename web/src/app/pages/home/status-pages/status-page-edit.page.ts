@@ -37,8 +37,7 @@ import {SelectedTeamStore, StatusPageEditStore} from '@app/services';
               </button>
             </hlm-tabs-list>
             <div hlmTabsContent="edit">
-              <div class="overflow-x-hidden">
-                <div class="h-8"></div>
+              <div class="pt-8">
                 <pu-status-page-edit-form
                   [statusPage]="statusPage"
                   [selectedTeamId]="selectedTeamStore.selectedTeamId()"

@@ -37,7 +37,7 @@ import {CheckResultDetailStore, CheckResultLogEntriesStore} from '@app/services'
               </button>
             </div>
             <div class="flex flex-wrap gap-2 text-2xl">
-              <pu-monitor-status [status]="checkResult.status" />
+              <pu-monitor-status [status]="checkResult.status" size="lg" />
               <h1>{{ checkResult.title }}</h1>
             </div>
 

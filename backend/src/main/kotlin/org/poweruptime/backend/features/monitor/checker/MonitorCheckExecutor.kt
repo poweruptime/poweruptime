@@ -42,7 +42,11 @@ class MonitorCheckExecutor(
         // Skip if paused/maintenance
         if (context.monitor.status in listOf(MonitorStatus.PAUSED, MonitorStatus.MAINTENANCE)) {
             logSkipped(checkResult.id)
-            return CheckExecutionOutcome.Skipped(context.monitor.status, pickedUpAt)
+            return CheckExecutionOutcome.Skipped(
+                status = context.monitor.status,
+                pickedUpAt = pickedUpAt,
+                previousStatus = context.previousCheckResult?.status,
+            )
         }
 
         // Perform actual check

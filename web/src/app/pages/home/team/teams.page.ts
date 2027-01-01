@@ -1,5 +1,4 @@
 import {ChangeDetectionStrategy, Component, computed, inject, viewChild} from '@angular/core';
-import {FormsModule} from '@angular/forms';
 import {RouterLink} from '@angular/router';
 
 import {BreakpointObserver} from '@angular/cdk/layout';
@@ -12,41 +11,27 @@ import {
 import {TranslocoPipe} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
-import {HlmInputGroupImports} from '@spartan-ng/helm/input-group';
 import {HlmProgressImports} from '@spartan-ng/helm/progress';
 import {a_chunk} from 'dfts-helper';
 import {linkedQueryParam} from 'ngxtension/linked-query-param';
 
+import {ListHeader, SearchInput} from '@app/components';
 import {TeamCard} from '@app/components/team';
 import {InfoStore, SelectedTeamStore} from '@app/services';
 import {TailwindBreakpoints} from '@app/services/util';
 
 @Component({
   template: `
-    <div class="flex flex-wrap items-center gap-4 px-4 py-2">
+    <pu-list-header class="px-4 pb-2" [title]="'general.teams' | transloco">
       @if (infoStore.isUserAllowedToCreateTeams()) {
-        <a class="w-full md:w-48" hlmBtn routerLink="new">
-          <ng-icon class="text-[length:--spacing(4)]" name="lucideCirclePlus" />
+        <a action hlmBtn routerLink="new">
+          <ng-icon class="text-[length:--spacing(4)]" name="bootstrapPlusCircle" />
           {{ 'team.create.create' | transloco }}
         </a>
       }
 
-      <div class="w-full md:w-72" hlmInputGroup>
-        <div hlmInputGroupAddon>
-          <ng-icon class="text-[length:--spacing(4)]" name="bootstrapSearch" />
-        </div>
-        <input
-          [(ngModel)]="nameFilter"
-          [placeholder]="'general.search' | transloco"
-          hlmInputGroupInput />
-        @if ((nameFilter()?.length ?? 0) > 0) {
-          <button (click)="nameFilter.set('')" hlmInputGroupButton type="button">
-            <ng-icon class="text-[length:--spacing(4)]" name="bootstrapXLg" />
-            <span class="sr-only">{{ 'general.clear' | transloco }}</span>
-          </button>
-        }
-      </div>
-    </div>
+      <pu-search-input [(value)]="nameFilter" />
+    </pu-list-header>
     <cdk-virtual-scroll-viewport
       class="scroll-fade no-scrollbar overflow-x-hidden"
       (scrolledIndexChange)="triggerNextPage()"
@@ -76,16 +61,16 @@ import {TailwindBreakpoints} from '@app/services/util';
   `,
   providers: [SelectedTeamStore],
   imports: [
+    SearchInput,
+    ListHeader,
     TeamCard,
     RouterLink,
     CdkFixedSizeVirtualScroll,
     CdkVirtualScrollViewport,
     CdkVirtualForOf,
     TranslocoPipe,
-    FormsModule,
     HlmButtonImports,
     NgIcon,
-    HlmInputGroupImports,
     HlmProgressImports,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

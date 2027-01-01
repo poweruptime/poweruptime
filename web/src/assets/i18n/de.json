@@ -131,10 +131,17 @@
       "action": {
         "view": "Check ansehen"
       },
+      "allChecks": "Alle {{general.checks}}",
+      "anyNotification": "Benachrichtigt: alle",
+      "duration": "Dauer",
       "empty": {
         "description": "Erstelle deinen ersten Monitor, um {{general.checkResults}} zu erhalten.",
         "title": "Noch keine {{general.checkResults}}."
-      }
+      },
+      "onlyChanges": "Statuswechsel",
+      "show": "Anzeigen",
+      "withNotification": "Benachrichtigt: ja",
+      "withoutNotification": "Benachrichtigt: nein"
     }
   },
   "form": {
@@ -162,6 +169,7 @@
     "about": "Über",
     "activated": "Aktiviert",
     "admin": "Admin",
+    "all": "Alle",
     "backupCode": "Backup-Code",
     "backupCodes": "{{general.backupCode}}s",
     "body": "Body",
@@ -183,6 +191,7 @@
     "createdAt": "Erstellt am",
     "data": "Daten",
     "date": "Datum",
+    "default": "Standard",
     "delete": "Löschen",
     "deleteSelection": "Auswahl {{general.delete}}en",
     "deleted": "Gelöscht",
@@ -223,11 +232,15 @@
     "monitors": "Monitore",
     "name": "Name",
     "noDataAvailable": "Keine Daten verfügbar.",
+    "noResults": "Keine Ergebnisse",
+    "noResultsHint": "Nichts passt zu deinen Filtern.",
+    "notActivated": "Nicht aktiviert",
     "nothingFound": "Nichts gefunden :(",
     "notificationMethod": "Benachrichtigungsmethode",
     "notificationMethods": "Benachrichtigungsmethoden",
     "notifications": "Benachrichtigungen",
     "open": "Öffnen",
+    "openMenu": "Menü öffnen",
     "options": "Optionen",
     "overview": "Übersicht",
     "password": "Passwort",
@@ -242,6 +255,7 @@
     "public": "Öffentlich",
     "recycleBin": "Papierkorb",
     "redirecting": "Weiterleiten …",
+    "resetFilters": "Filter zurücksetzen",
     "restore": "Wiederherstellen",
     "restoreSuccess": "Element(e) erfolgreich wiederhergestellt.",
     "role": "Rolle",
@@ -253,7 +267,6 @@
     "sessions": "Sitzungen",
     "settings": "Einstellungen",
     "setup": "Einrichtung",
-    "showDuplicates": "Duplikate anzeigen",
     "slug": "Slug",
     "sponsorship": "Sponsoring",
     "start": "Start",
@@ -277,9 +290,7 @@
     "url": "URL",
     "user": "Benutzer",
     "username": "Benutzername",
-    "users": "Benutzer",
-    "xHours": "{{value}} {{general.hours}}",
-    "xMinutes": "{{value}} {{general.minutes}}"
+    "users": "Benutzer"
   },
   "instanceSettings": {
     "editUser": "{{name}} bearbeiten",
@@ -406,7 +417,6 @@
     "notificationsDescription": "Gesendet über die Benachrichtigungsmethoden der betroffenen Monitore",
     "openEnded": "Kein geplantes Ende",
     "openEndedHint": "Bis du sie beendest",
-    "openMenu": "Wartungsmenü öffnen",
     "pickDate": "Datum wählen",
     "progress": "Wartung läuft.",
     "publicDescription": "Öffentliche Beschreibung · Statusseite",
@@ -497,19 +507,52 @@
     },
     "cloneSuccess": "{{general.monitor}} erfolgreich geklont",
     "details": {
+      "allChecks": "Alle {{general.checks}}",
+      "automatic": "Automatisch",
+      "averagePing": "Durchschnittlicher Ping",
       "check": "Alle {{testIntervalDuration}} prüfen",
+      "configuration": "Konfiguration",
+      "dailyUptime": "Verfügbarkeit pro Tag",
+      "downFor": "Seit {{duration}} nicht erreichbar",
+      "faster": "{{value}} % schneller als davor",
+      "lastCheck": "Letzter Check",
       "latestChecks": "{{general.latest}} {{general.checks}}",
+      "latestOutages": "Letzte Ausfälle",
+      "noNotifications": "Keine",
+      "noOutages": "Keine Ausfälle gefunden",
+      "ongoing": "Dauert an",
       "openPublic": "Öffentliche Seite",
+      "outages": "Ausfälle",
       "pingChart": {
+        "empty": {
+          "description": "Versuche einen anderen Zeitraum",
+          "title": "Keine Pings gefunden"
+        },
         "endDate": "{{general.end}} {{general.date}}",
         "exceedsMaxWindow": "Das gewählte Fenster darf einen Monat nicht überschreiten",
         "startDate": "{{general.start}} {{general.date}}"
       },
-      "resendAfter": "Benachrichtigung nach {{resendAfter}}× drei aufeinanderfolgenden fehlgeschlagenen {{general.checks}} erneut senden",
-      "retries": "{{retries}}× Wiederholungen"
+      "precision": "Ein Punkt pro",
+      "range": {
+        "day": "Tag",
+        "hour": "Stunde",
+        "label": "Zeitraum",
+        "month": "Monat",
+        "sixHours": "6 Stunden",
+        "sixMonths": "6 Monate",
+        "threeMonths": "3 Monate",
+        "week": "Woche",
+        "year": "Jahr"
+      },
+      "reminder": "Erinnerung",
+      "resendAfter": "Nach {{resendAfter}} fehlgeschlagenen {{general.checks}}",
+      "responseTime": "Antwortzeit",
+      "slower": "{{value}} % langsamer als davor",
+      "totalDowntime": "Insgesamt {{duration}}",
+      "uptime": "Verfügbarkeit"
     },
     "edit": {
-      "create": "Neuen {{general.monitor}} erstellen",
+      "create": "Neuer {{general.monitor}}",
       "dns": {
         "matches": {
           "label": "Übereinstimmungen",
@@ -552,7 +595,8 @@
         "backToTeams": "Zurück zu {{general.teams}}",
         "description": "Du hast noch keine {{general.monitors}} erstellt. Lege jetzt deinen ersten Monitor an.",
         "title": "Noch keine {{general.monitors}}."
-      }
+      },
+      "moreFilters": "Weitere Filter"
     },
     "new": "Neuer {{general.monitor}}",
     "oneDayUptime": "Eintagesverfügbarkeit",
@@ -564,7 +608,9 @@
     },
     "status": {
       "down": "Offline",
+      "maintenance": "Wartung",
       "paused": "Pausiert",
+      "pending": "Ausstehend",
       "up": "Online"
     }
   },
@@ -590,13 +636,12 @@
     },
     "list": {
       "empty": {
-        "createNotificationMethod": "Neue {{general.notificationMethod}} erstellen",
+        "createNotificationMethod": "Neue {{general.notificationMethod}}",
         "description": "PowerUptime hat noch keine Benachrichtigung gesendet. Richte {{general.notificationMethods}} ein oder schau dir die {{general.checks}} an.",
         "manageNotificationMethods": "{{general.notificationMethods}} verwalten",
         "openCheckResults": "{{general.checkResults}} öffnen",
         "title": "Noch keine {{general.notifications}}."
-      },
-      "openCheckResult": "Verbundenes {{general.checkResult}}"
+      }
     }
   },
   "notificationMethod": {
@@ -606,7 +651,7 @@
         "urlHelp": "Weitere Infos findest du [link:webhookHelpUrl]hier[/link]."
       },
       "body": "Body-Vorlage",
-      "create": "Neue {{general.notificationMethod}} erstellen",
+      "create": "Neue {{general.notificationMethod}}",
       "discord": {
         "displayName": "Anzeigename",
         "url": "Discord-Webhook-{{general.url}}",
@@ -681,13 +726,17 @@
     },
     "settings": "{{general.profile}}-{{general.settings}}"
   },
+  "recycleBin": {
+    "empty": "Nichts gelöscht",
+    "emptyHint": "Gelöschte Einträge erscheinen hier und können wiederhergestellt werden."
+  },
   "refreshIn": {
     "lastUpdate": "Letztes Update: {{value}}",
     "refreshIn": "Aktualisierung in {{value}} Sekunden."
   },
   "statusPage": {
     "edit": {
-      "create": "Neue {{general.statusPage}} erstellen",
+      "create": "Neue {{general.statusPage}}",
       "domainNames": {
         "enter": "{{general.domainName}} eingeben",
         "inUse": "Folgende Domain-Namen sind bereits vergeben: „{{domainNames}}“",
@@ -714,7 +763,7 @@
     },
     "list": {
       "empty": {
-        "createStatusPage": "Neue {{general.statusPage}} erstellen",
+        "createStatusPage": "Neue {{general.statusPage}}",
         "description": "Du hast noch keine {{general.statusPages}} erstellt. Lege jetzt deine erste an.",
         "openMonitors": "Zurück zu {{general.monitors}}",
         "title": "Noch keine {{general.statusPages}}."

@@ -1,4 +1,4 @@
-import {DatePipe} from '@angular/common';
+import {DatePipe, LowerCasePipe} from '@angular/common';
 import {ChangeDetectionStrategy, Component, input} from '@angular/core';
 import {RouterLink} from '@angular/router';
 
@@ -31,14 +31,18 @@ import {MonitorStatusBackground} from '@app/directives';
           [class.w-2]="_size === 2"
           [monitor-status-background]="_checkResult.status"
           stopPropagation>
-          <span class="sr-only">{{ _checkResult.status }}</span>
+          <span class="sr-only">
+            {{ 'monitor.status.' + (_checkResult.status | lowercase) | transloco }}
+          </span>
         </a>
         <ng-template #checkResultInfo>
           <div class="flex flex-col">
             <span>
               {{ _checkResult.createdAt | date: 'HH:mm:ss dd.MM. ' }}
             </span>
-            <span class="text-center font-bold">{{ _checkResult.status }}</span>
+            <span class="text-center font-bold">
+              {{ 'monitor.status.' + (_checkResult.status | lowercase) | transloco }}
+            </span>
           </div>
         </ng-template>
       } @else {
@@ -55,7 +59,9 @@ import {MonitorStatusBackground} from '@app/directives';
             <span>
               {{ _checkResult.createdAt | date: 'HH:mm:ss dd.MM. ' }}
             </span>
-            <span class="text-center font-bold">{{ _checkResult.status }}</span>
+            <span class="text-center font-bold">
+              {{ 'monitor.status.' + (_checkResult.status | lowercase) | transloco }}
+            </span>
           </div>
         </ng-template>
       }
@@ -92,6 +98,7 @@ import {MonitorStatusBackground} from '@app/directives';
     RouterLink,
     MonitorStatusBackground,
     DatePipe,
+    LowerCasePipe,
     TranslocoPipe,
     StopPropagationDirective,
     HlmTooltipImports,

@@ -1,3 +1,4 @@
+import {LowerCasePipe} from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -73,7 +74,7 @@ import {MonitorStatusBackground} from '@app/directives';
                   hlmLabel>
                   <span
                     class="size-2 shrink-0 rounded-full"
-                    [hlmTooltip]="monitor.status"
+                    [hlmTooltip]="'monitor.status.' + (monitor.status | lowercase) | transloco"
                     [monitor-status-background]="monitor.status"></span>
                   <span class="truncate">{{ monitor.name }}</span>
                   <span class="text-muted-foreground ms-auto shrink-0 text-xs">
@@ -102,6 +103,7 @@ import {MonitorStatusBackground} from '@app/directives';
     {provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => MonitorPicker), multi: true},
   ],
   imports: [
+    LowerCasePipe,
     TranslocoPipe,
     NgIcon,
     MonitorStatusBackground,

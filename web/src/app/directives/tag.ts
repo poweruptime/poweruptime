@@ -7,52 +7,19 @@ import {BackendType} from '@app/api';
   selector: '[pu-tag]',
   host: {
     class:
-      'inline-flex items-center rounded-md px-2 py-1 font-medium ring-1 ring-inset transform transition duration-150 ease-in-out',
+      'inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-medium text-foreground ring-1 ring-inset ring-border transform transition duration-150 ease-in-out before:size-2 before:shrink-0 before:rounded-full',
+    // Only the dot has the color, so that a red tag does not look like a monitor that is down
     '[class.hover:scale-105]': 'clickable()',
 
-    '[class.!bg-red-50]': 'variant() === "RED"',
-    '[class.text-red-700]': 'variant() === "RED"',
-    '[class.ring-red-600/10]': 'variant() === "RED"',
-    '[class.dark:!bg-red-950]': 'variant() === "RED"',
-    '[class.dark:text-red-300]': 'variant() === "RED"',
-    '[class.dark:ring-red-300/20]': 'variant() === "RED"',
-
-    '[class.!bg-blue-50]': 'variant() === "BLUE"',
-    '[class.text-blue-700]': 'variant() === "BLUE"',
-    '[class.ring-blue-600/10]': 'variant() === "BLUE"',
-    '[class.dark:!bg-blue-950]': 'variant() === "BLUE"',
-    '[class.dark:text-blue-300]': 'variant() === "BLUE"',
-    '[class.dark:ring-blue-300/20]': 'variant() === "BLUE"',
-
-    '[class.!bg-green-50]': 'variant() === "GREEN"',
-    '[class.text-green-700]': 'variant() === "GREEN"',
-    '[class.ring-green-600/10]': 'variant() === "GREEN"',
-    '[class.dark:!bg-green-950]': 'variant() === "GREEN"',
-    '[class.dark:text-green-300]': 'variant() === "GREEN"',
-    '[class.dark:ring-green-300/20]': 'variant() === "GREEN"',
-
-    '[class.!bg-pink-50]': 'variant() === "PINK"',
-    '[class.text-pink-700]': 'variant() === "PINK"',
-    '[class.ring-pink-600/10]': 'variant() === "PINK"',
-    '[class.dark:!bg-pink-950]': 'variant() === "PINK"',
-    '[class.dark:text-pink-300]': 'variant() === "PINK"',
-    '[class.dark:ring-pink-300/20]': 'variant() === "PINK"',
-
-    '[class.!bg-yellow-50]': 'variant() === "YELLOW"',
-    '[class.text-yellow-600]': 'variant() === "YELLOW"',
-    '[class.ring-yellow-700/10]': 'variant() === "YELLOW"',
-    '[class.dark:!bg-yellow-950]': 'variant() === "YELLOW"',
-    '[class.dark:text-yellow-300]': 'variant() === "YELLOW"',
-    '[class.dark:ring-yellow-300/20]': 'variant() === "YELLOW"',
-
-    '[class.text-neutral-900]': 'variant() === "GHOST"',
-    '[class.ring-neutral-600/10]': 'variant() === "GHOST"',
-    '[class.dark:text-neutral-100]': 'variant() === "GHOST"',
-    '[class.dark:ring-neutral-300/20]': 'variant() === "GHOST"',
+    '[class.before:bg-red-500]': 'variant() === "RED"',
+    '[class.before:bg-blue-500]': 'variant() === "BLUE"',
+    '[class.before:bg-green-500]': 'variant() === "GREEN"',
+    '[class.before:bg-pink-500]': 'variant() === "PINK"',
+    '[class.before:bg-yellow-500]': 'variant() === "YELLOW"',
   },
 })
 export class Tag {
-  variant = input.required<BackendType['TagDto']['variant'] | 'GHOST'>({
+  variant = input.required<BackendType['TagDto']['variant']>({
     alias: 'pu-tag',
   });
   clickable = input(false, {transform: booleanAttribute});

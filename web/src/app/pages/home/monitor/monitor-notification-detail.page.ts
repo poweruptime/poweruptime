@@ -28,7 +28,7 @@ import {NotificationDetailStore, SubNotificationsStore} from '@app/services';
           </button>
         </div>
         <div class="flex flex-wrap items-end gap-2 text-2xl">
-          <pu-monitor-status [status]="notification.status" />
+          <pu-monitor-status [status]="notification.status" size="lg" />
           <h1>{{ notification.title }}</h1>
         </div>
         <div class="flex items-center gap-4">

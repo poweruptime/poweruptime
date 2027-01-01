@@ -442,9 +442,10 @@ const DURATIONS = [30, 60, 120, 240, 480];
             </div>
           </div>
 
-          <!-- The buttons are on the left because toasts cover the bottom right corner -->
+          <!-- The buttons are on the left because toasts cover the bottom right corner.
+            1px wider on both sides, because cards draw their border outside of their box -->
           <div
-            class="bg-background/95 sticky bottom-0 z-10 mt-6 flex flex-col-reverse gap-x-6 gap-y-3 border-t py-4 backdrop-blur sm:flex-row sm:items-center">
+            class="bg-background/95 sticky bottom-0 z-10 -mx-px mt-6 flex flex-col-reverse gap-x-6 gap-y-3 border-t px-px py-4 backdrop-blur sm:flex-row sm:items-center">
             <div class="flex shrink-0 gap-2">
               <button
                 id="maintenance-submit"

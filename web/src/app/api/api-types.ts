@@ -3122,6 +3122,8 @@ export interface components {
     };
     PingTimelineResponse: {
       /** Format: int64 */
+      averagePingMs?: number;
+      /** Format: int64 */
       smallestValue: number;
       /** Format: int64 */
       highestValue: number;

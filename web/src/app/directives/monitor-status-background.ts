@@ -13,9 +13,15 @@ import {BackendType} from '@app/api';
     // DOWN (red)
     '[class.bg-red-600]': 'status() === "DOWN"',
     '[class.dark:bg-red-400]': 'status() === "DOWN"',
-    // PENDING / MAINTENANCE / PAUSED (blue)
-    '[class.bg-blue-700]': '["PENDING","MAINTENANCE","PAUSED"].includes(status())',
-    '[class.dark:bg-blue-400]': '["PENDING","MAINTENANCE","PAUSED"].includes(status())',
+    // MAINTENANCE (blue)
+    '[class.bg-blue-700]': 'status() === "MAINTENANCE"',
+    '[class.dark:bg-blue-400]': 'status() === "MAINTENANCE"',
+    // PENDING (amber)
+    '[class.bg-amber-600]': 'status() === "PENDING"',
+    '[class.dark:bg-amber-400]': 'status() === "PENDING"',
+    // PAUSED (gray)
+    '[class.bg-zinc-500]': 'status() === "PAUSED"',
+    '[class.dark:bg-zinc-400]': 'status() === "PAUSED"',
   },
 })
 export class MonitorStatusBackground {

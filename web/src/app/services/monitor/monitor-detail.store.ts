@@ -1,9 +1,9 @@
-import {computed, inject} from '@angular/core';
+import {inject} from '@angular/core';
 
 import {filter, pipe, switchMap, tap} from 'rxjs';
 
 import {tapResponse} from '@ngrx/operators';
-import {patchState, signalStore, withComputed, withHooks, withMethods} from '@ngrx/signals';
+import {patchState, signalStore, withHooks, withMethods} from '@ngrx/signals';
 import {
   SelectEntityId,
   removeAllEntities,
@@ -16,16 +16,10 @@ import {BackendType, injectAPI} from '@app/api';
 import {PushService, withMonitorLoad} from '@app/services';
 import {setError, setFulfilled, setPending, withRequestStatus} from '@app/services/store-features';
 
-import {buildPingStatistics, buildUptimeStatistics} from '../util';
-
 export const MonitorDetailStore = signalStore(
   {providedIn: 'root'},
   withRequestStatus(),
   withMonitorLoad(),
-  withComputed(({monitor}) => ({
-    uptimeStatistics: computed(() => buildUptimeStatistics(monitor()?.statistics?.uptime)),
-    pingStatistics: computed(() => buildPingStatistics(monitor()?.statistics?.ping)),
-  })),
   withMethods((store) => ({
     updateMonitor: rxMethod<BackendType['MonitorMaxResponse']>(
       pipe(

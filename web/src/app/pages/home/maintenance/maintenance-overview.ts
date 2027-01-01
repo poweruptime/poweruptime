@@ -1,3 +1,4 @@
+import {LowerCasePipe} from '@angular/common';
 import {ChangeDetectionStrategy, Component, computed, input} from '@angular/core';
 
 import {TranslocoPipe} from '@jsverse/transloco';
@@ -53,7 +54,7 @@ import {dateTimeFormat, formatMinutes, minutesBetween} from './maintenance-time'
             <dd class="flex min-w-0 items-center gap-2">
               <span
                 class="size-2 shrink-0 rounded-full"
-                [hlmTooltip]="monitor.status"
+                [hlmTooltip]="'monitor.status.' + (monitor.status | lowercase) | transloco"
                 [monitor-status-background]="monitor.status"></span>
               <span class="truncate">{{ monitor.name }}</span>
             </dd>
@@ -64,6 +65,7 @@ import {dateTimeFormat, formatMinutes, minutesBetween} from './maintenance-time'
   `,
   selector: 'pu-maintenance-overview',
   imports: [
+    LowerCasePipe,
     TranslocoPipe,
     MaintenanceBadge,
     MonitorStatusBackground,

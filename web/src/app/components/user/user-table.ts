@@ -14,7 +14,7 @@ import {HlmTableContainer} from '@spartan-ng/helm/table';
 import {HlmTooltipImports} from '@spartan-ng/helm/tooltip';
 import {StopPropagationDirective} from 'dfx-helper';
 
-import {TableLoadingBar} from '@app/components';
+import {TableEmpty, TableLoadingBar} from '@app/components';
 import {UsersStore} from '@app/services';
 import {trackBy} from '@app/util';
 
@@ -64,10 +64,18 @@ import {trackBy} from '@app/util';
 
             <ng-container hlmColumnDef="activated">
               <th *hlmHeaderCellDef hlm-header-cell hlm-sort-header>
-                {{ 'general.activated' | transloco }}
+                {{ 'general.status' | transloco }}
               </th>
               <td *hlmCellDef="let element" hlm-cell>
-                {{ element.activated ? '✅' : '❌' }}
+                <span hlmBadge variant="outline">
+                  @if (element.activated) {
+                    <ng-icon class="text-emerald-600" name="lucideCircleCheck" />
+                    {{ 'general.activated' | transloco }}
+                  } @else {
+                    <ng-icon class="text-muted-foreground" name="lucideClock" />
+                    {{ 'general.notActivated' | transloco }}
+                  }
+                </span>
               </td>
             </ng-container>
 
@@ -81,13 +89,15 @@ import {trackBy} from '@app/util';
                   variant="ghost"
                   size="icon"
                   stopPropagation>
-                  <ng-icon class="text-[length:--spacing(4)]" name="bootstrapGear" />
+                  <span class="sr-only">{{ 'general.edit' | transloco }}</span>
+                  <ng-icon class="text-[length:--spacing(4)]" name="bootstrapPencilSquare" />
                 </a>
               </td>
             </ng-container>
 
             <tr *hlmHeaderRowDef="usersStore.columnsToDisplay()" hlm-header-row></tr>
             <tr
+              class="hover:cursor-pointer"
               *hlmRowDef="let row; columns: usersStore.columnsToDisplay()"
               [routerLink]="row.id + '/edit'"
               hlm-row></tr>
@@ -95,9 +105,14 @@ import {trackBy} from '@app/util';
         </div>
       </div>
 
+      @if (usersStore.hasNoResults()) {
+        <pu-table-empty />
+      }
+
       <pu-table-loading-bar [loading]="usersStore.isPending()" />
 
       <hlm-paginator
+        [class.hidden]="usersStore.hasNoResults()"
         [pageSizeOptions]="[10, 20, 50, 100, 200]"
         [pageSize]="usersStore.size()"
         [pageIndex]="usersStore.page()"
@@ -105,9 +120,17 @@ import {trackBy} from '@app/util';
         showFirstLastButtons />
     </div>
   `,
+  styles: `
+    @reference "#styles.css";
+
+    .hlm-column-actions {
+      @apply w-16 text-end;
+    }
+  `,
   selector: 'pu-user-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TableEmpty,
     TableLoadingBar,
     RouterLink,
     StopPropagationDirective,

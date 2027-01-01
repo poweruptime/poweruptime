@@ -1,86 +1,6 @@
-import {format} from 'date-fns';
+import {format, parseISO} from 'date-fns';
 
 import {BackendType} from '@app/api';
-
-export const buildPingStatistics = (ping?: BackendType['PublicPingStatistics']) =>
-  ping
-    ? [
-        {
-          name: 'Last hour',
-          value: ping.oneHour,
-        },
-        {
-          name: '3 hours',
-          value: ping.threeHours,
-        },
-        {
-          name: '6 hours',
-          value: ping.sixHours,
-        },
-        {
-          name: '12 hours',
-          value: ping.twelveHours,
-        },
-        {
-          name: 'Last day',
-          value: ping.oneDay,
-        },
-      ]
-    : [];
-
-export const buildUptimeStatistics = (uptime?: BackendType['PublicUptimeStatistics']) =>
-  uptime
-    ? [
-        {
-          name: 'Last hour',
-          value: uptime.oneHour,
-        },
-        {
-          name: '3 hours',
-          value: uptime.threeHours,
-        },
-        {
-          name: '6 hours',
-          value: uptime.sixHours,
-        },
-        {
-          name: '12 hours',
-          value: uptime.twelveHours,
-        },
-        {
-          name: 'Last day',
-          value: uptime.oneDay,
-        },
-        {
-          name: '3 days',
-          value: uptime.threeDays,
-        },
-        {
-          name: 'Last week',
-          value: uptime.oneWeek,
-        },
-        {
-          name: '2 weeks',
-          value: uptime.twoWeeks,
-        },
-        {
-          name: 'Last month',
-          value: uptime.oneMonth,
-        },
-        {
-          name: '3 months',
-          value: uptime.threeMonths,
-        },
-        {
-          name: '6 months',
-          value: uptime.sixMonths,
-        },
-        {
-          name: 'Last year',
-          value: uptime.oneYear,
-        },
-      ]
-    : [];
 
 export const calculatePingChart = (checkResults: BackendType['CheckResultMinResponse'][]) => {
   // Keep missing pings as null so the chart renders them as gaps instead of 0 ms measurements.
@@ -104,8 +24,11 @@ export const calculatePingChart = (checkResults: BackendType['CheckResultMinResp
   };
 };
 
+/** `yyyy-MM-dd` is a day in the time zone of the user, `new Date()` would read it as UTC */
+const toDate = (date: Date | string) => (typeof date === 'string' ? parseISO(date) : date);
+
 export function toBackendDate(dateString: Date | string): string {
-  return format(dateString, 'yyyy-MM-dd');
+  return format(toDate(dateString), 'yyyy-MM-dd');
 }
 
 export function toBackendDateTime(dateString: Date | string): string {
@@ -119,7 +42,7 @@ export function dateToDateTime(
   seconds = 0,
   milliseconds = 0,
 ): string {
-  const date = new Date(dateString);
+  const date = new Date(toDate(dateString));
 
   date.setHours(hours);
   date.setMinutes(minutes);

@@ -1,4 +1,12 @@
-import {ChangeDetectionStrategy, Component, inject, input, viewChild} from '@angular/core';
+import {DatePipe} from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  viewChild,
+} from '@angular/core';
 import {RouterLink} from '@angular/router';
 
 import {HlmPaginator} from '@dafnik/paginator';
@@ -7,16 +15,17 @@ import {HlmDataTableImports} from '@dafnik/table';
 import {TranslocoPipe} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
-import {HlmDropdownMenuImports} from '@spartan-ng/helm/dropdown-menu';
 import {HlmTableContainer} from '@spartan-ng/helm/table';
+import {HlmTooltipImports} from '@spartan-ng/helm/tooltip';
 import {StopPropagationDirective} from 'dfx-helper';
 
-import {MonitorStatusTextBackground} from '@app/directives';
 import {RelativeTimeWithTooltip} from '@app/pipes';
 import {NotificationsStore} from '@app/services';
 import {trackBy} from '@app/util';
 
+import {TableEmpty} from '../../table-empty';
 import {TableLoadingBar} from '../../table-loading-bar';
+import {MonitorStatus} from '../monitor-status';
 
 @Component({
   template: `
@@ -31,9 +40,14 @@ import {TableLoadingBar} from '../../table-loading-bar';
             hlm-data-table
             hlmSort>
             <ng-container hlmColumnDef="monitor">
-              <th *hlmHeaderCellDef hlm-header-cell>{{ 'general.monitor' | transloco }}</th>
-              <td class="max-w-64 truncate" *hlmCellDef="let element" hlm-cell>
-                <a class="underline" [routerLink]="element.monitor.id">
+              <th class="max-md:hidden" *hlmHeaderCellDef hlm-header-cell>
+                {{ 'general.monitor' | transloco }}
+              </th>
+              <td class="max-w-64 truncate max-md:hidden" *hlmCellDef="let element" hlm-cell>
+                <a
+                  class="font-medium underline-offset-4 hover:underline"
+                  [routerLink]="element.monitor.id"
+                  stopPropagation>
                   {{ element.monitor.name }}
                 </a>
               </td>
@@ -44,75 +58,70 @@ import {TableLoadingBar} from '../../table-loading-bar';
                 {{ 'general.status' | transloco }}
               </th>
               <td *hlmCellDef="let element" hlm-cell>
-                <span
-                  class="rounded-md px-2 py-1 font-bold"
-                  [monitor-status-text-background]="element.status">
-                  {{ element.status }}
-                </span>
+                <pu-monitor-status [status]="element.status" />
               </td>
             </ng-container>
 
             <ng-container hlmColumnDef="title">
               <th *hlmHeaderCellDef hlm-header-cell>{{ 'general.title' | transloco }}</th>
-              <td class="whitespace-nowrap" *hlmCellDef="let element" hlm-cell>
-                {{ element.title }}
+              <td class="w-full max-w-0" *hlmCellDef="let element" hlm-cell>
+                <div class="grid">
+                  @if (!monitorId()) {
+                    <span class="truncate font-medium md:hidden">{{ element.monitor.name }}</span>
+                  }
+                  <span class="truncate">{{ element.title }}</span>
+                  <pu-relative-time
+                    class="text-muted-foreground text-xs md:hidden"
+                    [value]="element.createdAt"
+                    format="yyyy.MM.dd HH:mm:ss" />
+                </div>
               </td>
             </ng-container>
 
             <ng-container hlmColumnDef="createdAt">
-              <th class="whitespace-nowrap" *hlmHeaderCellDef hlm-header-cell hlm-sort-header>
-                {{ 'general.createdAt' | transloco }}
+              <th
+                class="w-44 whitespace-nowrap max-md:hidden"
+                *hlmHeaderCellDef
+                hlm-header-cell
+                hlm-sort-header>
+                {{ 'general.time' | transloco }}
               </th>
-              <td *hlmCellDef="let element" hlm-cell>
-                <pu-relative-time [value]="element.createdAt" format="yyyy.MM.dd HH:mm:ss" />
+              <td class="whitespace-nowrap max-md:hidden" *hlmCellDef="let element" hlm-cell>
+                <div class="grid">
+                  <pu-relative-time [value]="element.createdAt" format="yyyy.MM.dd HH:mm:ss" />
+                  <span class="text-muted-foreground text-xs tabular-nums">
+                    {{ element.createdAt | date: 'dd.MM.yyyy HH:mm' }}
+                  </span>
+                </div>
               </td>
             </ng-container>
 
             <ng-container hlmColumnDef="actions">
-              <th *hlmHeaderCellDef hlm-header-cell></th>
-              <td *hlmCellDef="let element" hlm-cell>
-                <button
-                  [hlmDropdownMenuTrigger]="menu"
-                  type="button"
+              <th class="w-12" *hlmHeaderCellDef hlm-header-cell></th>
+              <td class="text-end" *hlmCellDef="let element" hlm-cell>
+                <a
+                  [attr.aria-label]="'notification.detail.openCheckResult' | transloco"
+                  [hlmTooltip]="'notification.detail.openCheckResult' | transloco"
+                  [routerLink]="
+                    (monitorId() ? '' : element.monitor.id + '/') +
+                    'c/' +
+                    element.checkResultId +
+                    '/logs'
+                  "
                   hlmBtn
+                  position="left"
+                  size="icon"
                   stopPropagation
                   variant="ghost">
-                  <span class="sr-only">Open notification menu</span>
-                  <ng-icon class="text-[length:--spacing(4)]" name="bootstrapThreeDotsVertical" />
-                </button>
-
-                <ng-template #menu>
-                  <hlm-dropdown-menu class="w-56">
-                    <hlm-dropdown-menu-label>
-                      {{ 'general.options' | transloco }}
-                    </hlm-dropdown-menu-label>
-
-                    <hlm-dropdown-menu-group>
-                      <button
-                        [routerLink]="
-                          teamId() || (!teamId() && !monitorId())
-                            ? element.monitor.id + '/c/' + element.checkResultId + '/logs'
-                            : 'c/' + element.checkResultId + '/logs'
-                        "
-                        type="button"
-                        hlmDropdownMenuItem>
-                        <ng-icon class="text-[length:--spacing(4)]" name="bootstrapCrosshair" />
-                        {{ 'notification.list.openCheckResult' | transloco }}
-                      </button>
-                    </hlm-dropdown-menu-group>
-                  </hlm-dropdown-menu>
-                </ng-template>
+                  <ng-icon class="text-[length:--spacing(4)]" name="bootstrapCrosshair" />
+                </a>
               </td>
             </ng-container>
 
             <tr *hlmHeaderRowDef="notificationsStore.columnsToDisplay()" hlm-header-row></tr>
             <tr
               *hlmRowDef="let element; columns: notificationsStore.columnsToDisplay()"
-              [routerLink]="
-                teamId() || (!teamId() && !monitorId())
-                  ? element.monitor.id + '/n/' + element.id
-                  : 'n/' + element.id
-              "
+              [routerLink]="(monitorId() ? '' : element.monitor.id + '/') + 'n/' + element.id"
               hlm-row
               queryParamsHandling="merge"></tr>
           </table>
@@ -120,6 +129,9 @@ import {TableLoadingBar} from '../../table-loading-bar';
       </div>
 
       <pu-table-loading-bar [loading]="notificationsStore.isPending()" />
+      @if (notificationsStore.hasNoResults()) {
+        <pu-table-empty />
+      }
 
       <hlm-paginator
         [pageSizeOptions]="[10, 20, 50, 100, 200]"
@@ -129,31 +141,23 @@ import {TableLoadingBar} from '../../table-loading-bar';
         showFirstLastButtons />
     </div>
   `,
-  styles: `
-    @reference "#styles.css";
-
-    .hlm-column-monitor {
-      @apply w-64;
-    }
-    .hlm-column-status {
-      @apply w-32;
-    }
-  `,
   selector: 'pu-notification-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DatePipe,
+    TableEmpty,
     RouterLink,
     TableLoadingBar,
     TranslocoPipe,
     RelativeTimeWithTooltip,
-    MonitorStatusTextBackground,
+    MonitorStatus,
     StopPropagationDirective,
     HlmPaginator,
     HlmTableContainer,
     HlmSortImports,
     HlmDataTableImports,
     HlmButtonImports,
-    HlmDropdownMenuImports,
+    HlmTooltipImports,
     NgIcon,
   ],
 })
@@ -161,7 +165,6 @@ export class NotificationTable {
   readonly notificationsStore = inject(NotificationsStore);
 
   readonly monitorId = input<string>();
-  readonly teamId = input<string>();
 
   private readonly paginator = viewChild.required(HlmPaginator);
   private readonly sort = viewChild.required(HlmSort);
@@ -169,6 +172,15 @@ export class NotificationTable {
   constructor() {
     this.notificationsStore.setHlmPaginator(this.paginator);
     this.notificationsStore.setHlmSort(this.sort);
+    this.notificationsStore.setColumnsToDisplay(
+      computed(() => [
+        'status',
+        ...(this.monitorId() ? [] : ['monitor']),
+        'title',
+        'createdAt',
+        'actions',
+      ]),
+    );
   }
 
   protected readonly trackBy = trackBy;

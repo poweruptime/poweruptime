@@ -6,16 +6,18 @@ import {HlmSort, HlmSortImports} from '@dafnik/sort';
 import {HlmDataTableImports} from '@dafnik/table';
 import {TranslocoPipe} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
+import {HlmBadgeImports} from '@spartan-ng/helm/badge';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
 import {HlmDropdownMenuImports} from '@spartan-ng/helm/dropdown-menu';
 import {HlmTableContainer} from '@spartan-ng/helm/table';
 import {DfxImplodePipe, StopPropagationDirective} from 'dfx-helper';
 
 import {IsTeamAdmin} from '@app/directives';
-import {BooleanEmojiPipe, NotificationSenderDataValueLabelPipe} from '@app/pipes';
+import {NotificationSenderDataValueLabelPipe} from '@app/pipes';
 import {NotificationMethodsStore} from '@app/services';
 import {trackBy} from '@app/util';
 
+import {TableEmpty} from '../table-empty';
 import {TableLoadingBar} from '../table-loading-bar';
 
 @Component({
@@ -80,7 +82,14 @@ import {TableLoadingBar} from '../table-loading-bar';
               <th *hlmHeaderCellDef hlm-header-cell hlm-sort-header>
                 {{ 'notificationMethod.edit.useByDefault' | transloco }}
               </th>
-              <td *hlmCellDef="let element" hlm-cell>{{ element.useByDefault | booleanEmoji }}</td>
+              <td *hlmCellDef="let element" hlm-cell>
+                @if (element.useByDefault) {
+                  <span hlmBadge variant="secondary">
+                    <ng-icon name="lucideCheck" />
+                    {{ 'general.default' | transloco }}
+                  </span>
+                }
+              </td>
             </ng-container>
 
             <ng-container hlmColumnDef="actions">
@@ -93,7 +102,7 @@ import {TableLoadingBar} from '../table-loading-bar';
                   hlmBtn
                   stopPropagation
                   variant="ghost">
-                  <span class="sr-only">Open notification method menu</span>
+                  <span class="sr-only">{{ 'general.openMenu' | transloco }}</span>
                   <ng-icon class="text-[length:--spacing(4)]" name="bootstrapThreeDotsVertical" />
                 </button>
 
@@ -118,7 +127,8 @@ import {TableLoadingBar} from '../table-loading-bar';
                       <button
                         (click)="notificationMethodsStore.delete(element.id)"
                         type="button"
-                        hlmDropdownMenuItem>
+                        hlmDropdownMenuItem
+                        variant="destructive">
                         <ng-icon class="text-[length:--spacing(4)]" name="bootstrapTrashFill" />
                         {{ 'general.delete' | transloco }}
                       </button>
@@ -138,9 +148,14 @@ import {TableLoadingBar} from '../table-loading-bar';
         </div>
       </div>
 
+      @if (notificationMethodsStore.hasNoResults()) {
+        <pu-table-empty />
+      }
+
       <pu-table-loading-bar [loading]="notificationMethodsStore.isPending()" />
 
       <hlm-paginator
+        [class.hidden]="notificationMethodsStore.hasNoResults()"
         [pageSizeOptions]="[10, 20, 50, 100, 200]"
         [pageSize]="notificationMethodsStore.size()"
         [pageIndex]="notificationMethodsStore.page()"
@@ -160,6 +175,9 @@ import {TableLoadingBar} from '../table-loading-bar';
     .hlm-column-useByDefault {
       @apply w-36;
     }
+    .hlm-column-actions {
+      @apply w-16 text-end;
+    }
   `,
   selector: 'pu-notification-method-table',
   imports: [
@@ -168,8 +186,9 @@ import {TableLoadingBar} from '../table-loading-bar';
     DfxImplodePipe,
     TranslocoPipe,
     IsTeamAdmin,
+    TableEmpty,
     TableLoadingBar,
-    BooleanEmojiPipe,
+    HlmBadgeImports,
     NotificationSenderDataValueLabelPipe,
     HlmTableContainer,
     HlmDataTableImports,

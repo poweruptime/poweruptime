@@ -15,13 +15,14 @@ import {HlmDataTableImports} from '@dafnik/table';
 import {TranslocoPipe} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
 import {HlmAvatarImports} from '@spartan-ng/helm/avatar';
+import {HlmBadgeImports} from '@spartan-ng/helm/badge';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
 import {HlmCheckboxImports} from '@spartan-ng/helm/checkbox';
+import {HlmDropdownMenuImports} from '@spartan-ng/helm/dropdown-menu';
 import {HlmTableContainer} from '@spartan-ng/helm/table';
-import {HlmTooltipImports} from '@spartan-ng/helm/tooltip';
 import {StopPropagationDirective} from 'dfx-helper';
 
-import {TableLoadingBar} from '@app/components';
+import {TableEmpty, TableLoadingBar} from '@app/components';
 import {TeamsStore} from '@app/services';
 import {trackBy} from '@app/util';
 
@@ -87,7 +88,9 @@ import {BackendImagePipe} from '../../pipes';
                 {{ 'general.personal' | transloco }}
               </th>
               <td *hlmCellDef="let element" hlm-cell>
-                {{ element.personal ? '✅' : '❌' }}
+                @if (element.personal) {
+                  <span hlmBadge variant="secondary">{{ 'general.personal' | transloco }}</span>
+                }
               </td>
             </ng-container>
 
@@ -101,29 +104,40 @@ import {BackendImagePipe} from '../../pipes';
             <ng-container hlmColumnDef="actions">
               <th *hlmHeaderCellDef hlm-header-cell></th>
               <td *hlmCellDef="let element" hlm-cell>
-                <div class="flex gap-2">
-                  <a
-                    [routerLink]="'/t/' + element.id + '/edit'"
-                    [hlmTooltip]="'general.edit' | transloco"
-                    hlmBtn
-                    size="icon"
-                    variant="ghost"
-                    stopPropagation>
-                    <ng-icon class="text-[length:--spacing(4)]" name="bootstrapGear" />
-                  </a>
-                  @if (!element.personal) {
-                    <button
-                      [hlmTooltip]="'general.delete' | transloco"
-                      (click)="teamsStore.delete(element.id)"
-                      hlmBtn
-                      size="icon"
-                      variant="secondary"
-                      type="button"
-                      stopPropagation>
-                      <ng-icon class="text-[length:--spacing(4)]" name="bootstrapTrash" />
-                    </button>
-                  }
-                </div>
+                <button
+                  [hlmDropdownMenuTrigger]="menu"
+                  type="button"
+                  hlmBtn
+                  stopPropagation
+                  variant="ghost">
+                  <span class="sr-only">{{ 'general.openMenu' | transloco }}</span>
+                  <ng-icon class="text-[length:--spacing(4)]" name="bootstrapThreeDotsVertical" />
+                </button>
+
+                <ng-template #menu>
+                  <hlm-dropdown-menu class="w-56">
+                    <hlm-dropdown-menu-label>
+                      {{ 'general.options' | transloco }}
+                    </hlm-dropdown-menu-label>
+
+                    <hlm-dropdown-menu-group>
+                      <a [routerLink]="'/t/' + element.id + '/edit'" hlmDropdownMenuItem>
+                        <ng-icon class="text-[length:--spacing(4)]" name="bootstrapPencilSquare" />
+                        {{ 'general.edit' | transloco }}
+                      </a>
+                      @if (!element.personal) {
+                        <button
+                          (click)="teamsStore.delete(element.id)"
+                          type="button"
+                          hlmDropdownMenuItem
+                          variant="destructive">
+                          <ng-icon class="text-[length:--spacing(4)]" name="bootstrapTrashFill" />
+                          {{ 'general.delete' | transloco }}
+                        </button>
+                      }
+                    </hlm-dropdown-menu-group>
+                  </hlm-dropdown-menu>
+                </ng-template>
               </td>
             </ng-container>
 
@@ -132,6 +146,7 @@ import {BackendImagePipe} from '../../pipes';
               <tr *hlmRowDef="let row; columns: teamsStore.columnsToDisplay()" hlm-row></tr>
             } @else {
               <tr
+                class="hover:cursor-pointer"
                 *hlmRowDef="let row; columns: teamsStore.columnsToDisplay()"
                 [routerLink]="'/t/' + row.id + '/edit'"
                 hlm-row></tr>
@@ -140,9 +155,14 @@ import {BackendImagePipe} from '../../pipes';
         </div>
       </div>
 
+      @if (teamsStore.hasNoResults()) {
+        <pu-table-empty />
+      }
+
       <pu-table-loading-bar [loading]="teamsStore.isPending()" />
 
       <hlm-paginator
+        [class.hidden]="teamsStore.hasNoResults()"
         [pageSizeOptions]="[10, 20, 50, 100, 200]"
         [pageSize]="teamsStore.size()"
         [pageIndex]="teamsStore.page()"
@@ -159,12 +179,16 @@ import {BackendImagePipe} from '../../pipes';
     .hlm-column-personalUser-id {
       @apply w-32;
     }
+    .hlm-column-actions {
+      @apply w-16 text-end;
+    }
   `,
   selector: 'pu-team-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     Pattern,
     BackendImagePipe,
+    TableEmpty,
     TableLoadingBar,
     RouterLink,
     StopPropagationDirective,
@@ -175,7 +199,8 @@ import {BackendImagePipe} from '../../pipes';
     HlmDataTableImports,
     NgIcon,
     HlmButtonImports,
-    HlmTooltipImports,
+    HlmBadgeImports,
+    HlmDropdownMenuImports,
     HlmCheckboxImports,
     HlmTableContainer,
     HlmAvatarImports,

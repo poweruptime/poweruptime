@@ -420,7 +420,10 @@ fun buildPingTimelineResponse(
     // Round up to nearest multiple of 50
     val highestRounded = ((highestValue + 49) / 50) * 50
 
+    val pings = pingsByBucket.values.flatten()
+
     return PingTimelineResponse(
+        averagePingMs = if (pings.isEmpty()) null else pings.sum() / pings.size,
         highestValue = highestRounded,
         smallestValue = smallestRounded,
         data = entries,

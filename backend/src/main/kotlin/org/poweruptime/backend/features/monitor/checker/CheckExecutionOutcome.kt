@@ -9,7 +9,8 @@ import java.time.Instant
 sealed class CheckExecutionOutcome {
     data class Late(val pickedUpAt: Instant) : CheckExecutionOutcome()
 
-    data class Skipped(val status: MonitorStatus, val pickedUpAt: Instant) : CheckExecutionOutcome()
+    data class Skipped(val status: MonitorStatus, val pickedUpAt: Instant, val previousStatus: MonitorStatus?) :
+        CheckExecutionOutcome()
 
     data class Completed(
         val status: MonitorStatus,

@@ -109,7 +109,10 @@ suspend fun CheckResult.findAll(
     }
 
     if (onlyChanges) {
-        query.andWhere { CheckResult.status neq CheckResult.previousStatus }
+        // Maintenance notices have the status MAINTENANCE, but the status of the monitor stays the same.
+        query.andWhere {
+            (CheckResult.status neq CheckResult.previousStatus) and (CheckResult.maintenanceNotice eq false)
+        }
     }
 
     hasNotification?.let {

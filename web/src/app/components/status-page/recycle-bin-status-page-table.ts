@@ -8,7 +8,7 @@ import {HlmCheckboxImports} from '@spartan-ng/helm/checkbox';
 import {HlmTableContainer} from '@spartan-ng/helm/table';
 
 import {BackendType} from '@app/api';
-import {TableLoadingBar} from '@app/components';
+import {TableEmpty, TableLoadingBar} from '@app/components';
 import {RelativeTimeWithTooltip} from '@app/pipes';
 import {StatusPagesStore} from '@app/services';
 
@@ -64,9 +64,17 @@ import {StatusPagesStore} from '@app/services';
         </div>
       </div>
 
+      @if (statusPagesStore.hasNoResults()) {
+        <pu-table-empty
+          description="recycleBin.emptyHint"
+          icon="bootstrapTrash"
+          title="recycleBin.empty" />
+      }
+
       <pu-table-loading-bar [loading]="statusPagesStore.isPending()" />
 
       <hlm-paginator
+        [class.hidden]="statusPagesStore.hasNoResults()"
         [pageSizeOptions]="[10, 20, 50, 100, 200]"
         [pageSize]="statusPagesStore.size()"
         [pageIndex]="statusPagesStore.page()"
@@ -77,6 +85,7 @@ import {StatusPagesStore} from '@app/services';
   selector: 'pu-recycle-bin-status-page-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TableEmpty,
     TableLoadingBar,
     TranslocoPipe,
     RelativeTimeWithTooltip,

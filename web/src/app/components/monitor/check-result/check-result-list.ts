@@ -1,29 +1,19 @@
-import {SlicePipe, TitleCasePipe} from '@angular/common';
-import {ChangeDetectionStrategy, Component, computed, inject, input, signal} from '@angular/core';
-import {FormsModule} from '@angular/forms';
-
-import {map} from 'rxjs';
+import {ChangeDetectionStrategy, Component, computed, inject, input} from '@angular/core';
 
 import {TranslocoPipe} from '@jsverse/transloco';
-import {NgIcon} from '@ng-icons/core';
-import {rxMethod} from '@ngrx/signals/rxjs-interop';
-import {HlmButtonImports} from '@spartan-ng/helm/button';
-import {HlmButtonGroupImports} from '@spartan-ng/helm/button-group';
-import {HlmDatePickerImports} from '@spartan-ng/helm/date-picker';
 import {HlmLabelImports} from '@spartan-ng/helm/label';
 import {HlmSelectImports} from '@spartan-ng/helm/select';
-import {HlmSwitchImports} from '@spartan-ng/helm/switch';
-import {HlmToggleGroupImports} from '@spartan-ng/helm/toggle-group';
-import {format} from 'date-fns';
 import {injectQueryParams} from 'ngxtension/inject-query-params';
 import {linkedQueryParam, paramToBoolean} from 'ngxtension/linked-query-param';
 
 import {BackendType} from '@app/api';
 import {CheckResultsStore} from '@app/services';
 import {dateToDateTime, toBackendDate, toBackendDateTime} from '@app/services/util';
-import {arrayToParam, paramToArray} from '@app/util';
+import {arrayToParam, injectLabel, paramToArray} from '@app/util';
 
-import {TableFilter, hasActiveFilters} from '../../table-filter';
+import {DateRangeInput} from '../../date-range-input';
+import {FilterBar, hasActiveFilters} from '../../filter-bar';
+import {StatusFilter} from '../status-filter';
 import {CheckResultTable} from './check-result-table';
 import {CheckResultsEmpty} from './check-results-empty';
 
@@ -32,85 +22,55 @@ import {CheckResultsEmpty} from './check-results-empty';
     @if (checkResultsStore.isEmpty() && !hasActiveFilters()) {
       <pu-check-results-empty />
     } @else {
-      <div class="flex flex-col gap-2">
-        <pu-table-filter [key]="tableKey">
-          <label
-            class="inline-flex w-full items-center break-keep whitespace-nowrap lg:min-w-36"
-            hlmLabel
-            for="showDuplicates">
-            {{ 'general.showDuplicates' | transloco }}
-            <hlm-switch class="mr-2" [(checked)]="showDuplicates" inputId="showDuplicates" />
+      <div class="grid grid-cols-1 gap-4">
+        <pu-filter-bar [prefix]="filterPrefix">
+          <pu-status-filter [(value)]="statuses" />
+
+          <label class="sr-only" hlmLabel for="checksShow">
+            {{ 'checkResult.list.show' | transloco }}
           </label>
-
-          <hlm-toggle-group
-            [(value)]="hasNotification"
-            hlmButtonGroup
-            type="single"
-            variant="outline"
-            size="sm">
-            <button
-              (click)="hasNotification.set(null)"
-              hlmTooltipTrigger
-              type="button"
-              hlmBtn
-              variant="outline"
-              size="sm">
-              <ng-icon class="text-[length:--spacing(4)]" name="bootstrapBell" />
-            </button>
-            @for (state of availableHasNotificationStates(); track state.hasNotification) {
-              <button
-                class="data-[state=on]:bg-input/80"
-                [value]="state.hasNotification"
-                type="button"
-                hlmBtn
-                hlmToggleGroupItem
-                variant="outline"
-                size="sm">
-                {{ state.name }}
-              </button>
-            }
-          </hlm-toggle-group>
-
-          <hlm-select-multiple class="inline-block" [(value)]="statuses">
-            <hlm-select-trigger class="w-full lg:min-w-38">
-              <hlm-select-placeholder>{{ 'general.status' | transloco }}</hlm-select-placeholder>
-              <ng-template hlmSelectValues let-values>
-                <hlm-select-values-content>
-                  @for (value of values | slice: 0 : 2; track value) {
-                    <!-- For whatever reason any is needed here! Makes no sense.. -->
-                    {{ $any(value) | titlecase }}{{ !$last ? ',' : '' }}
-                  }
-                  @if (values.length > 2) {
-                    (+{{ values.length - 2 }} more)
-                  }
-                </hlm-select-values-content>
-              </ng-template>
+          <hlm-select
+            class="max-sm:flex-1"
+            [(value)]="showDuplicates"
+            [itemToString]="duplicatesLabel()">
+            <hlm-select-trigger class="max-sm:w-full sm:min-w-40" buttonId="checksShow">
+              <hlm-select-value />
             </hlm-select-trigger>
             <hlm-select-content *hlmSelectPortal>
               <hlm-select-group>
-                @for (status of availableStatuses(); track status.status) {
-                  <hlm-select-item [value]="status.status">{{ status.name }}</hlm-select-item>
-                }
+                <hlm-select-item [value]="false">{{ duplicatesLabel()(false) }}</hlm-select-item>
+                <hlm-select-item [value]="true">{{ duplicatesLabel()(true) }}</hlm-select-item>
               </hlm-select-group>
             </hlm-select-content>
-          </hlm-select-multiple>
+          </hlm-select>
 
-          <hlm-date-range-picker
-            class="w-full lg:max-w-52"
-            [maxDate]="max"
-            [autoCloseOnEndSelection]="true"
-            [formatDates]="formatDates"
-            [date]="startDate() && endDate() ? [startDate()!, endDate()!] : undefined"
-            (dateChange)="
-              start.set(toBackendDate($event![0]!)); end.set(toBackendDate($event![1]!))
-            ">
-            <hlm-date-picker-trigger>
-              {{ 'general.startEnd' | transloco }}
-            </hlm-date-picker-trigger>
-          </hlm-date-range-picker>
-        </pu-table-filter>
+          <label class="sr-only" hlmLabel for="checksNotified">
+            {{ 'general.notifications' | transloco }}
+          </label>
+          <hlm-select
+            class="max-sm:flex-1"
+            [value]="hasNotification() ?? 'any'"
+            [itemToString]="notificationLabel()"
+            (valueChange)="hasNotification.set($event === 'any' ? null : ($event ?? null))">
+            <hlm-select-trigger class="max-sm:w-full sm:min-w-40" buttonId="checksNotified">
+              <hlm-select-value />
+            </hlm-select-trigger>
+            <hlm-select-content *hlmSelectPortal>
+              <hlm-select-group>
+                <!-- The keyboard can not select null -->
+                <hlm-select-item value="any">{{ notificationLabel()('any') }}</hlm-select-item>
+                <hlm-select-item [value]="true">{{ notificationLabel()(true) }}</hlm-select-item>
+                <hlm-select-item [value]="false">{{ notificationLabel()(false) }}</hlm-select-item>
+              </hlm-select-group>
+            </hlm-select-content>
+          </hlm-select>
 
-        <pu-check-result-table [teamId]="teamId()" [monitorId]="monitorId()" />
+          <pu-date-range-input [(start)]="start" [(end)]="end" />
+        </pu-filter-bar>
+
+        <pu-check-result-table
+          [filtered]="statuses().length > 0 || hasNotification() !== null || !!start() || !!end()"
+          [monitorId]="monitorId()" />
       </div>
     }
   `,
@@ -118,32 +78,18 @@ import {CheckResultsEmpty} from './check-results-empty';
   providers: [CheckResultsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    TranslocoPipe,
-    FormsModule,
     CheckResultTable,
     CheckResultsEmpty,
-    NgIcon,
-    HlmSwitchImports,
+    DateRangeInput,
+    FilterBar,
+    StatusFilter,
+    TranslocoPipe,
     HlmLabelImports,
-    HlmButtonImports,
-    HlmButtonGroupImports,
-    HlmToggleGroupImports,
     HlmSelectImports,
-    HlmDatePickerImports,
-    TableFilter,
-    SlicePipe,
-    TitleCasePipe,
   ],
 })
 export class CheckResultList {
-  protected readonly tableKey = 'checks';
-  protected readonly max = new Date();
-  protected readonly toBackendDate = toBackendDate;
-  protected readonly formatDates = (dates: [Date | null, Date | null]) =>
-    dates
-      .filter((it) => !!it)
-      .map((it) => format(it, 'dd.M.yyyy'))
-      .reduce((prev, curr, index) => `${prev}${index == 1 ? ' - ' : ''}${curr}`, '');
+  protected readonly filterPrefix = 'checks.filter.';
 
   readonly checkResultsStore = inject(CheckResultsStore);
 
@@ -173,24 +119,18 @@ export class CheckResultList {
     stringify: (it) => (it ? toBackendDate(it) : undefined),
   });
 
-  protected readonly startDate = computed(() =>
-    this.start() ? new Date(this.start()!) : undefined,
+  protected readonly hasActiveFilters = injectQueryParams(hasActiveFilters(this.filterPrefix));
+
+  protected readonly duplicatesLabel = injectLabel((showDuplicates: boolean | null) =>
+    showDuplicates ? 'checkResult.list.allChecks' : 'checkResult.list.onlyChanges',
   );
-  protected readonly endDate = computed(() => (this.end() ? new Date(this.end()!) : undefined));
-
-  protected readonly hasActiveFilters = injectQueryParams(hasActiveFilters(this.tableKey));
-
-  readonly availableStatuses = signal([
-    {status: 'UP' as const, name: 'Up'},
-    {status: 'DOWN' as const, name: 'Down'},
-    {status: 'MAINTENANCE' as const, name: 'Maintenance'},
-    {status: 'PAUSED' as const, name: 'Paused'},
-  ]);
-
-  readonly availableHasNotificationStates = signal([
-    {hasNotification: true, name: 'Include'},
-    {hasNotification: false, name: 'Exclude'},
-  ]);
+  protected readonly notificationLabel = injectLabel((hasNotification: boolean | 'any' | null) =>
+    hasNotification === null || hasNotification === 'any'
+      ? 'checkResult.list.anyNotification'
+      : hasNotification
+        ? 'checkResult.list.withNotification'
+        : 'checkResult.list.withoutNotification',
+  );
 
   constructor() {
     this.checkResultsStore.setShowDuplicates(this.showDuplicates);
@@ -211,19 +151,5 @@ export class CheckResultList {
         };
       }),
     );
-
-    const setColumnsToDisplay = rxMethod<boolean>(
-      map((includeMonitorColumn) => {
-        let it = ['status', 'createdAt', 'title', 'actions'];
-
-        if (includeMonitorColumn) {
-          it = ['monitor', ...it];
-        }
-
-        this.checkResultsStore.setColumnsToDisplay(it);
-      }),
-    );
-
-    setColumnsToDisplay(computed(() => !this.monitorId()));
   }
 }

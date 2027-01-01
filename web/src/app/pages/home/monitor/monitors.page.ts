@@ -5,17 +5,14 @@ import {
   computed,
   inject,
   input,
+  viewChild,
 } from '@angular/core';
 import {Router, RouterLink, RouterOutlet} from '@angular/router';
 
 import {TranslocoPipe} from '@jsverse/transloco';
-import {NgIcon} from '@ng-icons/core';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
-import {HlmCardImports} from '@spartan-ng/helm/card';
-import {HlmCollapsibleImports} from '@spartan-ng/helm/collapsible';
-import {HlmTooltipImports} from '@spartan-ng/helm/tooltip';
-import {linkedQueryParam, paramToBoolean} from 'ngxtension/linked-query-param';
 
+import {TableEmpty} from '@app/components';
 import {MonitorCardList, MonitorsEmpty, MonitorsFilter} from '@app/components/monitor';
 import {TeamSelect} from '@app/components/team-select';
 import {IsTeamAdmin} from '@app/directives';
@@ -39,78 +36,39 @@ import {
         <div
           class="flex h-[calc(100vh-90px)] flex-col gap-4"
           style="width: 21rem; min-width: 21rem;">
-          <hlm-collapsible [(expanded)]="showFilter">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                @if (teamId()) {
-                  <a *isTeamAdmin hlmBtn routerLink="new">{{ 'monitor.new' | transloco }}</a>
-                } @else {
-                  <pu-team-select
-                    (teamIdChange)="router.navigate(['/', 't', $event, 'new-monitor'])"
-                    adminOnly>
-                    <button hlmBtn type="button">{{ 'monitor.new' | transloco }}</button>
-                  </pu-team-select>
-                }
-              </div>
-
-              @let _showFilter = showFilter();
-
-              <button
-                class="relative"
-                type="button"
-                hlmBtn
-                hlmTooltip="Ctrl + F"
-                position="right"
-                hlmCollapsibleTrigger
-                variant="outline"
-                size="icon">
-                <!--              [class.rotate-90]="expanded()"-->
-                <ng-icon class="text-[length:--spacing(4)]" name="bootstrapFilter" />
-              </button>
-            </div>
-
-            <hlm-collapsible-content>
-              @defer (when _showFilter) {
-                <section
-                  class="animate-in fade-in slide-in-from-top-20 mt-4 py-4 duration-300"
-                  hlmCard>
-                  <div class="px-4" hlmCardContent>
-                    <pu-monitors-filter
-                      [filter]="{
-                        search: $any(monitorsSearchStore.searchFilter()),
-                        types: monitorsSearchStore.typesFilter(),
-                        statuses: monitorsSearchStore.statusesFilter(),
-                        tags: monitorsSearchStore.tagsFilter(),
-                      }"
-                      [tags]="tagsStore.entities()"
-                      [dashboard]="monitorsDashboardStore.dashboard()"
-                      (filterChange)="
-                        monitorsSearchStore.searchFilter.set($event.search);
-                        monitorsSearchStore.typesFilter.set($event.types);
-                        monitorsSearchStore.statusesFilter.set($event.statuses);
-                        monitorsSearchStore.tagsFilter.set($event.tags)
-                      " />
-                  </div>
-                </section>
-              }
-            </hlm-collapsible-content>
-          </hlm-collapsible>
+          <pu-monitors-filter
+            [(search)]="monitorsSearchStore.searchFilter"
+            [(selectedTags)]="monitorsSearchStore.tagsFilter"
+            [(statuses)]="monitorsSearchStore.statusesFilter"
+            [(types)]="monitorsSearchStore.typesFilter"
+            [dashboard]="monitorsDashboardStore.dashboard()"
+            [tags]="tagsStore.entities()">
+            @if (teamId()) {
+              <a *isTeamAdmin hlmBtn routerLink="new">{{ 'monitor.new' | transloco }}</a>
+            } @else {
+              <pu-team-select
+                (teamIdChange)="router.navigate(['/', 't', $event, 'new-monitor'])"
+                adminOnly>
+                <button hlmBtn type="button">{{ 'monitor.new' | transloco }}</button>
+              </pu-team-select>
+            }
+          </pu-monitors-filter>
 
           @if (monitorsSearchStore.isSearching()) {
-            @if (monitorsSearchStore.isFulfilled() && monitorsSearchStore.entities().length === 0) {
-              <span>No monitors found.</span>
+            @if (monitorsSearchStore.hasNoResults()) {
+              <pu-table-empty />
+            } @else {
+              <pu-monitor-card-list
+                [entities]="monitorsSearchStore.entities()"
+                [isPending]="monitorsSearchStore.isPending()"
+                [showTeam]="!teamId()"
+                (nextPage)="monitorsSearchStore.nextPage()" />
             }
-          }
-
-          @if (monitorsSearchStore.isSearching() && _showFilter) {
-            <pu-monitor-card-list
-              [entities]="monitorsSearchStore.entities()"
-              [isPending]="monitorsSearchStore.isPending()"
-              (nextPage)="monitorsSearchStore.nextPage()" />
           } @else {
             <pu-monitor-card-list
               [entities]="monitorsStore.sortedEntities()"
               [isPending]="monitorsStore.isPending()"
+              [showTeam]="!teamId()"
               (nextPage)="monitorsStore.nextPage(teamId())" />
           }
         </div>
@@ -131,11 +89,8 @@ import {
     TeamSelect,
     IsTeamAdmin,
     MonitorsEmpty,
+    TableEmpty,
     HlmButtonImports,
-    HlmCollapsibleImports,
-    NgIcon,
-    HlmTooltipImports,
-    HlmCardImports,
   ],
   selector: 'pu-monitors-page',
 })
@@ -148,16 +103,12 @@ export class MonitorsPage {
 
   readonly teamId = input<string | undefined>(undefined);
 
-  protected readonly showFilter = linkedQueryParam('search.show', {
-    parse: paramToBoolean({defaultValue: false}),
-    stringify: (value) => (!value ? null : value),
-    queryParamsHandling: '',
-  });
+  private readonly filter = viewChild(MonitorsFilter);
 
   @HostListener('window:keydown.control.f', ['$event'])
-  protected toggleSearch(event: Event) {
+  protected focusSearch(event: Event) {
     event.preventDefault();
-    this.showFilter.set(!this.showFilter());
+    this.filter()?.focus();
   }
 
   constructor() {

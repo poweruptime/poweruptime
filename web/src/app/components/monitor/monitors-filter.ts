@@ -1,191 +1,154 @@
-import {SlicePipe, TitleCasePipe} from '@angular/common';
-import {ChangeDetectionStrategy, Component, computed, inject, input} from '@angular/core';
-import {outputFromObservable} from '@angular/core/rxjs-interop';
-import {NonNullableFormBuilder, ReactiveFormsModule} from '@angular/forms';
-
-import {distinctUntilChanged, map} from 'rxjs';
+import {ChangeDetectionStrategy, Component, computed, input, model, viewChild} from '@angular/core';
 
 import {TranslocoPipe} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
-import {HlmInputGroupImports} from '@spartan-ng/helm/input-group';
+import {HlmButtonImports} from '@spartan-ng/helm/button';
+import {HlmLabelImports} from '@spartan-ng/helm/label';
+import {HlmPopoverImports} from '@spartan-ng/helm/popover';
 import {HlmSelectImports} from '@spartan-ng/helm/select';
 
 import {BackendType, MonitorDataType} from '@app/api';
-import {MonitorSearchParams} from '@app/services';
+import {MonitorCheckerDataValueLabelPipe} from '@app/pipes';
 
+import {SearchInput} from '../search-input';
+import {Status} from './monitor-status';
+import {StatusFilter} from './status-filter';
+
+const TYPES: MonitorDataType[] = ['HTTP', 'PING', 'DNS', 'PUSH', 'SSL_CERTIFICATE'];
+
+/** Search and status are always visible, the less common filters are in a popover. Put the main action inside */
 @Component({
   template: `
-    <form class="grid gap-2" [formGroup]="form">
-      <div hlmInputGroup>
-        <div hlmInputGroupAddon>
-          <ng-icon class="text-[length:--spacing(4)]" name="bootstrapSearch" />
-        </div>
-        <input
-          [placeholder]="'general.search' | transloco"
-          formControlName="search"
-          hlmInputGroupInput />
-        @if (form.controls.search.getRawValue().length > 0) {
-          <button (click)="form.controls.search.setValue('')" hlmInputGroupButton type="button">
-            <ng-icon class="text-[length:--spacing(4)]" name="bootstrapXLg" />
-            <span class="sr-only">{{ 'general.clear' | transloco }}</span>
+    <div class="flex items-center gap-2">
+      <pu-search-input class="min-w-0 flex-1 sm:w-auto" [(value)]="search" />
+
+      <hlm-popover align="end" sideOffset="5">
+        <button
+          class="relative"
+          [attr.aria-label]="'monitor.list.moreFilters' | transloco"
+          hlmBtn
+          hlmPopoverTrigger
+          size="icon"
+          type="button"
+          variant="outline">
+          <ng-icon class="text-[length:--spacing(4)]" name="bootstrapFilter" />
+          @if (moreCount(); as count) {
+            <span
+              class="bg-primary text-primary-foreground absolute -end-1.5 -top-1.5 flex size-4.5 items-center justify-center rounded-full text-xs">
+              {{ count }}
+            </span>
+          }
+        </button>
+        <hlm-popover-content *hlmPopoverPortal="let ctx">
+          <div class="grid gap-2">
+            <label hlmLabel for="monitorTypes">{{ 'general.type' | transloco }}</label>
+            <hlm-select-multiple [(value)]="types">
+              <hlm-select-trigger class="w-full" buttonId="monitorTypes">
+                <hlm-select-placeholder>{{ 'general.all' | transloco }}</hlm-select-placeholder>
+                <ng-template hlmSelectValues let-values>
+                  <hlm-select-values-content>
+                    @for (value of values; track value) {
+                      {{ value | monitorCheckerDataValueLabel | transloco }}{{ $last ? '' : ',' }}
+                    }
+                  </hlm-select-values-content>
+                </ng-template>
+              </hlm-select-trigger>
+              <hlm-select-content *hlmSelectPortal>
+                <hlm-select-group>
+                  @for (type of availableTypes; track type) {
+                    <hlm-select-item [value]="type">
+                      {{ type | monitorCheckerDataValueLabel | transloco }}
+                    </hlm-select-item>
+                  }
+                </hlm-select-group>
+              </hlm-select-content>
+            </hlm-select-multiple>
+          </div>
+          <div class="grid gap-2">
+            <label hlmLabel for="monitorTags">{{ 'general.tags' | transloco }}</label>
+            <hlm-select-multiple
+              [(value)]="selectedTags"
+              [disabled]="tags().length === 0 && selectedTags()?.length === 0">
+              <hlm-select-trigger class="w-full" buttonId="monitorTags">
+                <hlm-select-placeholder>{{ 'general.all' | transloco }}</hlm-select-placeholder>
+                <ng-template hlmSelectValues let-values>
+                  <hlm-select-values-content>
+                    @for (value of values; track value) {
+                      {{ value }}{{ $last ? '' : ',' }}
+                    }
+                  </hlm-select-values-content>
+                </ng-template>
+              </hlm-select-trigger>
+              <hlm-select-content *hlmSelectPortal>
+                <hlm-select-group>
+                  @for (tag of tags(); track tag.name) {
+                    <hlm-select-item [value]="tag.name">{{ tag.name }}</hlm-select-item>
+                  }
+                </hlm-select-group>
+              </hlm-select-content>
+            </hlm-select-multiple>
+          </div>
+          <button
+            [disabled]="moreCount() === 0"
+            (click)="types.set([]); selectedTags.set([])"
+            hlmBtn
+            size="sm"
+            type="button"
+            variant="outline">
+            {{ 'general.resetFilters' | transloco }}
           </button>
-        }
-      </div>
+        </hlm-popover-content>
+      </hlm-popover>
 
-      <hlm-select-multiple formControlName="statuses">
-        <hlm-select-trigger class="w-full">
-          <hlm-select-placeholder>{{ 'general.status' | transloco }}</hlm-select-placeholder>
-          <ng-template hlmSelectValues let-values>
-            <hlm-select-values-content>
-              @for (value of values | slice: 0 : 2; track value) {
-                <!-- For whatever reason any is needed here! Makes no sense.. -->
-                {{ $any(value) | titlecase }}{{ !$last ? ',' : '' }}
-              }
-              @if (values.length > 2) {
-                (+{{ values.length - 2 }} more)
-              }
-            </hlm-select-values-content>
-          </ng-template>
-        </hlm-select-trigger>
-        <hlm-select-content *hlmSelectPortal>
-          <hlm-select-group>
-            @for (status of availableStatuses(); track status.status) {
-              <hlm-select-item [value]="status.status">{{ status.name }}</hlm-select-item>
-            }
-          </hlm-select-group>
-        </hlm-select-content>
-      </hlm-select-multiple>
+      <ng-content />
+    </div>
 
-      <hlm-select-multiple formControlName="types">
-        <hlm-select-trigger class="w-full">
-          <hlm-select-placeholder>{{ 'general.type' | transloco }}</hlm-select-placeholder>
-          <ng-template hlmSelectValues let-values>
-            <hlm-select-values-content>
-              @for (value of values | slice: 0 : 2; track value) {
-                {{ value }}{{ !$last ? ',' : '' }}
-              }
-              @if (values.length > 2) {
-                (+{{ values.length - 2 }} more)
-              }
-            </hlm-select-values-content>
-          </ng-template>
-        </hlm-select-trigger>
-        <hlm-select-content *hlmSelectPortal>
-          <hlm-select-group>
-            @for (type of types; track type.value) {
-              <hlm-select-item [value]="type.value">{{ type.name }}</hlm-select-item>
-            }
-          </hlm-select-group>
-        </hlm-select-content>
-      </hlm-select-multiple>
-
-      <hlm-select-multiple formControlName="tags">
-        <hlm-select-trigger class="w-full">
-          <hlm-select-placeholder>{{ 'general.tags' | transloco }}</hlm-select-placeholder>
-          <ng-template hlmSelectValues let-values>
-            <hlm-select-values-content>
-              @for (value of values | slice: 0 : 2; track value) {
-                {{ value }}{{ !$last ? ',' : '' }}
-              }
-              @if (values.length > 2) {
-                (+{{ values.length - 2 }} more)
-              }
-            </hlm-select-values-content>
-          </ng-template>
-        </hlm-select-trigger>
-        <hlm-select-content *hlmSelectPortal>
-          <hlm-select-group>
-            @for (tag of tags(); track tag.name) {
-              <hlm-select-item [value]="tag.name">{{ tag.name }}</hlm-select-item>
-            }
-          </hlm-select-group>
-        </hlm-select-content>
-      </hlm-select-multiple>
-    </form>
+    <pu-status-filter [(value)]="statuses" [counts]="counts()" />
   `,
   selector: 'pu-monitors-filter',
+  host: {class: 'grid grid-cols-1 gap-2'},
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ReactiveFormsModule,
-    TranslocoPipe,
+    MonitorCheckerDataValueLabelPipe,
     NgIcon,
-    HlmInputGroupImports,
+    SearchInput,
+    StatusFilter,
+    TranslocoPipe,
+    HlmButtonImports,
+    HlmLabelImports,
+    HlmPopoverImports,
     HlmSelectImports,
-    TitleCasePipe,
-    SlicePipe,
   ],
 })
 export class MonitorsFilter {
-  private readonly fb = inject(NonNullableFormBuilder);
-  form = this.fb.group({
-    search: [''],
-    statuses: this.fb.control<BackendType['MonitorResponse']['status'][]>([]),
-    types: this.fb.control<MonitorDataType[]>([]),
-    tags: this.fb.control<string[]>([]),
-  });
+  readonly search = model.required<string | null>();
+  readonly statuses = model.required<Status[] | null>();
+  readonly types = model.required<MonitorDataType[] | null>();
+  readonly selectedTags = model.required<string[] | null>();
 
-  dashboard = input<BackendType['MonitorDashboardResponse']>();
+  readonly tags = input<BackendType['TagDto'][]>([]);
+  readonly dashboard = input<BackendType['MonitorDashboardResponse']>();
 
-  tags = input([], {
-    transform: (it: BackendType['TagDto'][]) => {
-      if (it.length === 0) {
-        this.form.controls.tags.disable();
-      } else {
-        this.form.controls.tags.enable();
-      }
-      return it;
-    },
-  });
+  protected readonly availableTypes = TYPES;
 
-  filter = input(undefined, {
-    transform: (filter?: Partial<MonitorSearchParams>) => {
-      if (!filter) {
-        return undefined;
-      }
-
-      this.form.patchValue({
-        ...filter,
-        search: filter.search ?? '',
-      });
-
-      return filter;
-    },
-  });
-
-  filterChange = outputFromObservable(
-    this.form.valueChanges.pipe(
-      map(() => this.form.getRawValue()),
-      distinctUntilChanged((_, curr) => JSON.stringify(curr) === JSON.stringify(this.filter())),
-    ),
+  protected readonly moreCount = computed(
+    () => (this.types()?.length ?? 0) + (this.selectedTags()?.length ?? 0),
   );
-
-  readonly types = [
-    {value: 'DNS', name: 'DNS'},
-    {value: 'HTTP', name: 'HTTP'},
-    {value: 'PING', name: 'Ping'},
-    {value: 'PUSH', name: 'Push'},
-    {value: 'SSL_CERTIFICATE', name: 'SSL Certificate'},
-  ];
-
-  readonly availableStatuses = computed(() => {
+  protected readonly counts = computed(() => {
     const dashboard = this.dashboard();
-    if (!dashboard) {
-      return [
-        {status: 'UP' as const, name: 'Up'},
-        {status: 'DOWN' as const, name: 'Down'},
-        {status: 'MAINTENANCE' as const, name: 'Maintenance'},
-        {status: 'PAUSED' as const, name: 'Paused'},
-      ];
-    }
-
-    return [
-      {status: 'UP' as const, name: `Up (${dashboard.upCount})`},
-      {status: 'DOWN' as const, name: `Down (${dashboard.downCount})`},
-      {
-        status: 'MAINTENANCE' as const,
-        name: `Maintenance (${dashboard.maintenanceCount})`,
-      },
-      {status: 'PAUSED' as const, name: `Paused (${dashboard.pausedCount})`},
-    ];
+    return (
+      dashboard && {
+        UP: dashboard.upCount,
+        DOWN: dashboard.downCount,
+        MAINTENANCE: dashboard.maintenanceCount,
+        PAUSED: dashboard.pausedCount,
+      }
+    );
   });
+
+  private readonly searchInput = viewChild.required(SearchInput);
+
+  focus() {
+    this.searchInput().focus();
+  }
 }

@@ -1,5 +1,4 @@
 import {ChangeDetectionStrategy, Component, computed, inject} from '@angular/core';
-import {FormsModule} from '@angular/forms';
 import {RouterLink} from '@angular/router';
 
 import {map} from 'rxjs';
@@ -8,63 +7,44 @@ import {TranslocoPipe} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
 import {rxMethod} from '@ngrx/signals/rxjs-interop';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
-import {HlmInputGroupImports} from '@spartan-ng/helm/input-group';
 import {HlmLabelImports} from '@spartan-ng/helm/label';
 import {HlmSwitchImports} from '@spartan-ng/helm/switch';
 import {linkedQueryParam, paramToBoolean} from 'ngxtension/linked-query-param';
 
 import {TeamsStore} from '@app/services';
 
-import {TableFilter} from '../table-filter';
+import {ListHeader} from '../list-header';
+import {SearchInput} from '../search-input';
 import {TeamTable} from './team-table';
 
 @Component({
   template: `
-    <div class="grid gap-2">
-      @let _deleted = showDeleted();
-
-      <pu-table-filter>
-        <div class="flex gap-2" head>
-          <button type="button" hlmBtn variant="default" routerLink="/t/new">
-            <ng-icon class="text-[length:--spacing(4)]" name="lucideBadgePlus" />
-            {{ 'team.create.create' | transloco }}
+    <div class="grid grid-cols-1 gap-4">
+      <pu-list-header [title]="'general.teams' | transloco">
+        @if (showDeleted()) {
+          <button
+            [disabled]="!teamsStore.hasValue() || teamsStore.isPending()"
+            (click)="teamsStore.restoreSelection()"
+            action
+            hlmBtn
+            variant="secondary"
+            type="button">
+            <ng-icon class="text-[length:--spacing(4)]" name="bootstrapArrowCounterclockwise" />
+            {{ 'general.restore' | transloco }}
           </button>
-          @if (_deleted) {
-            <button
-              [disabled]="!teamsStore.hasValue() || teamsStore.isPending()"
-              (click)="teamsStore.restoreSelection()"
-              hlmBtn
-              variant="secondary"
-              type="button">
-              <ng-icon class="text-[length:--spacing(4)]" name="bootstrapArrowCounterclockwise" />
-              {{ 'general.restore' | transloco }}
-            </button>
-          }
-        </div>
+        }
+        <a action hlmBtn routerLink="/t/new">
+          <ng-icon class="text-[length:--spacing(4)]" name="bootstrapPlusCircle" />
+          {{ 'team.create.create' | transloco }}
+        </a>
 
-        <div class="flex justify-end">
-          <label class="inline-flex min-w-40 items-center justify-end" hlmLabel for="showDeleted">
-            {{ 'general.deleted' | transloco }}
-            <hlm-switch class="mr-2" [(checked)]="showDeleted" inputId="showDeleted" />
-          </label>
-        </div>
+        <pu-search-input [(value)]="searchFilter" />
 
-        <div class="w-72" hlmInputGroup>
-          <div hlmInputGroupAddon>
-            <ng-icon class="text-[length:--spacing(4)]" name="bootstrapSearch" />
-          </div>
-          <input
-            [(ngModel)]="searchFilter"
-            [placeholder]="'general.search' | transloco"
-            hlmInputGroupInput />
-          @if ((searchFilter()?.length ?? 0) > 0) {
-            <button (click)="searchFilter.set('')" hlmInputGroupButton type="button">
-              <ng-icon class="text-[length:--spacing(4)]" name="bootstrapXLg" />
-              <span class="sr-only">{{ 'general.clear' | transloco }}</span>
-            </button>
-          }
-        </div>
-      </pu-table-filter>
+        <label hlmLabel for="showDeleted">
+          <hlm-switch [(checked)]="showDeleted" inputId="showDeleted" />
+          {{ 'general.deleted' | transloco }}
+        </label>
+      </pu-list-header>
 
       <pu-team-table [showDeleted]="showDeleted()" />
     </div>
@@ -73,16 +53,15 @@ import {TeamTable} from './team-table';
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [TeamsStore],
   imports: [
+    SearchInput,
+    ListHeader,
     NgIcon,
     RouterLink,
     TranslocoPipe,
-    FormsModule,
     TeamTable,
-    TableFilter,
     HlmButtonImports,
     HlmLabelImports,
     HlmSwitchImports,
-    HlmInputGroupImports,
   ],
 })
 export class TeamList {

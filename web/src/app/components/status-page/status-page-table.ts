@@ -12,7 +12,7 @@ import {HlmTableContainer} from '@spartan-ng/helm/table';
 import {StopPropagationDirective} from 'dfx-helper';
 
 import {BackendType} from '@app/api';
-import {TableLoadingBar} from '@app/components';
+import {TableEmpty, TableLoadingBar} from '@app/components';
 import {IsTeamAdmin} from '@app/directives';
 import {StatusPagesStore} from '@app/services';
 
@@ -52,7 +52,7 @@ import {StatusPagesStore} from '@app/services';
                   hlmBtn
                   stopPropagation
                   variant="ghost">
-                  <span class="sr-only">Open status page menu</span>
+                  <span class="sr-only">{{ 'general.openMenu' | transloco }}</span>
                   <ng-icon class="text-[length:--spacing(4)]" name="bootstrapThreeDotsVertical" />
                 </button>
 
@@ -83,7 +83,8 @@ import {StatusPagesStore} from '@app/services';
                       <button
                         (click)="statusPagesStore.delete(element.slug)"
                         type="button"
-                        hlmDropdownMenuItem>
+                        hlmDropdownMenuItem
+                        variant="destructive">
                         <ng-icon class="text-[length:--spacing(4)]" name="bootstrapTrashFill" />
                         {{ 'general.delete' | transloco }}
                       </button>
@@ -103,9 +104,14 @@ import {StatusPagesStore} from '@app/services';
         </div>
       </div>
 
+      @if (statusPagesStore.hasNoResults()) {
+        <pu-table-empty />
+      }
+
       <pu-table-loading-bar [loading]="statusPagesStore.isPending()" />
 
       <hlm-paginator
+        [class.hidden]="statusPagesStore.hasNoResults()"
         [pageSizeOptions]="[10, 20, 50, 100, 200]"
         [pageSize]="statusPagesStore.size()"
         [pageIndex]="statusPagesStore.page()"
@@ -120,7 +126,10 @@ import {StatusPagesStore} from '@app/services';
       @apply w-52 text-nowrap;
     }
     .hlm-column-slug {
-      @apply w-16 text-nowrap;
+      @apply text-nowrap;
+    }
+    .hlm-column-actions {
+      @apply w-16 text-end;
     }
   `,
   selector: 'pu-status-page-table',
@@ -128,6 +137,7 @@ import {StatusPagesStore} from '@app/services';
     RouterLink,
     StopPropagationDirective,
     TranslocoPipe,
+    TableEmpty,
     TableLoadingBar,
     IsTeamAdmin,
     HlmTableContainer,

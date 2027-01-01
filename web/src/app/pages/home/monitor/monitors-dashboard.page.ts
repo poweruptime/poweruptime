@@ -52,7 +52,7 @@ export class MetricCard {}
           </pu-metric-card>
 
           <pu-metric-card
-            [queryParams]="{'search.status': 'DOWN', 'search.show': true}"
+            [queryParams]="{'search.status': 'DOWN'}"
             routerLink="."
             queryParamsHandling="replace">
             <span title>Incidents</span>
