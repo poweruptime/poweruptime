@@ -91,7 +91,10 @@ import {
           }
         </hlm-field>
 
-        @if (form.controls.password.errors?.['mismatch']) {
+        @if (
+          form.controls.password.controls.confirmPassword.touched &&
+          form.controls.password.errors?.['mismatch']
+        ) {
           <hlm-field-error>{{ 'form.validation.passwordMismatch' | transloco }}</hlm-field-error>
         }
       </ng-container>

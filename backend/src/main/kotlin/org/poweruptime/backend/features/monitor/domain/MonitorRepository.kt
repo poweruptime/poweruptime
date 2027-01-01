@@ -70,7 +70,9 @@ fun Monitor.findJoinTeamByIdOrThrow(id: ULong): MonitorRecordJoinTeamRecord = in
 fun Monitor.findByNotificationMethodId(notificationMethodId: ULong): List<MonitorRecord> =
     innerJoin(MonitorNotificationMethod, { Monitor.id }, { MonitorNotificationMethod.monitorId })
         .selectAll()
-        .where { MonitorNotificationMethod.notificationMethodId eq notificationMethodId }
+        .where {
+            (MonitorNotificationMethod.notificationMethodId eq notificationMethodId) and Monitor.deleted.isNull()
+        }
         .map {
             rowToMonitorRecord(it)
         }
@@ -78,7 +80,9 @@ fun Monitor.findByNotificationMethodId(notificationMethodId: ULong): List<Monito
 fun Monitor.findByNotificationMethodId(notificationMethodIds: List<ULong>): Map<ULong, List<MonitorRecord>> =
     innerJoin(MonitorNotificationMethod, { Monitor.id }, { MonitorNotificationMethod.monitorId })
         .selectAll()
-        .where { MonitorNotificationMethod.notificationMethodId inList notificationMethodIds }
+        .where {
+            (MonitorNotificationMethod.notificationMethodId inList notificationMethodIds) and Monitor.deleted.isNull()
+        }
         .groupBy(
             keySelector = { it[MonitorNotificationMethod.notificationMethodId] },
             valueTransform = { rowToMonitorRecord(it) },

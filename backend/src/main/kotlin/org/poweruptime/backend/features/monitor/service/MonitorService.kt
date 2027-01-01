@@ -48,6 +48,8 @@ import org.poweruptime.backend.features.tag.TagService
 import org.poweruptime.backend.features.team.model.Team
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionSynchronization
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.time.Instant
 
 @Suppress("TooManyFunctions")
@@ -202,7 +204,8 @@ class MonitorService(
                         ),
                     )
                 }.also {
-                    it.monitor.stop().start()
+                    // Replaces the running schedule
+                    it.monitor.start()
                 }
         }
 
@@ -258,12 +261,14 @@ class MonitorService(
 
     @Transactional
     fun deleteById(id: ULong): Int {
+        Monitor.lockByIds(listOf(id))
         monitorScheduler.stop(id)
         return Monitor.deleteById(id)
     }
 
     @Transactional
     fun deleteById(ids: Iterable<ULong>): Int {
+        Monitor.lockByIds(ids.toList())
         ids.forEach {
             monitorScheduler.stop(it)
         }
@@ -280,14 +285,15 @@ class MonitorService(
         }
 
     @Transactional
-    fun pause(id: ULong): MonitorRecordJoinTeamRecord = getJoinTeamById(id)
-        .also {
+    fun pause(id: ULong): MonitorRecordJoinTeamRecord {
+        // An update that is running holds this lock, so its schedule is stopped below.
+        Monitor.lockByIds(listOf(id))
+        return getJoinTeamById(id).also {
             it.monitor.stop()
-            Monitor.updateStatus(it.monitor.id, MonitorStatus.PAUSED)
-        }.let {
             it.monitor.status = MonitorStatus.PAUSED
-            it
+            Monitor.updateStatus(id, it.monitor.status)
         }
+    }
 
     @Transactional
     fun maintenance(id: ULong): MonitorRecordJoinTeamRecord = getJoinTeamById(id)
@@ -342,8 +348,19 @@ class MonitorService(
         monitor.stop()
     }
 
+    /**
+     * Starts the schedule after the commit, because its first check can run before that and needs the monitor.
+     * The position is taken before the commit, so that a pause right after it wins.
+     */
     private fun MonitorRecord.start(booting: Boolean = false): MonitorRecord = apply {
-        monitorScheduler.start(this, booting)
+        val change = monitorScheduler.nextChange()
+        TransactionSynchronizationManager.registerSynchronization(
+            object : TransactionSynchronization {
+                override fun afterCommit() {
+                    monitorScheduler.start(this@start, change, booting)
+                }
+            },
+        )
     }
 
     private fun MonitorRecord.stop(): MonitorRecord = apply {

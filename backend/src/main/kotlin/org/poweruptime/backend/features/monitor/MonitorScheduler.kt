@@ -30,9 +30,22 @@ class MonitorScheduler(
     private final val logger = KotlinLogging.logger {}
 
     private val schedules = mutableMapOf<ULong, ScheduledFuture<*>>()
+    private val lastChanges = mutableMapOf<ULong, Long>()
+    private var changeCount = 0L
 
-    fun start(monitor: MonitorRecord, booting: Boolean = false) {
-        stop(monitor.id)
+    /** The position of a change in the order of all changes. Needed for a [start] that is executed later. */
+    @Synchronized
+    fun nextChange(): Long = ++changeCount
+
+    /** Does nothing if the monitor was stopped or started by a newer change in the meantime. */
+    @Synchronized
+    fun start(monitor: MonitorRecord, change: Long, booting: Boolean = false) {
+        if (change < lastChanges.getOrDefault(monitor.id, 0)) {
+            logger.info { "Monitor ${monitor.id} prevented from starting. It was changed in the meantime" }
+            return
+        }
+
+        cancel(monitor.id, change)
 
         if (monitor.status == MonitorStatus.PAUSED) {
             return
@@ -75,8 +88,14 @@ class MonitorScheduler(
         )
     }
 
-    fun stop(monitorId: ULong) = schedules[monitorId]?.let {
-        it.cancel(true)
-        logger.info { "Stopped monitor '$monitorId'" }
+    @Synchronized
+    fun stop(monitorId: ULong) = cancel(monitorId, nextChange())
+
+    private fun cancel(monitorId: ULong, change: Long) {
+        lastChanges[monitorId] = change
+        schedules[monitorId]?.let {
+            it.cancel(true)
+            logger.info { "Stopped monitor '$monitorId'" }
+        }
     }
 }

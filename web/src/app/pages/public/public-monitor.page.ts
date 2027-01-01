@@ -71,10 +71,10 @@ import {MonitorDetailsYearlyUptimeStore, PublicMonitorDetailStore} from '@app/se
                       </p>
                       <div>
                         @if (pingStatistic.value?.trendPercentage; as trendPercentage) {
-                          @let isPositiveTrend = trendPercentage[0] !== '-';
+                          @let isSlower = +trendPercentage > 0;
                           <span
                             class="rounded-lg p-1 text-sm font-normal"
-                            [monitor-status-text-background]="isPositiveTrend ? 'UP' : 'DOWN'">
+                            [monitor-status-text-background]="isSlower ? 'DOWN' : 'UP'">
                             {{ trendPercentage }}%
                           </span>
                         }
