@@ -9,6 +9,7 @@ import org.poweruptime.backend.features.monitor.service.CheckResultLogEntryServi
 import org.poweruptime.backend.features.monitor.service.CheckResultService
 import org.poweruptime.backend.features.notification.service.NotificationService
 import org.poweruptime.backend.features.notification.service.SubNotificationService
+import org.poweruptime.backend.features.team.model.TeamRecord
 import org.poweruptime.backend.features.team.service.TeamService
 import org.poweruptime.backend.features.team.service.TeamSettingService
 import org.poweruptime.backend.features.tempNotification.TempNotificationService
@@ -36,34 +37,7 @@ class SchedulingConfiguration(
     // Runs 1 hour after instance start every 24 hours
     @Scheduled(fixedDelay = 86_400_000L, initialDelay = 3_600_000L)
     fun cleanup() {
-        teamService.getAll().forEach { team ->
-            val checkResultRetentionPeriodInDays = teamSettingService.getCheckResultRetentionPeriodInDays(team.id)
-            val checkResultDateInPast = Instant.now().minusSeconds(
-                SECONDS_PER_DAY * checkResultRetentionPeriodInDays.toLong(),
-            )
-            logger.info {
-                "Removing subNotifications of team '${team.name}' (${team.id}) older than $checkResultDateInPast"
-            }
-            subNotificationService.deleteByTeamIdAndOlderThan(team.id, checkResultDateInPast)
-            logger.info {
-                "Removing notifications of team '${team.name}' (${team.id}) older than $checkResultDateInPast"
-            }
-            notificationService.deleteByTeamIdAndOlderThan(team.id, checkResultDateInPast)
-
-            val checkResultLogRetentionPeriodInDays = teamSettingService.getCheckResultLogRetentionPeriodInDays(team.id)
-            val checkResultLogDateInThePast = Instant.now().minusSeconds(
-                SECONDS_PER_DAY * checkResultLogRetentionPeriodInDays.toLong(),
-            )
-            logger.info {
-                "Removing check result logs of team '${team.name}' (${team.id}) older than $checkResultLogDateInThePast"
-            }
-            checkResultLogEntryService.deleteByTeamIdAndOlderThan(team.id, checkResultLogDateInThePast)
-
-            logger.info {
-                "Removing check results of team '${team.name}' (${team.id}) older than $checkResultDateInPast"
-            }
-            checkResultService.deleteByTeamIdAndOlderThan(team.id, checkResultDateInPast)
-        }
+        teamService.getAll().forEach { cleanup(it) }
 
         logger.info {
             "Checking instance support state ${supporterService.check()}"
@@ -71,6 +45,41 @@ class SchedulingConfiguration(
         logger.info {
             "Checking version ${versionChecker.checkAndSendNewVersionMail()}"
         }
+    }
+
+    fun cleanup(team: TeamRecord) {
+        val now = Instant.now()
+
+        fun daysAgo(days: Int) = now.minusSeconds(SECONDS_PER_DAY * days.toLong())
+
+        val checkResultsBefore = daysAgo(teamSettingService.getCheckResultRetentionPeriodInDays(team.id))
+        // Logs reference their check result, so they can not be kept longer than it
+        val logsBefore = maxOf(
+            checkResultsBefore,
+            daysAgo(teamSettingService.getCheckResultLogRetentionPeriodInDays(team.id)),
+        )
+        val failedLogsBefore = maxOf(
+            checkResultsBefore,
+            daysAgo(teamSettingService.getCheckResultFailedLogRetentionPeriodInDays(team.id)),
+        )
+
+        logger.info {
+            "Removing subNotifications of team '${team.name}' (${team.id}) older than $checkResultsBefore"
+        }
+        subNotificationService.deleteByTeamIdAndOlderThan(team.id, checkResultsBefore)
+        logger.info {
+            "Removing notifications of team '${team.name}' (${team.id}) older than $checkResultsBefore"
+        }
+        notificationService.deleteByTeamIdAndOlderThan(team.id, checkResultsBefore)
+        logger.info {
+            "Removing check result logs of team '${team.name}' (${team.id}) older than $logsBefore, " +
+                "of failed checks older than $failedLogsBefore"
+        }
+        checkResultLogEntryService.deleteByTeamIdAndOlderThan(team.id, logsBefore, failedLogsBefore)
+        logger.info {
+            "Removing check results of team '${team.name}' (${team.id}) older than $checkResultsBefore"
+        }
+        checkResultService.deleteByTeamIdAndOlderThan(team.id, checkResultsBefore)
     }
 
     // Runs 1 hour after instance start every 1 hour

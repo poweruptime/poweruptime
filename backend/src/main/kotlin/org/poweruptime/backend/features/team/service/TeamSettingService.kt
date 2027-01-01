@@ -43,6 +43,19 @@ class TeamSettingService(private val instanceSettingService: InstanceSettingServ
         value.toString(),
     )
 
+    fun getCheckResultFailedLogRetentionPeriodInDays(teamId: ULong): Int = getValueByKeyAndTeamId(
+        SettingKey.CHECK_RESULT_FAILED_LOG_RETENTION_PERIOD_IN_DAYS,
+        teamId,
+        instanceSettingService.getCheckResultFailedLogRetentionPeriodInDays().toString(),
+    ).toInt()
+
+    @Transactional
+    fun setCheckResultFailedLogRetentionPeriodInDays(teamId: ULong, value: Int) = setValueByKeyAndTeamId(
+        SettingKey.CHECK_RESULT_FAILED_LOG_RETENTION_PERIOD_IN_DAYS,
+        teamId,
+        value.toString(),
+    )
+
     fun getTimeZone(teamId: ULong): ZoneId = ZoneId.of(
         getValueByKeyAndTeamId(
             SettingKey.TIMEZONE,

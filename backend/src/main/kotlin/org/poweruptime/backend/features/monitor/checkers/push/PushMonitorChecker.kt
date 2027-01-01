@@ -11,7 +11,6 @@ import org.poweruptime.backend.features.monitor.model.MonitorRecord
 import org.poweruptime.backend.features.monitor.model.MonitorStatus
 import org.poweruptime.backend.features.monitor.model.MonitorType
 import org.poweruptime.backend.features.team.service.TeamSettingService
-import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 
 open class PushMonitorChecker(
@@ -20,7 +19,6 @@ open class PushMonitorChecker(
 ) : MonitorChecker(MonitorType.PUSH) {
     private final val logger = KotlinLogging.logger {}
 
-    @Transactional
     override fun execute(monitor: MonitorRecord, data: MonitorData): CheckResultDto {
         data as PushMonitorDataRecord
 

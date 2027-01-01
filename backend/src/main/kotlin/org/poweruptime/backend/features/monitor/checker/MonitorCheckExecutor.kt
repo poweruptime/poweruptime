@@ -28,20 +28,19 @@ class MonitorCheckExecutor(
 
     /**
      * Executes the health check and returns what to persist.
-     * NO database operations - pure business logic.
+     * MUST NOT be called in a transaction, it would hold a database connection while waiting for the target.
      */
     fun execute(checkResult: CheckResultRecord, context: MonitorCheckContext): CheckExecutionOutcome {
         val pickedUpAt = Instant.now()
 
         // Validation: picked up too late?
         if (isPickedUpTooLate(checkResult.createdAt, pickedUpAt)) {
-            logLatePickup(checkResult, pickedUpAt)
+            logger.error { "Monitor check '${checkResult.id}' was picked up too late" }
             return CheckExecutionOutcome.Late(pickedUpAt)
         }
 
         // Skip if paused/maintenance
         if (context.monitor.status in listOf(MonitorStatus.PAUSED, MonitorStatus.MAINTENANCE)) {
-            logSkipped(checkResult.id)
             return CheckExecutionOutcome.Skipped(
                 status = context.monitor.status,
                 pickedUpAt = pickedUpAt,
@@ -50,7 +49,6 @@ class MonitorCheckExecutor(
         }
 
         // Perform actual check
-        logCheckStarting(checkResult.id)
         val (pingMs, isUp, title, message) = monitorCheckerFactory.execute(context.monitor)
 
         val finalStatus = if (isUp.adjustForUpsideDown(context.monitor.upsideDown)) {
@@ -65,8 +63,6 @@ class MonitorCheckExecutor(
             0
         }
 
-        logCheckCompleted(checkResult.id, pingMs, isUp.adjustForUpsideDown(context.monitor.upsideDown))
-
         return CheckExecutionOutcome.Completed(
             status = finalStatus,
             pickedUpAt = pickedUpAt,
@@ -77,6 +73,23 @@ class MonitorCheckExecutor(
             timesRetried = timesRetried,
             previousStatus = context.previousCheckResult?.status ?: context.monitor.status,
         )
+    }
+
+    /**
+     * Writes the log entries of an executed check, dated to when they happened.
+     * MUST be called in a transaction.
+     */
+    fun logOutcome(checkResult: CheckResultRecord, outcome: CheckExecutionOutcome) {
+        when (outcome) {
+            is CheckExecutionOutcome.Late -> logLatePickup(checkResult, outcome.pickedUpAt)
+
+            is CheckExecutionOutcome.Skipped -> logSkipped(checkResult.id, outcome.pickedUpAt)
+
+            is CheckExecutionOutcome.Completed -> {
+                logCheckStarting(checkResult.id, outcome.pickedUpAt)
+                logCheckCompleted(checkResult.id, outcome)
+            }
+        }
     }
 
     /**
@@ -123,26 +136,28 @@ class MonitorCheckExecutor(
                 "result" to false.toString(),
                 "time" to Duration.between(checkResult.createdAt, pickedUpAt).toMillis().toString(),
             ),
+            createdAt = pickedUpAt,
         )
-        logger.error { "Monitor check '${checkResult.id}' was picked up too late" }
     }
 
-    private fun logSkipped(checkResultId: ULong) {
+    private fun logSkipped(checkResultId: ULong, pickedUpAt: Instant) {
         checkResultLogEntryService.action(
             stage = CheckResultLogStage.CHECK,
             checkResultId = checkResultId,
             message = "Monitor not paused or in maintenance",
             properties = mapOf("result" to false.toString()),
+            createdAt = pickedUpAt,
         )
     }
 
-    private fun logCheckStarting(checkResultId: ULong) {
+    private fun logCheckStarting(checkResultId: ULong, pickedUpAt: Instant) {
         // Job picked up in time log
         checkResultLogEntryService.action(
             stage = CheckResultLogStage.SETUP,
             checkResultId = checkResultId,
             message = "Job picked up in time",
             properties = mapOf("result" to true.toString()),
+            createdAt = pickedUpAt,
         )
 
         // Not paused log
@@ -151,18 +166,20 @@ class MonitorCheckExecutor(
             checkResultId = checkResultId,
             message = "Monitor not paused or in maintenance",
             properties = mapOf("result" to true.toString()),
+            createdAt = pickedUpAt,
         )
     }
 
-    private fun logCheckCompleted(checkResultId: ULong, pingMs: Long, isUp: Boolean) {
+    private fun logCheckCompleted(checkResultId: ULong, outcome: CheckExecutionOutcome.Completed) {
         checkResultLogEntryService.action(
             stage = CheckResultLogStage.CHECK,
             checkResultId = checkResultId,
             message = "Performing uptime check",
             properties = mapOf(
-                "result" to isUp.toString(),
-                "time" to pingMs.toString(),
+                "result" to (outcome.status == MonitorStatus.UP).toString(),
+                "time" to outcome.pingMs.toString(),
             ),
+            createdAt = outcome.checkedAt,
         )
     }
 

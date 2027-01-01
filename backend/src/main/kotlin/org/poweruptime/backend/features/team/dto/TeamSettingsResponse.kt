@@ -4,4 +4,5 @@ data class TeamSettingsResponse(
     val timezone: String,
     val checkResultRetentionPeriodInDays: Int,
     val checkResultLogRetentionPeriodInDays: Int,
+    val checkResultFailedLogRetentionPeriodInDays: Int,
 )

@@ -10,6 +10,7 @@ data class InstanceSettingsResponse(
     @JsonProperty("isUserAllowedToCreateApiTokens") val isUserAllowedToCreateApiTokens: Boolean,
     val checkResultRetentionPeriodInDays: Int,
     val checkResultLogRetentionPeriodInDays: Int,
+    val checkResultFailedLogRetentionPeriodInDays: Int,
     val versionCheckEnabled: Boolean,
     val versionCheckAdminMailEnabled: Boolean,
     val versionCheckAdminMailTo: List<String>?,

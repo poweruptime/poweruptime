@@ -46,7 +46,8 @@ class InstanceSettingsIntegrationTests(@Autowired val mockMvc: MockMvc) : BaseTe
                     jsonPath("$.isUserAllowedToCreateTeams") { value(false) }
                     jsonPath("$.isUserAllowedToCreateApiTokens") { value(false) }
                     jsonPath("$.checkResultRetentionPeriodInDays") { value(365) }
-                    jsonPath("$.checkResultLogRetentionPeriodInDays") { value(182) }
+                    jsonPath("$.checkResultLogRetentionPeriodInDays") { value(30) }
+                    jsonPath("$.checkResultFailedLogRetentionPeriodInDays") { value(90) }
                     jsonPath("$.showSupportBadge") { value(true) }
                     jsonPath("$.versionCheckEnabled") { value(false) }
                     jsonPath("$.versionCheckAdminMailEnabled") { value(false) }
@@ -601,6 +602,7 @@ class InstanceSettingsIntegrationTests(@Autowired val mockMvc: MockMvc) : BaseTe
             val model = ModelFactory.getInstanceSettingRetentionDto(
                 checkResultRetentionPeriodInDays = 120,
                 checkResultLogRetentionPeriodInDays = 60,
+                checkResultFailedLogRetentionPeriodInDays = 75,
             )
             mockMvc
                 .put("/v1/instance-settings/retention") {
@@ -615,6 +617,7 @@ class InstanceSettingsIntegrationTests(@Autowired val mockMvc: MockMvc) : BaseTe
                 content {
                     jsonPath("$.checkResultRetentionPeriodInDays") { value(120) }
                     jsonPath("$.checkResultLogRetentionPeriodInDays") { value(60) }
+                    jsonPath("$.checkResultFailedLogRetentionPeriodInDays") { value(75) }
                 }
             }
         }

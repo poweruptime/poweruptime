@@ -17,6 +17,7 @@ class CheckResultLogEntryService {
         checkResultId: ULong,
         message: String,
         properties: Map<String, String>? = null,
+        createdAt: Instant = Instant.now(),
     ) {
         save(
             level = CheckResultLogEntryLevel.INFO,
@@ -24,6 +25,7 @@ class CheckResultLogEntryService {
             checkResultId = checkResultId,
             message = message,
             properties = properties,
+            createdAt = createdAt,
         )
     }
 
@@ -33,6 +35,7 @@ class CheckResultLogEntryService {
         checkResultId: ULong,
         message: String,
         properties: Map<String, String>? = null,
+        createdAt: Instant = Instant.now(),
     ) {
         save(
             level = CheckResultLogEntryLevel.ACTION,
@@ -40,6 +43,7 @@ class CheckResultLogEntryService {
             checkResultId = checkResultId,
             message = message,
             properties = properties,
+            createdAt = createdAt,
         )
     }
 
@@ -49,7 +53,8 @@ class CheckResultLogEntryService {
         stage: CheckResultLogStage,
         checkResultId: ULong,
         message: String,
-        properties: Map<String, String>? = null,
+        properties: Map<String, String>?,
+        createdAt: Instant,
     ) {
         CheckResultLogEntry.insert {
             it[CheckResultLogEntry.level] = level
@@ -57,14 +62,14 @@ class CheckResultLogEntryService {
             it[CheckResultLogEntry.stage] = stage
             it[CheckResultLogEntry.message] = message
             it[CheckResultLogEntry.properties] = properties
-            it[CheckResultLogEntry.createdAt] = Instant.now()
+            it[CheckResultLogEntry.createdAt] = createdAt
             it[CheckResultLogEntry.updatedAt] = Instant.now()
         }
     }
 
     @Transactional
-    fun deleteByTeamIdAndOlderThan(teamId: ULong, than: Instant) =
-        CheckResultLogEntry.deleteByTeamIdAndOlderThan(teamId, than)
+    fun deleteByTeamIdAndOlderThan(teamId: ULong, than: Instant, failedThan: Instant) =
+        CheckResultLogEntry.deleteByTeamIdAndOlderThan(teamId, than, failedThan)
 
     fun getAllPaginated(
         checkResultId: ULong,

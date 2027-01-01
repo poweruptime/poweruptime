@@ -44,6 +44,9 @@ class TeamSettingController(private val teamService: TeamService, private val te
         timezone = teamSettingService.getTimeZone(teamId).id,
         checkResultRetentionPeriodInDays = teamSettingService.getCheckResultRetentionPeriodInDays(teamId),
         checkResultLogRetentionPeriodInDays = teamSettingService.getCheckResultLogRetentionPeriodInDays(teamId),
+        checkResultFailedLogRetentionPeriodInDays = teamSettingService.getCheckResultFailedLogRetentionPeriodInDays(
+            teamId,
+        ),
     )
 
     @Operation(
@@ -83,6 +86,10 @@ class TeamSettingController(private val teamService: TeamService, private val te
 
         teamSettingService.setCheckResultRetentionPeriodInDays(teamId, dto.checkResultRetentionPeriodInDays)
         teamSettingService.setCheckResultLogRetentionPeriodInDays(teamId, dto.checkResultLogRetentionPeriodInDays)
+        teamSettingService.setCheckResultFailedLogRetentionPeriodInDays(
+            teamId,
+            dto.checkResultFailedLogRetentionPeriodInDays,
+        )
 
         return getSettings(teamId)
     }
