@@ -30,7 +30,7 @@ import {
   template: `
     @if (isEditing()) {
       @if (monitorId()) {
-        @if (isReadonly()) {
+        @if (isReadonly() && selectedTeamStore.selectedTeamId()) {
           <div class="mb-6" hlmAlert>
             <ng-icon name="bootstrapLock" />
             <p hlmAlertDescription>{{ 'monitor.edit.memberHint' | transloco }}</p>
@@ -45,7 +45,7 @@ import {
             [isSaving]="monitorEditStore.isPending()"
             [isTagsSearchPending]="tagsStore.isPending()"
             [monitor]="monitorDetailStore.monitor()"
-            [readonly]="isReadonly()"
+            [readonly]="state.readonly"
             [selectedTeamId]="selectedTeamStore.selectedTeamId()"
             (discard)="renew()"
             (remove)="monitorActionStore.delete(state.monitorId!)"
@@ -115,6 +115,8 @@ export class MonitorEditPage {
   protected readonly formState = computed(() => ({
     monitorId: this.monitorId(),
     version: this.version(),
+    // The role may be known later than the record, and a locked form is not unlocked again
+    readonly: this.isReadonly(),
   }));
 
   constructor() {

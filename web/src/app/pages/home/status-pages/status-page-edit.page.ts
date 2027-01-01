@@ -57,7 +57,7 @@ import {injectBreadcrumbName} from '@app/services/breadcrumb.service';
             </button>
           </hlm-tabs-list>
           <div hlmTabsContent="edit">
-            @if (isReadonly()) {
+            @if (isReadonly() && selectedTeamStore.selectedTeamId()) {
               <div class="mb-6" hlmAlert>
                 <ng-icon name="bootstrapLock" />
                 <p hlmAlertDescription>{{ 'statusPage.edit.memberHint' | transloco }}</p>
@@ -67,7 +67,7 @@ import {injectBreadcrumbName} from '@app/services/breadcrumb.service';
             @for (state of [saved()]; track state) {
               <pu-status-page-edit-form
                 [isSaving]="store.isPending()"
-                [readonly]="isReadonly()"
+                [readonly]="state.readonly"
                 [selectedTeamId]="selectedTeamStore.selectedTeamId()"
                 [statusPage]="state.statusPage"
                 (discard)="version.set(version() + 1)"
@@ -129,6 +129,8 @@ export class StatusPageEditPage {
   protected readonly saved = computed(() => ({
     statusPage: this.store.statusPage(),
     version: this.version(),
+    // The role may be known later than the record, and a locked form is not unlocked again
+    readonly: this.isReadonly(),
   }));
 
   constructor() {

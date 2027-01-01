@@ -63,7 +63,7 @@ export function injectFormChanges(form: FormGroup) {
   const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   const destroyRef = inject(DestroyRef);
   const isChanged = signal(false);
-  const isTouched = signal(false);
+  let isTouched = false;
   let saved: Record<string, string> = {};
   /** What the server sent last. Differs from `saved`, because forms may hold the same values in another shape */
   const server: Record<string, string> = {};
@@ -72,18 +72,19 @@ export function injectFormChanges(form: FormGroup) {
     Object.fromEntries(Object.entries(form.getRawValue()).map(([key, it]) => [key, serialize(it)]));
   const compare = () => {
     const values = current();
-    if (!isTouched()) saved = values;
+    if (!isTouched) saved = values;
     isChanged.set(Object.keys(values).some((key) => values[key] !== saved[key]));
   };
   saved = current();
 
-  const touch = () => isTouched.set(true);
+  const touch = () => (isTouched = true);
   // Editors are iframes, only the window notices when they get the focus
   const onBlur = () => {
     if (host.contains(document.activeElement)) touch();
   };
   afterNextRender(() => {
-    for (const event of ['pointerdown', 'keydown', 'input', 'drop']) {
+    // Text from an input method reaches the form at the end of a composition, before the `input` event
+    for (const event of ['pointerdown', 'keydown', 'compositionstart', 'input', 'drop']) {
       host.addEventListener(event, touch, {capture: true});
     }
     window.addEventListener('blur', onBlur);
@@ -103,7 +104,7 @@ export function injectFormChanges(form: FormGroup) {
         const control = form.get(key);
         if (!control) continue;
         const next = serialize(value);
-        if (isTouched() && next === server[key]) continue;
+        if (isTouched && next === server[key]) continue;
         server[key] = next;
         control.patchValue(value);
         saved[key] = serialize(control.getRawValue());
@@ -112,7 +113,7 @@ export function injectFormChanges(form: FormGroup) {
     },
     /** The current values are the saved ones */
     markSaved() {
-      isTouched.set(false);
+      isTouched = false;
       compare();
     },
   };

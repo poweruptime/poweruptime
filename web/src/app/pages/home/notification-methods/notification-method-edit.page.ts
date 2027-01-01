@@ -35,7 +35,7 @@ import {injectBreadcrumbName} from '@app/services/breadcrumb.service';
             <span badge hlmBadge variant="outline">{{ 'general.default' | transloco }}</span>
           }
         </pu-page-header>
-        @if (isReadonly()) {
+        @if (isReadonly() && selectedTeamStore.selectedTeamId()) {
           <div class="mb-6" hlmAlert>
             <ng-icon name="bootstrapLock" />
             <p hlmAlertDescription>{{ 'notificationMethod.edit.memberHint' | transloco }}</p>
@@ -46,7 +46,7 @@ import {injectBreadcrumbName} from '@app/services/breadcrumb.service';
           <pu-notification-method-edit-form
             [isSaving]="store.isPending()"
             [notificationMethod]="state.notificationMethod"
-            [readonly]="isReadonly()"
+            [readonly]="state.readonly"
             [selectedTeamId]="selectedTeamStore.selectedTeamId()"
             (discard)="version.set(version() + 1)"
             (remove)="store.delete(notificationMethod)"
@@ -89,6 +89,8 @@ export class NotificationMethodEditPage {
   protected readonly saved = computed(() => ({
     notificationMethod: this.store.notificationMethod(),
     version: this.version(),
+    // The role may be known later than the record, and a locked form is not unlocked again
+    readonly: this.isReadonly(),
   }));
 
   constructor() {
