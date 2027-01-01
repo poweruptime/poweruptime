@@ -6,8 +6,9 @@ import {Subject, throttleTime} from 'rxjs';
 import {NgIcon} from '@ng-icons/core';
 import {HlmTooltipImports} from '@spartan-ng/helm/tooltip';
 import {format} from '@std/fmt/duration';
-import confetti from 'canvas-confetti';
 import {n_generate_float, n_generate_int} from 'dfts-helper';
+
+import {confetti} from '@app/util/confetti';
 
 @Component({
   template: `

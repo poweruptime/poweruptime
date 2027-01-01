@@ -171,6 +171,9 @@ jobs:
       - name: Build web
         run: pnpm web:build:docker
 
+      - name: Check production CSP
+        run: node --test web/csp.test.mjs
+
       # Only the jar is needed, tests and detekt run in their own jobs
       - name: Build backend
         run: ./gradlew backend:bootJar -Pversion=local -Dspring.profiles.active=container --scan --no-daemon

@@ -34,6 +34,11 @@ services:
       traefik.http.routers.poweruptime-backend.tls.certresolver: default
       traefik.http.routers.poweruptime-backend.rule: >
         (Host(`${POWERUPTIME_HOST:?}`)${DOMAIN_NAMES:+ || ${DOMAIN_NAMES}}) && PathPrefix(`/api`)
+      traefik.http.routers.poweruptime-swagger.entrypoints: https
+      traefik.http.routers.poweruptime-swagger.tls: true
+      traefik.http.routers.poweruptime-swagger.tls.certresolver: default
+      traefik.http.routers.poweruptime-swagger.rule: >
+        (Host(`${POWERUPTIME_HOST:?}`)${DOMAIN_NAMES:+ || ${DOMAIN_NAMES}}) && (PathPrefix(`/api/swagger-ui/`) || PathPrefix(`/api/swagger/`))
       traefik.docker.network: poweruptime-prod_proxy
 
   poweruptime-web:

@@ -5,9 +5,9 @@ import {tapResponse} from '@ngrx/operators';
 import {patchState, signalStore, withMethods, withState} from '@ngrx/signals';
 import {rxMethod} from '@ngrx/signals/rxjs-interop';
 import {toast} from '@spartan-ng/brain/sonner';
-import confetti from 'canvas-confetti';
 
 import {BackendType, injectAPI} from '@app/api';
+import {confetti} from '@app/util/confetti';
 
 import {setError, setFulfilled, setIdle, setPending, withRequestStatus} from './store-features';
 

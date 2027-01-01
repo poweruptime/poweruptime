@@ -37,7 +37,9 @@
                 }
               ],
               "namedChunks": false,
-              "optimization": true,
+              "optimization": {
+                "styles": {"inlineCritical": false}
+              },
               "outputHashing": "all",
               "sourceMap": false
             }

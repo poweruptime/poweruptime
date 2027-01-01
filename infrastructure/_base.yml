@@ -95,6 +95,7 @@ services:
     labels:
       traefik.enable: true
       traefik.http.services.poweruptime-backend.loadbalancer.server.port: 8080
+      traefik.http.routers.poweruptime-swagger.middlewares: security-headers@file,security-headers-swagger@file,compress@file
       traefik.http.routers.poweruptime-backend.middlewares: security-headers@file,security-headers-api@file,compress@file
     networks:
       - poweruptime-infrastructure
@@ -113,7 +114,7 @@ services:
     labels:
       traefik.enable: true
       traefik.http.services.poweruptime-web.loadbalancer.server.port: 4200
-      traefik.http.routers.poweruptime-web.middlewares: security-headers@file,security-headers-web@file,compress@file
+      traefik.http.routers.poweruptime-web.middlewares: security-headers@file,compress@file
     networks:
       - poweruptime-infrastructure
       - proxy
