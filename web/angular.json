@@ -11,6 +11,10 @@
         "build": {
           "builder": "@angular/build:application",
           "configurations": {
+            "dev-server": {
+              "define": {"PU_DEV_SERVER": "true"},
+              "optimization": {"styles": {"inlineCritical": false}}
+            },
             "development": {
               "extractLicenses": false,
               "optimization": false,
@@ -58,6 +62,7 @@
               }
             ],
             "browser": "src/main.ts",
+            "define": {"PU_DEV_SERVER": "false"},
             "externalDependencies": ["sharp"],
             "index": "src/index.html",
             "outputMode": "server",
@@ -97,7 +102,7 @@
               "buildTarget": "poweruptime-web:build:development"
             },
             "docker": {
-              "buildTarget": "poweruptime-web:build:docker"
+              "buildTarget": "poweruptime-web:build:docker,dev-server"
             }
           },
           "defaultConfiguration": "development"

@@ -62,6 +62,8 @@ services:
     labels:
       traefik.http.routers.poweruptime-backend.rule: PathPrefix(`/api`)
       traefik.http.routers.poweruptime-backend.entrypoints: http
+      traefik.http.routers.poweruptime-swagger.rule: (PathPrefix(`/api/swagger-ui/`) || PathPrefix(`/api/swagger/`))
+      traefik.http.routers.poweruptime-swagger.entrypoints: http
       traefik.docker.network: poweruptime-local_proxy
 
   poweruptime-web:

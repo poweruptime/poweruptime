@@ -13,16 +13,16 @@ http:
         contentSecurityPolicy: >
           default-src 'none';
           frame-ancestors 'none';
-          img-src 'self';
+          base-uri 'none';
+          form-action 'none';
+    security-headers-swagger:
+      headers:
+        contentSecurityPolicy: >
+          default-src 'none';
+          frame-ancestors 'none';
+          base-uri 'none';
+          form-action 'self';
+          img-src 'self' data:;
           style-src 'self' 'unsafe-inline';
           script-src 'self';
           connect-src 'self';
-    security-headers-web:
-      headers:
-        contentSecurityPolicy: >
-          default-src 'self';
-          img-src 'self' data:;
-          script-src 'self' 'unsafe-inline' 'unsafe-eval';
-          connect-src 'self';
-          object-src 'none';
-          style-src 'self' 'unsafe-inline';
