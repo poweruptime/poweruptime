@@ -30,7 +30,7 @@ export default defineConfig({
     capture('desktop', 'light', desktop),
     capture('desktop', 'dark', desktop),
     capture('mobile', 'light', mobile),
-    // The sidebar only stays open on windows that are wider than 1920 px
+    // The number of columns on large monitors
     {...capture('wide', 'light', {viewport: {width: 2048, height: 1152}}), grep: /dashboard-team/},
   ],
 });

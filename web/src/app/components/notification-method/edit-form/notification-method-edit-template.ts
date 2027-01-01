@@ -21,7 +21,6 @@ import {NgIcon} from '@ng-icons/core';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
 import {HlmLabelImports} from '@spartan-ng/helm/label';
 import {HlmTextareaImports} from '@spartan-ng/helm/textarea';
-import {HlmTooltipImports} from '@spartan-ng/helm/tooltip';
 
 import {ShadowRender} from '@app/components';
 import {Editor} from '@app/components/editor';
@@ -34,20 +33,16 @@ import {Editor} from '@app/components/editor';
     <div class="flex flex-col gap-4">
       <div class="w-full space-y-2">
         <div class="flex items-end justify-between gap-4">
-          <label for="editor" hlmLabel>
-            {{ _label }}
-          </label>
-          @if (showReset()) {
-            <div class="flex justify-end" [class.pt-2]="_html">
-              <button
-                [disabled]="disableReset()"
-                [hlmTooltip]="'general.reset' | transloco"
-                (click)="resetClick.emit()"
-                hlmBtn
-                type="button"
-                variant="outline"
-                size="icon-sm">
-                <ng-icon class="text-[length:--spacing(4)]" name="bootstrapArrowCounterclockwise" />
+          @if (_html) {
+            <span hlmLabel>{{ _label }}</span>
+          } @else {
+            <label [for]="id" hlmLabel>{{ _label }}</label>
+          }
+          @if (showReset() && !disableReset() && !isDisabled()) {
+            <div class="flex justify-end">
+              <button (click)="resetClick.emit()" hlmBtn size="xs" type="button" variant="ghost">
+                <ng-icon name="bootstrapArrowCounterclockwise" />
+                {{ 'notificationMethod.edit.template.reset' | transloco }}
               </button>
             </div>
           }
@@ -55,6 +50,7 @@ import {Editor} from '@app/components/editor';
         @if (_html) {
           <pu-editor
             [(ngModel)]="value"
+            [disabled]="isDisabled()"
             [placeholder]="_label"
             [autocompleteVariables]="variableKeys" />
         } @else {
@@ -65,15 +61,15 @@ import {Editor} from '@app/components/editor';
             [disabled]="isDisabled()">
             <textarea
               class="w-full"
-              id="editor"
               #mentionInput="brnMentionInput"
+              [id]="id"
               [placeholder]="_label"
               rows="3"
               brnMentionInput
               brnMentionAnchor
               hlmTextarea></textarea>
             <div *hlmMentionPortal hlmMentionContent>
-              <hlm-mention-empty>Nothing found...</hlm-mention-empty>
+              <hlm-mention-empty>{{ 'general.noResults' | transloco }}</hlm-mention-empty>
               <div hlmMentionList>
                 @for (option of filteredItems(); track option) {
                   <hlm-mention-item [value]="option.key">
@@ -86,20 +82,17 @@ import {Editor} from '@app/components/editor';
         }
       </div>
 
-      <div
-        class="dark:bg-bg-dark relative min-h-24 rounded-sm border border-1 border-dashed border-gray-500 bg-white"
-        [class.px-4]="_html"
-        [class.p-4]="!_html">
-        <span
-          class="dark:bg-bg-dark absolute -top-2 left-4 rounded-xl bg-white px-1 text-xs text-gray-500 dark:text-gray-400">
-          {{ 'general.preview' | transloco }}
-        </span>
-
-        @if (_html) {
-          <pu-shadow-render [html]="preview()" />
-        } @else {
-          <div class="whitespace-pre-wrap">{{ preview() }}</div>
-        }
+      <div class="bg-muted/40 rounded-lg border">
+        <p class="text-muted-foreground border-b px-4 py-2 text-xs font-medium">
+          {{ 'notificationMethod.edit.template.preview' | transloco }}
+        </p>
+        <div class="min-h-12 p-4 text-sm">
+          @if (_html) {
+            <pu-shadow-render [html]="preview()" />
+          } @else {
+            <div class="wrap-anywhere whitespace-pre-wrap">{{ preview() }}</div>
+          }
+        </div>
       </div>
     </div>
   `,
@@ -119,7 +112,6 @@ import {Editor} from '@app/components/editor';
     TranslocoPipe,
     HlmButtonImports,
     NgIcon,
-    HlmTooltipImports,
     HlmMentionImports,
     HlmLabelImports,
     BrnMentionImports,
@@ -131,6 +123,9 @@ export class NotificationMethodEditTemplate implements ControlValueAccessor {
   private readonly dateFormat = new DatePipe(this.locale);
   private readonly document = inject(DOCUMENT);
   private readonly now = this.dateFormat.transform(new Date(), 'yyyy-MM-dd HH:mm:ss.SSS z (Z)');
+
+  private static nextId = 0;
+  protected readonly id = `template-${NotificationMethodEditTemplate.nextId++}`;
 
   label = input.required<string>();
   html = input(false, {transform: booleanAttribute});

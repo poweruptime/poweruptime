@@ -1,239 +1,216 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  Pipe,
-  PipeTransform,
-  computed,
+  booleanAttribute,
   effect,
   inject,
   input,
-  model,
+  output,
 } from '@angular/core';
-import {toSignal} from '@angular/core/rxjs-interop';
-import {FormControl, ReactiveFormsModule, Validators} from '@angular/forms';
+import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
+import {ReactiveFormsModule, Validators} from '@angular/forms';
 
-import {map} from 'rxjs';
+import {distinctUntilChanged} from 'rxjs';
 
 import {TranslocoPipe} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
-import {HlmCardImports} from '@spartan-ng/helm/card';
+import {HlmButtonImports} from '@spartan-ng/helm/button';
 import {HlmFieldImports} from '@spartan-ng/helm/field';
 import {HlmInputImports} from '@spartan-ng/helm/input';
-import {HlmLabelImports} from '@spartan-ng/helm/label';
 import {HlmSelectImports} from '@spartan-ng/helm/select';
-import {HlmSeparatorImports} from '@spartan-ng/helm/separator';
 import {HlmSkeletonImports} from '@spartan-ng/helm/skeleton';
 import {HlmSwitchImports} from '@spartan-ng/helm/switch';
-import {typeOfArrayElement} from 'dfts-helper';
 
-import {
-  BackendType,
-  Database,
-  MONITOR_CHECKER_DATA_TYPES,
-  NOTIFICATION_METHOD_SENDER_DATA_TYPES,
-} from '@app/api';
-import {AbstractModelEditFormComponent, SaveButton, injectIsValid} from '@app/form';
+import {BackendType, Database, NotificationMethodDataType} from '@app/api';
+import {ChoiceCards} from '@app/components/choice-cards';
+import {FormLayout, FormSection, SaveBar, SettingRow} from '@app/components/settings';
+import {AbstractModelEditFormComponent, FieldErrors, injectFormChanges} from '@app/form';
 import {NotificationMethodTemplateStore} from '@app/services';
+import {injectLabel} from '@app/util';
 
-import {MonitorSelector} from '../monitor-selector';
+import {MonitorPicker} from '../../monitor/monitor-picker';
 import {NotificationMethodEditFormData} from './notification-method-edit-form-data';
 import {NotificationMethodEditFormDataService} from './notification-method-edit-form-data.service';
 import {NotificationMethodEditTemplate} from './notification-method-edit-template';
 
-type TemplateFeatures = NonNullable<BackendType['NotificationMethodTemplateResponse']['features']>;
+/**
+ * t(notificationMethod.senderHint.EMAIL, notificationMethod.senderHint.SLACK, notificationMethod.senderHint.DISCORD,
+ * notificationMethod.senderHint.APPRISE)
+ */
+const types = (['EMAIL', 'SLACK', 'DISCORD', 'APPRISE'] satisfies NotificationMethodDataType[]).map(
+  (value) => ({
+    value,
+    label: `notificationMethod.sender.${value}`,
+    hint: `notificationMethod.senderHint.${value}`,
+  }),
+);
 
-@Pipe({
-  name: 'hasTemplateFeatureEnabled',
-  pure: true,
-})
-class HasTemplateFeatureEnabled implements PipeTransform {
-  transform(
-    features: TemplateFeatures | undefined,
-    feature: typeOfArrayElement<TemplateFeatures>,
-  ): boolean {
-    return features?.includes(feature) ?? false;
-  }
-}
-
+// i(bootstrapChatLeftText, bootstrapGrid, bootstrapSend)
 @Component({
   template: `
-    <form
-      class="mb-6 grid gap-6 lg:grid-cols-2"
-      id="form"
-      #formRef
-      [formGroup]="form"
-      (ngSubmit)="submit()">
-      @let _typeValue = typeValue();
+    <form id="form" #formRef [formGroup]="form" (ngSubmit)="submit()">
+      <pu-form-layout [label]="'form.sections' | transloco">
+        @if (isCreating()) {
+          <pu-form-section
+            [title]="'notificationMethod.edit.type.title' | transloco"
+            [navTitle]="'general.type' | transloco"
+            icon="bootstrapGrid">
+            <pu-choice-cards [choices]="types" [twoColumns]="true" formControlName="type" />
+          </pu-form-section>
+        }
 
-      <div class="flex flex-col gap-8">
-        <section class="col-span-6" hlmCard>
-          <div hlmCardHeader>
-            <div class="flex items-center gap-2">
-              <ng-icon name="bootstrapGlobe" />
-              <h3 hlmCardTitle>Basic Configuration</h3>
+        <pu-form-section
+          [title]="'notificationMethod.edit.destination.title' | transloco"
+          [description]="'notificationMethod.senderHint.' + type() | transloco"
+          icon="bootstrapSend">
+          <div hlmFieldGroup>
+            <div class="grid gap-6" [class.sm:grid-cols-[minmax(0,1fr)_14rem]]="!isCreating()">
+              <hlm-field>
+                <label for="name" hlmFieldLabel>{{ 'general.name' | transloco }}</label>
+                <input
+                  id="name"
+                  [placeholder]="'notificationMethod.edit.namePlaceholder' | transloco"
+                  autocomplete="off"
+                  formControlName="name"
+                  hlmInput
+                  type="text" />
+                <pu-field-errors />
+              </hlm-field>
+              @if (!isCreating()) {
+                <hlm-field>
+                  <label for="type" hlmFieldLabel>{{ 'general.type' | transloco }}</label>
+                  <hlm-select [itemToString]="typeLabel()" formControlName="type">
+                    <hlm-select-trigger class="w-full" buttonId="type">
+                      <hlm-select-value />
+                    </hlm-select-trigger>
+                    <hlm-select-content *hlmSelectPortal>
+                      @for (type of types; track type.value) {
+                        <hlm-select-item [value]="type.value">
+                          {{ type.label | transloco }}
+                        </hlm-select-item>
+                      }
+                    </hlm-select-content>
+                  </hlm-select>
+                </hlm-field>
+              }
             </div>
-            <p hlmCardDescription>Configure the notification method name and type</p>
+            <pu-notification-method-edit-form-data [type]="type()" />
           </div>
-          <div class="grid gap-6 sm:grid-cols-6" hlmCardContent>
-            <hlm-field class="sm:col-span-4">
-              <label hlmFieldLabel for="name">
-                {{ 'general.name' | transloco }}
-              </label>
-              <input
-                id="name"
-                autocomplete="off"
-                hlmInput
-                formControlName="name"
-                type="text"
-                placeholder="Notification Method #1" />
-              @let nameErrors = form.controls.name.errors;
-              @if (nameErrors?.['required']) {
-                <hlm-field-error>{{ 'form.validation.required' | transloco }}</hlm-field-error>
-              }
-              @if (nameErrors?.['minlength']; as minlength) {
-                <hlm-field-error>
-                  {{ 'form.validation.minlength' | transloco: minlength }}
-                </hlm-field-error>
-              }
-              @if (nameErrors?.['maxlength']; as maxlength) {
-                <hlm-field-error>
-                  {{ 'form.validation.maxlength' | transloco: maxlength }}
-                </hlm-field-error>
-              }
-            </hlm-field>
+        </pu-form-section>
 
-            <hlm-field class="sm:col-span-2">
-              <label hlmFieldLabel for="type">
-                {{ 'general.type' | transloco }}
-              </label>
-              <hlm-select id="type" formControlName="type">
-                <hlm-select-trigger class="w-full">
-                  <hlm-select-value [placeholder]="'general.type' | transloco" />
-                </hlm-select-trigger>
-                <hlm-select-content *hlmSelectPortal>
-                  <hlm-select-group>
-                    @for (type of NOTIFICATION_METHOD_SENDER_DATA_TYPES; track type.value) {
-                      <hlm-select-item [value]="type.value">
-                        {{ type.label | transloco }}
-                      </hlm-select-item>
-                    }
-                  </hlm-select-group>
-                </hlm-select-content>
-              </hlm-select>
-
-              @let typeErrors = form.controls.type.errors;
-              @if (typeErrors?.['required']) {
-                <hlm-field-error>{{ 'form.validation.required' | transloco }}</hlm-field-error>
-              }
-            </hlm-field>
-
-            <label class="flex items-center sm:col-span-6" hlmLabel for="useByDefault">
-              <hlm-switch class="mr-2" inputId="useByDefault" formControlName="useByDefault" />
-              {{ 'notificationMethod.edit.useByDefault' | transloco }}
-            </label>
-          </div>
-        </section>
-
-        <pu-notification-method-edit-form-data [type]="form.controls.type.getRawValue()" />
-
-        <div>
-          <section class="w-full" hlmCard>
-            <div hlmCardContent>
-              <pu-monitor-selector
-                [(searchMonitor)]="searchMonitors"
-                [monitors]="allMonitors()"
-                [isPending]="isMonitorsSearchPending()"
+        <pu-form-section
+          [title]="'general.monitors' | transloco"
+          [description]="'notificationMethod.edit.monitors.description' | transloco"
+          icon="bootstrapActivity">
+          <div hlmFieldGroup>
+            <div class="grid gap-3">
+              <span hlmFieldTitle>
+                {{ 'notificationMethod.edit.monitors.label' | transloco }}
+              </span>
+              <pu-monitor-picker
+                [label]="'notificationMethod.edit.monitors.label' | transloco"
+                [teamId]="selectedTeamId()"
                 formControlName="monitors" />
             </div>
-          </section>
-        </div>
-
-        <div class="flex gap-4">
-          <pu-save-button [valid]="isValid()" />
-          <!-- i(bootstrapSendCheck) -->
-          <pu-save-button
-            [valid]="isValid()"
-            (buttonClick)="
-              form.controls.testSend.patchValue(true);
-              submit();
-              form.controls.testSend.patchValue(false)
-            "
-            text="Save (and test)"
-            type="button"
-            icon="bootstrapSendCheck" />
-        </div>
-      </div>
-
-      <div>
-        <section hlmCard>
-          <div hlmCardHeader>
-            <h3 hlmCardTitle>{{ 'general.template' | transloco }}</h3>
+            <pu-setting-row
+              [label]="'notificationMethod.edit.useByDefault' | transloco"
+              [hint]="'notificationMethod.edit.useByDefaultHint' | transloco"
+              for="useByDefault">
+              <hlm-switch inputId="useByDefault" formControlName="useByDefault" />
+            </pu-setting-row>
           </div>
-          <div class="grid gap-10" hlmCardContent>
-            @if (_typeValue === '') {
-              <span>{{ 'notificationMethod.edit.selectTypeToContinue' | transloco }}</span>
-            }
-            @if (notificationMethodTemplateStore.isPending()) {
-              <hlm-skeleton class="h-48 w-full" />
-              <hlm-skeleton class="h-24 w-full" />
-              <hlm-skeleton class="h-48 w-full" />
-              <hlm-skeleton class="h-24 w-full" />
-            } @else {
-              @let _isCreating = isCreating();
-              @if (notificationMethodTemplateStore.template(); as template) {
-                @if (template.features | hasTemplateFeatureEnabled: 'TITLE') {
-                  <pu-notification-method-edit-template
-                    [label]="'notificationMethod.edit.titleTemplate' | transloco"
-                    [showReset]="!_isCreating"
-                    [disableReset]="
-                      form.controls.titleTemplate.getRawValue() === template.titleTemplate
-                    "
-                    (resetClick)="form.patchValue({titleTemplate: template.titleTemplate})"
-                    formControlName="titleTemplate" />
+        </pu-form-section>
 
-                  <hlm-separator />
-                }
-
-                @let _html =
-                  template.bodyType === 'HTML' ||
-                  template.bodyType === 'MARKDOWN' ||
-                  template.bodyType === 'MRKDWN';
+        <pu-form-section
+          [title]="'notificationMethod.edit.template.title' | transloco"
+          [description]="'notificationMethod.edit.template.description' | transloco"
+          icon="bootstrapChatLeftText">
+          <div class="grid gap-10">
+            @if (notificationMethodTemplateStore.template(); as template) {
+              @if (template.features?.includes('TITLE')) {
                 <pu-notification-method-edit-template
-                  [html]="_html"
-                  [label]="'notificationMethod.edit.body' | transloco"
-                  [showReset]="!_isCreating"
+                  [label]="'notificationMethod.edit.titleTemplate' | transloco"
                   [disableReset]="
-                    form.controls.bodyTemplate.getRawValue() === template.bodyTemplate
+                    form.controls.titleTemplate.getRawValue() === template.titleTemplate
                   "
-                  (resetClick)="form.patchValue({bodyTemplate: template.bodyTemplate})"
-                  formControlName="bodyTemplate" />
+                  (resetClick)="form.patchValue({titleTemplate: template.titleTemplate})"
+                  formControlName="titleTemplate"
+                  showReset />
               }
+              <pu-notification-method-edit-template
+                [html]="template.bodyType !== 'PLAIN'"
+                [label]="'notificationMethod.edit.body' | transloco"
+                [disableReset]="form.controls.bodyTemplate.getRawValue() === template.bodyTemplate"
+                (resetClick)="form.patchValue({bodyTemplate: template.bodyTemplate})"
+                formControlName="bodyTemplate"
+                showReset />
+            } @else {
+              <hlm-skeleton class="h-24 w-full" />
+              <hlm-skeleton class="h-64 w-full" />
             }
           </div>
-        </section>
-      </div>
+        </pu-form-section>
+
+        @if (!isCreating() && !readonly()) {
+          <pu-form-section
+            [title]="'notificationMethod.edit.delete.title' | transloco"
+            [navTitle]="'general.delete' | transloco"
+            destructive
+            icon="bootstrapTrash3">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <p class="text-muted-foreground max-w-prose">
+                {{ 'notificationMethod.edit.delete.description' | transloco }}
+              </p>
+              <button (click)="remove.emit()" hlmBtn type="button" variant="destructive">
+                {{ 'general.delete' | transloco }}
+              </button>
+            </div>
+          </pu-form-section>
+        }
+      </pu-form-layout>
+      @if (!readonly()) {
+        <pu-save-bar
+          [changed]="changes.isChanged()"
+          [creating]="isCreating()"
+          [saving]="isSaving()"
+          [submitText]="isCreating() ? ('notificationMethod.edit.submit' | transloco) : undefined"
+          (discard)="discard.emit()">
+          <button
+            id="form-submit-test"
+            [disabled]="isSaving()"
+            (click)="saveAndTest()"
+            hlmBtn
+            type="button"
+            variant="outline">
+            <ng-icon class="text-[length:--spacing(4)]" name="bootstrapSendCheck" />
+            {{ 'notificationMethod.edit.saveAndTest' | transloco }}
+          </button>
+        </pu-save-bar>
+      }
     </form>
   `,
   selector: 'pu-notification-method-edit-form',
   providers: [NotificationMethodEditFormDataService, NotificationMethodTemplateStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    SaveButton,
-    MonitorSelector,
-    HasTemplateFeatureEnabled,
-    NotificationMethodEditTemplate,
-    NotificationMethodEditFormData,
     ReactiveFormsModule,
     TranslocoPipe,
-    HlmSkeletonImports,
-    HlmCardImports,
-    HlmLabelImports,
-    HlmSwitchImports,
+    NgIcon,
+    ChoiceCards,
+    FieldErrors,
+    FormLayout,
+    FormSection,
+    MonitorPicker,
+    NotificationMethodEditFormData,
+    NotificationMethodEditTemplate,
+    SaveBar,
+    SettingRow,
+    HlmButtonImports,
+    HlmFieldImports,
     HlmInputImports,
     HlmSelectImports,
-    NgIcon,
-    HlmSeparatorImports,
-    HlmFieldImports,
+    HlmSkeletonImports,
+    HlmSwitchImports,
   ],
 })
 export class NotificationMethodEditForm extends AbstractModelEditFormComponent<
@@ -257,38 +234,32 @@ export class NotificationMethodEditForm extends AbstractModelEditFormComponent<
         Validators.maxLength(Database.MAX_NAME_LENGTH),
       ],
     ],
-    type: ['' as BackendType['NotificationMethodData']['_type'] | '', [Validators.required]],
+    type: ['EMAIL' as NotificationMethodDataType, [Validators.required]],
     titleTemplate: [undefined as string | undefined],
     bodyTemplate: [undefined as string | undefined],
     useByDefault: [false],
     monitors: [[] as BackendType['MonitorMinResponse'][]],
-    testSend: [false],
   });
 
-  isValid = injectIsValid(this.form);
+  protected readonly types = types;
+  protected readonly typeLabel = injectLabel((type: string) => `notificationMethod.sender.${type}`);
+  protected readonly changes = injectFormChanges(this.form);
+  protected readonly type = toSignal(this.form.controls.type.valueChanges, {
+    initialValue: this.form.controls.type.value,
+  });
+  private isTest = false;
 
-  notificationMethod = input(undefined, {
+  readonly remove = output();
+  readonly isSaving = input(false, {transform: booleanAttribute});
+  readonly readonly = input(false, {transform: booleanAttribute});
+
+  readonly notificationMethod = input(undefined, {
     transform: (it: BackendType['NotificationMethodResponse'] | undefined) => {
       this.isCreating.set(!it);
-      this.form.reset();
-      if (!it) {
-        return undefined;
-      }
-
-      if (it.deleted) {
-        this.formDisabled = true;
-      }
+      if (!it) return undefined;
 
       this.setFormCheckerType(it.data._type);
-
-      this.form.patchValue(
-        {
-          ...it,
-          type: it.data._type,
-        },
-        {emitEvent: true},
-      );
-
+      this.changes.sync({...it, type: it.data._type});
       return it;
     },
   });
@@ -303,53 +274,43 @@ export class NotificationMethodEditForm extends AbstractModelEditFormComponent<
     },
   });
 
-  readonly allMonitors = input.required<BackendType['MonitorMinResponse'][]>();
-  readonly isMonitorsSearchPending = input.required<boolean>();
-  searchMonitors = model('');
-
-  readonly typeFilterControl = new FormControl<string>('');
-  readonly typeFilter = toSignal(this.typeFilterControl.valueChanges.pipe(map((it) => it ?? '')), {
-    initialValue: '',
-  });
-
-  readonly filteredTypes = computed(() => {
-    const filter = this.typeFilter().trim().toLowerCase();
-    return NOTIFICATION_METHOD_SENDER_DATA_TYPES.filter((it) =>
-      it.value.trim().toLowerCase().includes(filter),
-    );
-  });
-
-  readonly typeValue = toSignal(this.form.controls.type.valueChanges, {
-    initialValue: this.form.controls.type.getRawValue(),
-  });
-
   constructor() {
     super();
 
-    effect(() => {
-      const it = this.typeValue();
-      if (it !== '') {
-        this.setFormCheckerType(it);
-      }
-    });
+    this.setFormCheckerType(this.form.controls.type.value);
+    this.form.controls.type.valueChanges
+      .pipe(takeUntilDestroyed(), distinctUntilChanged())
+      .subscribe((type) => this.setFormCheckerType(type));
 
-    this.notificationMethodTemplateStore.loadByType(this.typeValue);
+    this.notificationMethodTemplateStore.loadByType(this.type);
 
     effect(() => {
       const template = this.notificationMethodTemplateStore.template();
-      if (this.isCreating() && template) {
+      // The texts of another sender don't fit, because each one has its own format
+      if (template && template.type !== this.notificationMethod()?.data._type) {
         this.form.patchValue({
           titleTemplate: template.titleTemplate,
           bodyTemplate: template.bodyTemplate,
         });
       }
     });
+
+    effect(() => {
+      if (this.readonly() || this.notificationMethod()?.deleted) this.form.disable();
+    });
+  }
+
+  protected saveAndTest() {
+    this.isTest = true;
+    this.submit();
+    this.isTest = false;
   }
 
   override overrideRawValue(value: ReturnType<typeof this.form.getRawValue>): unknown {
     return {
       ...value,
       monitorIds: value.monitors.map((it) => it.id),
+      testSend: this.isTest,
     };
   }
 
@@ -365,7 +326,4 @@ export class NotificationMethodEditForm extends AbstractModelEditFormComponent<
       _type: type,
     });
   }
-
-  protected readonly MONITOR_CHECKER_DATA_TYPES = MONITOR_CHECKER_DATA_TYPES;
-  protected readonly NOTIFICATION_METHOD_SENDER_DATA_TYPES = NOTIFICATION_METHOD_SENDER_DATA_TYPES;
 }

@@ -1,37 +1,42 @@
-import {LowerCasePipe} from '@angular/common';
-import {ChangeDetectionStrategy, Component, inject, input, model} from '@angular/core';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  booleanAttribute,
+  effect,
+  inject,
+  input,
+  model,
+  output,
+} from '@angular/core';
+import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
 import {ReactiveFormsModule, Validators} from '@angular/forms';
 import {RouterLink} from '@angular/router';
 
 import {CdkTextareaAutosize} from '@angular/cdk/text-field';
 
-import {distinctUntilChanged} from 'rxjs';
+import {distinctUntilChanged, map} from 'rxjs';
 
 import {TranslocoPipe} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
-import {HlmCardImports} from '@spartan-ng/helm/card';
-import {HlmDropdownMenuImports} from '@spartan-ng/helm/dropdown-menu';
 import {HlmFieldImports} from '@spartan-ng/helm/field';
 import {HlmInputImports} from '@spartan-ng/helm/input';
 import {HlmInputGroupImports} from '@spartan-ng/helm/input-group';
-import {HlmLabelImports} from '@spartan-ng/helm/label';
-import {HlmProgressImports} from '@spartan-ng/helm/progress';
 import {HlmSelectImports} from '@spartan-ng/helm/select';
-import {HlmSeparatorImports} from '@spartan-ng/helm/separator';
 import {HlmSwitchImports} from '@spartan-ng/helm/switch';
 import {HlmTextareaImports} from '@spartan-ng/helm/textarea';
 
-import {BackendType, Database, MONITOR_CHECKER_DATA_TYPES, MonitorDataType} from '@app/api';
-import {AbstractModelEditFormComponent, SaveButton, injectIsValid} from '@app/form';
-import {NANO_ID_SMALL_LENGTH, nanoid} from '@app/util';
+import {BackendType, Database, MonitorDataType} from '@app/api';
+import {ChoiceCards} from '@app/components/choice-cards';
+import {FormLayout, FormSection, SaveBar, SettingRow} from '@app/components/settings';
+import {AbstractModelEditFormComponent, FieldErrors, injectFormChanges} from '@app/form';
+import {NANO_ID_SMALL_LENGTH, injectLabel, nanoid} from '@app/util';
 
 import {TagSelector} from '../../tag-selector';
-import {NotificationMethodSelector} from '../notification-method-selector';
+import {NotificationMethodPicker} from '../notification-method-picker';
 import {MonitorEditFormData} from './monitor-edit-form-data';
 import {MonitorEditFormDataService} from './monitor-edit-form-data.service';
-import {MonitorEditNotificationMethodsEmpty} from './monitor-edit-notification-methods-empty';
+import {MonitorEditFormHttpSections} from './monitor-edit-form-http-sections';
 import {
   TestIntervalUnits,
   getTestInterval,
@@ -42,331 +47,270 @@ import {
   testIntervalSecondsValidators,
 } from './test-interval';
 
-const times = [
-  {
-    value: 'seconds',
-    viewValue: 's',
-  },
-  {
-    value: 'minutes',
-    viewValue: 'm',
-  },
-  {
-    value: 'hours',
-    viewValue: 'h',
-  },
-  {
-    value: 'days',
-    viewValue: 'd',
-  },
-];
+/**
+ * The most common types first.
+ * t(monitor.typeHint.HTTP, monitor.typeHint.PING, monitor.typeHint.SSL_CERTIFICATE, monitor.typeHint.DNS,
+ * monitor.typeHint.PUSH)
+ */
+const types = (['HTTP', 'PING', 'SSL_CERTIFICATE', 'DNS', 'PUSH'] satisfies MonitorDataType[]).map(
+  (value) => ({value, label: `monitor.checker.${value}`, hint: `monitor.typeHint.${value}`}),
+);
 
+// i(bootstrapGrid, bootstrapTags)
 @Component({
   template: `
-    <form
-      class="mb-6 grid gap-8 lg:grid-cols-3"
-      id="form"
-      #formRef
-      [formGroup]="form"
-      (ngSubmit)="submit()">
-      <div class="grid grid-cols-6 gap-8 lg:col-span-2">
-        <section class="col-span-6" hlmCard>
-          <div hlmCardHeader>
-            <div class="flex items-center gap-2">
-              <ng-icon name="bootstrapGlobe" />
-              <h3 hlmCardTitle>Basic Configuration</h3>
-            </div>
-            <p hlmCardDescription>Configure the monitor name and type</p>
-          </div>
-          <div class="grid grid-cols-6 gap-6" hlmCardContent>
-            <hlm-field class="col-span-6 md:col-span-4">
-              <label hlmFieldLabel for="name">
-                {{ 'general.name' | transloco }}
-              </label>
-              <input
-                id="name"
-                autocomplete="off"
-                hlmInput
-                formControlName="name"
-                type="text"
-                placeholder="Monitor #1" />
-              @let nameErrors = form.controls.name.errors;
-              @if (nameErrors?.['required']) {
-                <hlm-field-error>{{ 'form.validation.required' | transloco }}</hlm-field-error>
-              }
-              @if (nameErrors?.['minlength']; as minlength) {
-                <hlm-field-error>
-                  {{ 'form.validation.minlength' | transloco: minlength }}
-                </hlm-field-error>
-              }
-              @if (nameErrors?.['maxlength']; as maxlength) {
-                <hlm-field-error>
-                  {{ 'form.validation.maxlength' | transloco: maxlength }}
-                </hlm-field-error>
-              }
-            </hlm-field>
+    <form id="form" #formRef [formGroup]="form" (ngSubmit)="submit()">
+      <pu-form-layout [label]="'form.sections' | transloco">
+        @if (isCreating()) {
+          <pu-form-section
+            [title]="'monitor.edit.type.title' | transloco"
+            [description]="'monitor.edit.type.description' | transloco"
+            [navTitle]="'general.type' | transloco"
+            icon="bootstrapGrid">
+            <pu-choice-cards [choices]="types" [twoColumns]="true" formControlName="type" />
+          </pu-form-section>
+        }
 
-            <hlm-field class="col-span-6 md:col-span-2">
-              <label hlmFieldLabel for="type">
-                {{ 'general.type' | transloco }}
-              </label>
-              <hlm-select id="type" formControlName="type">
-                <hlm-select-trigger class="w-full">
-                  <hlm-select-value [placeholder]="'general.type' | transloco" />
-                </hlm-select-trigger>
-                <hlm-select-content *hlmSelectPortal>
-                  <hlm-select-group>
-                    @for (type of MONITOR_CHECKER_DATA_TYPES; track type.value) {
-                      <hlm-select-item [value]="type.value">
-                        {{ type.label | transloco }}
-                      </hlm-select-item>
-                    }
-                  </hlm-select-group>
-                </hlm-select-content>
-              </hlm-select>
-
-              @let typeErrors = form.controls.type.errors;
-              @if (typeErrors?.['required']) {
-                <hlm-field-error>{{ 'form.validation.required' | transloco }}</hlm-field-error>
-              }
-            </hlm-field>
-
-            <hlm-field class="col-span-6">
-              <label hlmFieldLabel for="description">{{ 'general.description' | transloco }}</label>
-              <textarea
-                class="w-full"
-                id="description"
-                hlmTextarea
-                placeholder="Optional Description for this monitor..."
-                formControlName="description"
-                cdkTextareaAutosize
-                cdkAutosizeMinRows="3"
-                cdkAutosizeMaxRows="12"></textarea>
-            </hlm-field>
-          </div>
-        </section>
-
-        <section class="col-span-6" hlmCard>
-          <div hlmCardHeader>
-            <div class="flex items-center gap-2">
-              <ng-icon name="lucideClock" />
-              <h3 hlmCardTitle>Scheduling & Behavior</h3>
-            </div>
-            <p hlmCardDescription>Configure check frequency and retry behavior</p>
-          </div>
-          <div class="grid grid-cols-6 gap-6" hlmCardContent>
-            <hlm-field class="col-span-6 md:col-span-3 2xl:col-span-2">
-              <label hlmFieldLabel for="testInterval">
-                {{
-                  'monitor.edit.interval'
-                    | transloco: {unit: form.controls.testIntervalUnit.getRawValue()}
-                }}
-              </label>
-              <div hlmInputGroup>
+        <pu-form-section
+          [title]="'monitor.edit.target.title' | transloco"
+          [description]="'monitor.typeHint.' + type() | transloco"
+          icon="bootstrapCrosshair">
+          <div hlmFieldGroup>
+            <div class="grid gap-6" [class.sm:grid-cols-[minmax(0,1fr)_14rem]]="!isCreating()">
+              <hlm-field>
+                <label for="name" hlmFieldLabel>{{ 'general.name' | transloco }}</label>
                 <input
-                  id="testInterval"
-                  hlmInputGroupInput
-                  type="number"
-                  step="1"
-                  formControlName="testInterval" />
+                  id="name"
+                  [placeholder]="'monitor.edit.namePlaceholder' | transloco"
+                  autocomplete="off"
+                  formControlName="name"
+                  hlmInput
+                  type="text" />
+                <pu-field-errors />
+              </hlm-field>
+              @if (!isCreating()) {
+                <hlm-field>
+                  <label for="type" hlmFieldLabel>{{ 'general.type' | transloco }}</label>
+                  <hlm-select [itemToString]="typeLabel()" formControlName="type">
+                    <hlm-select-trigger class="w-full" buttonId="type">
+                      <hlm-select-value />
+                    </hlm-select-trigger>
+                    <hlm-select-content *hlmSelectPortal>
+                      @for (type of types; track type.value) {
+                        <hlm-select-item [value]="type.value">
+                          {{ type.label | transloco }}
+                        </hlm-select-item>
+                      }
+                    </hlm-select-content>
+                  </hlm-select>
+                </hlm-field>
+              }
+            </div>
+            <pu-monitor-edit-form-data [type]="type()" />
+          </div>
+        </pu-form-section>
 
-                <div hlmInputGroupAddon align="inline-end">
-                  <button
-                    class="!pr-1.5 text-xs"
-                    [hlmDropdownMenuTrigger]="testIntervalUnitMenu"
-                    type="button"
-                    hlmInputGroupButton
-                    variant="ghost"
-                    align="end">
-                    {{ form.controls.testIntervalUnit.getRawValue()[0] | lowercase }}
-                    <ng-icon name="lucideChevronDown" />
-                  </button>
+        <pu-form-section
+          [title]="'monitor.edit.schedule.title' | transloco"
+          [description]="'monitor.edit.schedule.description' | transloco"
+          icon="bootstrapClock">
+          <div hlmFieldGroup>
+            <div class="grid gap-6 sm:grid-cols-2">
+              <hlm-field>
+                <label for="testInterval" hlmFieldLabel>
+                  {{ 'monitor.edit.interval' | transloco }}
+                </label>
+                <div class="flex gap-2">
+                  <input
+                    class="min-w-0 flex-1"
+                    id="testInterval"
+                    formControlName="testInterval"
+                    hlmInput
+                    step="1"
+                    type="number" />
+                  <label class="sr-only" for="testIntervalUnit">
+                    {{ 'monitor.edit.intervalUnit' | transloco }}
+                  </label>
+                  <hlm-select [itemToString]="unitLabel()" formControlName="testIntervalUnit">
+                    <hlm-select-trigger class="w-32" buttonId="testIntervalUnit">
+                      <hlm-select-value />
+                    </hlm-select-trigger>
+                    <hlm-select-content *hlmSelectPortal>
+                      @for (unit of units; track unit) {
+                        <hlm-select-item [value]="unit">{{ unitLabel()(unit) }}</hlm-select-item>
+                      }
+                    </hlm-select-content>
+                  </hlm-select>
                 </div>
-              </div>
+                <pu-field-errors />
+              </hlm-field>
+              <hlm-field>
+                <label for="retries" hlmFieldLabel>{{ 'monitor.edit.retries' | transloco }}</label>
+                <input
+                  id="retries"
+                  formControlName="retries"
+                  hlmInput
+                  placeholder="1"
+                  step="1"
+                  type="number" />
+                <p hlmFieldDescription>{{ 'monitor.edit.retriesHint' | transloco }}</p>
+                <pu-field-errors />
+              </hlm-field>
+            </div>
+            <pu-setting-row
+              [label]="'monitor.edit.upsideDown' | transloco"
+              [hint]="'monitor.edit.upsideDownHint' | transloco"
+              for="upsideDown">
+              <hlm-switch inputId="upsideDown" formControlName="upsideDown" />
+            </pu-setting-row>
+          </div>
+        </pu-form-section>
 
-              <p hlmFieldDescription>How often to check</p>
-
-              @let testIntervalErrors = form.controls.testInterval.errors;
-              @if (testIntervalErrors?.['required']) {
-                <hlm-field-error>{{ 'form.validation.required' | transloco }}</hlm-field-error>
+        <pu-form-section
+          [title]="'general.notifications' | transloco"
+          [description]="'monitor.edit.notifications.description' | transloco"
+          icon="bootstrapBell">
+          @if (!readonly()) {
+            <a
+              [routerLink]="['/t', selectedTeamId(), 'notification-methods', 'new']"
+              action
+              hlmBtn
+              size="sm"
+              target="_blank"
+              variant="outline">
+              <ng-icon class="text-[length:--spacing(4)]" name="bootstrapPlusLg" />
+              {{ 'notificationMethod.edit.create' | transloco }}
+            </a>
+          }
+          <div hlmFieldGroup>
+            <div class="grid gap-3">
+              <span hlmFieldTitle>{{ 'general.notificationMethods' | transloco }}</span>
+              <pu-notification-method-picker
+                [label]="'general.notificationMethods' | transloco"
+                [teamId]="selectedTeamId()"
+                formControlName="notificationMethods" />
+              @if (selectedMethods().length === 0) {
+                <p class="text-muted-foreground flex items-center gap-2 text-sm">
+                  <ng-icon name="bootstrapBellSlash" />
+                  {{ 'monitor.edit.notifications.none' | transloco }}
+                </p>
               }
-              @if (testIntervalErrors?.['min']; as min) {
-                <hlm-field-error>{{ 'form.validation.min' | transloco: min }}</hlm-field-error>
-              }
-              @if (testIntervalErrors?.['max']; as max) {
-                <hlm-field-error>{{ 'form.validation.max' | transloco: max }}</hlm-field-error>
-              }
-              @if (testIntervalErrors?.['pattern']) {
-                <hlm-field-error>{{ 'form.validation.integer' | transloco }}</hlm-field-error>
-              }
-
-              <ng-template #testIntervalUnitMenu>
-                <hlm-dropdown-menu class="w-48">
-                  @for (time of times; track time.value) {
-                    <button
-                      (click)="form.controls.testIntervalUnit.patchValue($any(time.value))"
-                      type="button"
-                      hlmDropdownMenuItem>
-                      {{ time.value }}
-                    </button>
-                  }
-                </hlm-dropdown-menu>
-              </ng-template>
-            </hlm-field>
-
-            <hlm-field class="col-span-6 md:col-span-3 2xl:col-span-2">
-              <label hlmFieldLabel for="retries">{{ 'monitor.edit.retries' | transloco }}</label>
-
-              <input id="retries" hlmInput formControlName="retries" step="1" type="number" />
-
-              <p hlmFieldDescription>Retry before alerting</p>
-
-              @let retriesErrors = form.controls.retries.errors;
-              @if (retriesErrors?.['required']) {
-                <hlm-field-error>{{ 'form.validation.required' | transloco }}</hlm-field-error>
-              }
-              @if (retriesErrors?.['min']; as min) {
-                <hlm-field-error>{{ 'form.validation.min' | transloco: min }}</hlm-field-error>
-              }
-              @if (retriesErrors?.['pattern']) {
-                <hlm-field-error>{{ 'form.validation.integer' | transloco }}</hlm-field-error>
-              }
-            </hlm-field>
-
-            <hlm-field class="col-span-6 2xl:col-span-2">
-              <label hlmFieldLabel for="resendAfter">
+            </div>
+            <hlm-field class="max-w-xs">
+              <label for="resendAfter" hlmFieldLabel>
                 {{ 'monitor.edit.resendAfter' | transloco }}
               </label>
               <div hlmInputGroup>
                 <input
                   id="resendAfter"
+                  formControlName="resendAfter"
                   hlmInputGroupInput
-                  type="number"
                   step="1"
-                  formControlName="resendAfter" />
-
-                <span class="break-keep" hlmInputGroupAddon align="inline-end">failed checks</span>
-              </div>
-
-              <p hlmFieldDescription>Notification resending</p>
-
-              @let resendAfterErrors = form.controls.resendAfter.errors;
-              @if (resendAfterErrors?.['min']; as min) {
-                <hlm-field-error>{{ 'form.validation.min' | transloco: min }}</hlm-field-error>
-              }
-              @if (resendAfterErrors?.['pattern']) {
-                <hlm-field-error>{{ 'form.validation.integer' | transloco }}</hlm-field-error>
-              }
-            </hlm-field>
-
-            <hlm-separator class="col-span-6" />
-
-            <div class="col-span-6">
-              <label class="inline-flex items-center" hlmLabel for="upsideDown">
-                <hlm-switch class="mr-2" inputId="upsideDown" formControlName="upsideDown" />
-                {{ 'monitor.edit.upsideDown' | transloco }}
-              </label>
-            </div>
-          </div>
-        </section>
-
-        <pu-monitor-edit-form-data class="col-span-6" [type]="form.controls.type.getRawValue()" />
-      </div>
-
-      <div class="flex flex-col gap-8 lg:col-span-1">
-        <section hlmCard>
-          <div hlmCardHeader>
-            <h3 hlmCardTitle>{{ 'general.notificationMethods' | transloco }}</h3>
-          </div>
-          <div hlmCardContent>
-            @if (
-              allNotificationMethods().length === 0 &&
-              searchNotificationMethod().length === 0 &&
-              !isNotificationMethodsSearchPending()
-            ) {
-              <pu-monitor-edit-notification-methods-empty />
-            } @else {
-              <div class="grid gap-6">
-                <pu-notification-method-selector
-                  [(searchNotificationMethod)]="searchNotificationMethod"
-                  [notificationMethods]="allNotificationMethods()"
-                  [isPending]="isNotificationMethodsSearchPending()"
-                  formControlName="notificationMethods" />
-
-                @if (!monitor() && isDefaultSelectedNotificationMethodsPending()) {
-                  <hlm-progress>
-                    <hlm-progress-indicator />
-                  </hlm-progress>
-                }
-
-                <div>
-                  <a
-                    hlmBtn
-                    variant="link"
-                    routerLink="../../notification-methods/new"
-                    target="_blank">
-                    {{ 'notificationMethod.edit.create' | transloco }}
-                    <ng-icon class="text-[length:--spacing(4)]" name="bootstrapBoxArrowUpRight" />
-                  </a>
+                  type="number" />
+                <div hlmInputGroupAddon align="inline-end">
+                  {{ 'monitor.edit.failedChecks' | transloco }}
                 </div>
               </div>
-            }
+              <p hlmFieldDescription>{{ 'monitor.edit.resendAfterHint' | transloco }}</p>
+              <pu-field-errors />
+            </hlm-field>
           </div>
-        </section>
+        </pu-form-section>
 
-        <section hlmCard>
-          <div hlmCardHeader>
-            <h3 hlmCardTitle>{{ 'general.tags' | transloco }}</h3>
-          </div>
-          <div hlmCardContent>
-            <pu-tag-selector
-              [(searchTag)]="searchTag"
-              [tags]="allTags()"
-              [isPending]="isTagsSearchPending()"
-              formControlName="tags" />
-          </div>
-        </section>
-      </div>
+        @if (type() === 'HTTP') {
+          <pu-monitor-edit-form-http-sections />
+        }
 
-      <pu-save-button class="ms-3" [valid]="isValid()" />
+        <pu-form-section
+          [title]="'monitor.edit.organize.title' | transloco"
+          [description]="'monitor.edit.organize.description' | transloco"
+          icon="bootstrapTags">
+          <div hlmFieldGroup>
+            <div class="grid gap-3">
+              <label for="tags" hlmFieldLabel>{{ 'general.tags' | transloco }}</label>
+              <pu-tag-selector
+                [(searchTag)]="searchTag"
+                [tags]="allTags()"
+                [isPending]="isTagsSearchPending()"
+                formControlName="tags" />
+            </div>
+            <hlm-field>
+              <label for="description" hlmFieldLabel>{{ 'general.description' | transloco }}</label>
+              <textarea
+                id="description"
+                [placeholder]="'monitor.edit.descriptionPlaceholder' | transloco"
+                cdkTextareaAutosize
+                cdkAutosizeMinRows="3"
+                cdkAutosizeMaxRows="12"
+                formControlName="description"
+                hlmTextarea></textarea>
+            </hlm-field>
+          </div>
+        </pu-form-section>
+
+        @if (!isCreating() && !readonly()) {
+          <pu-form-section
+            [title]="'monitor.edit.delete.title' | transloco"
+            destructive
+            icon="bootstrapTrash3">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <p class="text-muted-foreground max-w-prose">
+                {{ 'monitor.edit.delete.description' | transloco }}
+              </p>
+              <button (click)="remove.emit()" hlmBtn type="button" variant="destructive">
+                {{ 'monitor.edit.delete.title' | transloco }}
+              </button>
+            </div>
+          </pu-form-section>
+        }
+      </pu-form-layout>
+      @if (!readonly()) {
+        <pu-save-bar
+          [changed]="changes.isChanged()"
+          [creating]="isCreating()"
+          [saving]="isSaving()"
+          [submitText]="isCreating() ? ('monitor.edit.submit' | transloco) : undefined"
+          (discard)="discard.emit()" />
+      }
     </form>
   `,
   selector: 'pu-monitor-edit-form',
   providers: [MonitorEditFormDataService],
   imports: [
-    SaveButton,
-    NotificationMethodSelector,
-    TagSelector,
-    MonitorEditNotificationMethodsEmpty,
     ReactiveFormsModule,
-    LowerCasePipe,
     RouterLink,
     CdkTextareaAutosize,
     TranslocoPipe,
-    HlmCardImports,
-    HlmButtonImports,
     NgIcon,
-    HlmLabelImports,
-    HlmSwitchImports,
-    HlmProgressImports,
+    ChoiceCards,
+    FieldErrors,
+    FormLayout,
+    FormSection,
+    MonitorEditFormData,
+    MonitorEditFormHttpSections,
+    NotificationMethodPicker,
+    SaveBar,
+    SettingRow,
+    TagSelector,
+    HlmButtonImports,
+    HlmFieldImports,
+    HlmInputImports,
     HlmInputGroupImports,
     HlmSelectImports,
+    HlmSwitchImports,
     HlmTextareaImports,
-    HlmSeparatorImports,
-    HlmDropdownMenuImports,
-    HlmInputImports,
-    MonitorEditFormData,
-    HlmFieldImports,
   ],
-  standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MonitorEditForm extends AbstractModelEditFormComponent<
   BackendType['CreateMonitorDto'],
   BackendType['UpdateMonitorDto']
 > {
-  protected readonly MONITOR_CHECKER_DATA_TYPES = MONITOR_CHECKER_DATA_TYPES;
-  protected readonly times = times;
+  protected readonly types = types;
+  protected readonly typeLabel = injectLabel((type: string) => `monitor.checker.${type}`);
+  /** t(monitor.edit.units.seconds, monitor.edit.units.minutes, monitor.edit.units.hours, monitor.edit.units.days) */
+  protected readonly units: TestIntervalUnits[] = ['seconds', 'minutes', 'hours', 'days'];
+  protected readonly unitLabel = injectLabel((unit: string) => `monitor.edit.units.${unit}`);
 
   private readonly monitorEditFormDataService = inject(MonitorEditFormDataService);
 
@@ -382,7 +326,7 @@ export class MonitorEditForm extends AbstractModelEditFormComponent<
       ],
     ],
     description: [undefined as string | undefined],
-    type: ['' as MonitorDataType | '', [Validators.required]],
+    type: ['HTTP' as MonitorDataType, [Validators.required]],
     testIntervalUnit: ['minutes' as TestIntervalUnits, [Validators.required]],
     testInterval: [
       1,
@@ -405,7 +349,19 @@ export class MonitorEditForm extends AbstractModelEditFormComponent<
     tags: [[] as BackendType['TagDto'][]],
   });
 
-  isValid = injectIsValid(this.form);
+  protected readonly changes = injectFormChanges(this.form);
+  protected readonly type = toSignal(this.form.controls.type.valueChanges, {
+    initialValue: this.form.controls.type.value,
+  });
+  protected readonly selectedMethods = toSignal(
+    this.form.controls.notificationMethods.valueChanges.pipe(map((it) => it ?? [])),
+    {initialValue: []},
+  );
+  private serverType?: MonitorDataType;
+
+  readonly remove = output();
+  readonly isSaving = input(false, {transform: booleanAttribute});
+  readonly readonly = input(false, {transform: booleanAttribute});
 
   monitor = input(undefined, {
     transform: (it: BackendType['MonitorMaxResponse'] | undefined) => {
@@ -418,19 +374,24 @@ export class MonitorEditForm extends AbstractModelEditFormComponent<
         return undefined;
       }
 
-      if (it.deleted) {
-        this.formDisabled = true;
+      // Every status change brings the monitor again, which must not undo what the user has chosen
+      if (this.serverType !== it.data._type) {
+        this.serverType = it.data._type;
+        this.setFormCheckerType(it.data._type);
       }
 
-      this.setFormCheckerType(it.data._type);
-
-      const testInterval = getTestInterval(it.testIntervalSeconds);
-
-      this.form.patchValue({
-        ...it,
+      this.changes.sync({
+        id: it.id,
+        name: it.name,
+        description: it.description,
         type: it.data._type,
-        testInterval: testInterval.testInterval,
-        testIntervalUnit: testInterval.testIntervalUnit,
+        ...getTestInterval(it.testIntervalSeconds),
+        retries: it.retries ?? null,
+        resendAfter: it.resendAfter ?? null,
+        upsideDown: it.upsideDown,
+        notificationMethods: it.notificationMethods,
+        tags: it.tags,
+        ...(this.form.controls.type.value === it.data._type ? {data: it.data} : {}),
       });
 
       return it;
@@ -447,11 +408,6 @@ export class MonitorEditForm extends AbstractModelEditFormComponent<
     },
   });
 
-  readonly allNotificationMethods = input.required<BackendType['NotificationMethodResponse'][]>();
-  readonly isNotificationMethodsSearchPending = input.required<boolean>();
-  searchNotificationMethod = model('');
-
-  readonly isDefaultSelectedNotificationMethodsPending = input.required<boolean>();
   readonly defaultNotificationMethods = input.required({
     transform: (it: BackendType['NotificationMethodResponse'][]) => {
       if (this.isCreating()) {
@@ -468,13 +424,14 @@ export class MonitorEditForm extends AbstractModelEditFormComponent<
   constructor() {
     super();
 
+    this.setFormCheckerType(this.form.controls.type.value);
     this.form.controls.type.valueChanges
       .pipe(takeUntilDestroyed(), distinctUntilChanged())
-      .subscribe((type) => {
-        if (type !== '') {
-          this.setFormCheckerType(type);
-        }
-      });
+      .subscribe((type) => this.setFormCheckerType(type));
+
+    effect(() => {
+      if (this.readonly() || this.monitor()?.deleted) this.form.disable();
+    });
 
     this.form.controls.testIntervalUnit.valueChanges
       .pipe(takeUntilDestroyed(), distinctUntilChanged())
@@ -489,7 +446,7 @@ export class MonitorEditForm extends AbstractModelEditFormComponent<
     };
   }
 
-  private setFormCheckerType(type: MonitorDataType | '') {
+  private setFormCheckerType(type: MonitorDataType) {
     // @ts-expect-error Checker Form Control
     this.form.setControl('data', this.monitorEditFormDataService.formCheckerFactory(type));
 

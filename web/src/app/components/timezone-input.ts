@@ -21,7 +21,7 @@ import {GroupedTimezones} from '@app/services';
 @Component({
   template: `
     <hlm-combobox [(value)]="value" [disabled]="isDisabled()" autoFocus="first-tabbable">
-      <hlm-combobox-trigger class="w-full justify-between font-normal">
+      <hlm-combobox-trigger class="w-full justify-between font-normal" [buttonId]="buttonId()">
         <span hlmComboboxValue></span>
       </hlm-combobox-trigger>
       <div *hlmComboboxPortal hlmComboboxContent>
@@ -29,7 +29,7 @@ import {GroupedTimezones} from '@app/services';
           [placeholder]="'general.timezone' | transloco"
           showTrigger="false"
           mode="popup" />
-        <hlm-combobox-empty>No items found.</hlm-combobox-empty>
+        <hlm-combobox-empty>{{ 'general.noResults' | transloco }}</hlm-combobox-empty>
         <div hlmComboboxList>
           @for (timezoneGroup of availableTimezones(); track $index) {
             <div hlmComboboxGroup>
@@ -49,10 +49,9 @@ import {GroupedTimezones} from '@app/services';
       </div>
     </hlm-combobox>
 
-    <div class="mt-2">
-      <span>{{ 'general.time' | transloco }}:</span>
-      {{ nowInTimezone() | date: 'yyyy.MM.dd HH:mm:ss' }}
-    </div>
+    <p class="text-muted-foreground mt-2 text-sm tabular-nums">
+      {{ 'general.currentTime' | transloco }}: {{ nowInTimezone() | date: 'yyyy.MM.dd HH:mm:ss' }}
+    </p>
   `,
   providers: [
     {
@@ -67,6 +66,9 @@ import {GroupedTimezones} from '@app/services';
 })
 export class TimezoneInput implements ControlValueAccessor {
   availableTimezones = input([], {transform: (it: GroupedTimezones[] | undefined) => it ?? []});
+
+  /** For the `for` of a label */
+  readonly buttonId = input('timezone-input');
 
   value = signal<string | null>('');
   isDisabled = signal(false);

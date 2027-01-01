@@ -1,4 +1,3 @@
-import {DatePipe} from '@angular/common';
 import {ChangeDetectionStrategy, Component, computed, inject, viewChild} from '@angular/core';
 
 import {HlmPaginator, HlmPaginatorImports} from '@dafnik/paginator';
@@ -7,34 +6,34 @@ import {HlmDataTableImports} from '@dafnik/table';
 import {TranslocoPipe} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
-import {HlmCardImports} from '@spartan-ng/helm/card';
 import {HlmCheckbox} from '@spartan-ng/helm/checkbox';
 import {HlmTableContainer} from '@spartan-ng/helm/table';
 
 import {TableLoadingBar} from '@app/components';
+import {SettingsCard} from '@app/components/settings';
+import {RelativeTimeWithTooltip} from '@app/pipes';
 import {SessionsStore} from '@app/services';
 import {trackBy} from '@app/util';
 
 @Component({
   template: `
-    <div hlmCard>
-      <div class="flex items-center justify-between" hlmCardHeader>
-        <h3 hlmCardTitle>{{ 'general.sessions' | transloco }}</h3>
+    <pu-settings-card
+      [title]="'general.sessions' | transloco"
+      [description]="'profile.sessions.description' | transloco"
+      icon="bootstrapLaptop">
+      <button
+        [disabled]="!sessionsStore.hasValue()"
+        (click)="sessionsStore.deleteSelection()"
+        action
+        hlmBtn
+        size="sm"
+        type="button"
+        variant="outline">
+        <ng-icon class="text-[length:--spacing(4)]" name="lucideLogOut" />
+        {{ 'profile.sessions.signOutSelection' | transloco }}
+      </button>
 
-        <div hlmCardAction>
-          <button
-            [disabled]="!sessionsStore.hasValue()"
-            (click)="sessionsStore.deleteSelection()"
-            type="button"
-            variant="secondary"
-            hlmBtn>
-            <ng-icon class="text-[length:--spacing(4)]" name="bootstrapTrashFill" />
-            {{ 'general.deleteSelection' | transloco }}
-          </button>
-        </div>
-      </div>
-
-      <div class="grid gap-2" hlmCardContent>
+      <div class="grid gap-2">
         <div class="overflow-hidden">
           <div hlmTableContainer>
             <table
@@ -48,19 +47,23 @@ import {trackBy} from '@app/util';
               <ng-container hlmColumnDef="select">
                 <th *hlmHeaderCellDef hlm-header-cell>
                   <hlm-checkbox
+                    [aria-label]="'profile.sessions.selectAll' | transloco"
                     [checked]="sessionsStore.isAllSelected()"
                     [indeterminate]="sessionsStore.hasValue() && !sessionsStore.isAllSelected()"
                     (checkedChange)="sessionsStore.toggleAll()" />
                 </th>
                 <td *hlmCellDef="let row" hlm-cell>
                   <hlm-checkbox
+                    [aria-label]="'profile.sessions.select' | transloco: {name: row.description}"
                     [checked]="sessionsStore.isSelected(row)"
                     (checkedChange)="sessionsStore.toggle(row)" />
                 </td>
               </ng-container>
 
               <ng-container hlmColumnDef="description">
-                <th *hlmHeaderCellDef hlm-header-cell>{{ 'general.description' | transloco }}</th>
+                <th *hlmHeaderCellDef hlm-header-cell>
+                  {{ 'profile.sessions.device' | transloco }}
+                </th>
                 <td class="whitespace-nowrap" *hlmCellDef="let element" hlm-cell>
                   {{ element.description }}
                 </td>
@@ -71,7 +74,7 @@ import {trackBy} from '@app/util';
                   {{ 'profile.sessions.lastUsed' | transloco }}
                 </th>
                 <td class="whitespace-nowrap" *hlmCellDef="let element" hlm-cell>
-                  {{ element.updatedAt | date: 'HH:mm yyyy.MM.dd' }}
+                  <pu-relative-time [value]="element.updatedAt" format="yyyy.MM.dd HH:mm:ss" />
                 </td>
               </ng-container>
 
@@ -80,7 +83,7 @@ import {trackBy} from '@app/util';
                   {{ 'general.createdAt' | transloco }}
                 </th>
                 <td class="whitespace-nowrap" *hlmCellDef="let element" hlm-cell>
-                  {{ element.createdAt | date: 'HH:mm yyyy.MM.dd' }}
+                  <pu-relative-time [value]="element.createdAt" format="yyyy.MM.dd HH:mm:ss" />
                 </td>
               </ng-container>
 
@@ -99,14 +102,15 @@ import {trackBy} from '@app/util';
           [length]="sessionsStore.totalElements()"
           showFirstLastButtons />
       </div>
-    </div>
+    </pu-settings-card>
   `,
   selector: 'pu-profile-session-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [SessionsStore],
   imports: [
     TableLoadingBar,
-    DatePipe,
+    RelativeTimeWithTooltip,
+    SettingsCard,
     TranslocoPipe,
     HlmTableContainer,
     HlmDataTableImports,
@@ -115,7 +119,6 @@ import {trackBy} from '@app/util';
     HlmCheckbox,
     HlmButtonImports,
     NgIcon,
-    HlmCardImports,
   ],
 })
 export class ProfileSessionTable {

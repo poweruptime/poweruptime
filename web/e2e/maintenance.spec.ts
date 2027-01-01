@@ -1,19 +1,21 @@
 import {Page, expect, test} from '@playwright/test';
 
-/** Creates two monitors and returns what is needed for more requests */
-async function prepare(page: Page, name: string) {
+/** Creates two monitors, and others if needed, and returns what is needed for more requests */
+async function prepare(page: Page, name: string, others = 0) {
   const teams = page.waitForResponse((it) => new URL(it.url()).pathname === '/api/v1/team');
   await page.goto('/t');
   const response = await teams;
   const teamId = (await response.json()).data[0].id;
   const authorization = (await response.request().allHeaders())['authorization']!;
   const monitorIds: string[] = [];
-  for (const suffix of ['A', 'B']) {
+  const names = [`${name} A`, `${name} B`];
+  for (let i = 0; i < others; i++) names.push(`Other ${Date.now()} ${i}`);
+  for (const monitorName of names) {
     const created = await page.request.post('/api/v1/monitor', {
       headers: {authorization},
       data: {
         teamId,
-        name: `${name} ${suffix}`,
+        name: monitorName,
         testIntervalSeconds: 3600,
         upsideDown: false,
         data: {_type: 'PING', ip: '127.0.0.1', port: 80},
@@ -22,7 +24,7 @@ async function prepare(page: Page, name: string) {
       },
     });
     expect(created.ok()).toBe(true);
-    monitorIds.push((await created.json()).id);
+    if (monitorIds.length < 2) monitorIds.push((await created.json()).id);
   }
   /** Relative to now in minutes, without a start it starts immediately */
   const create = async (title: string, startsIn?: number, more = {}) => {
@@ -56,7 +58,8 @@ async function openFromList(page: Page, teamId: string, name: string) {
 
 test('schedules, edits and starts maintenance', async ({page}, testInfo) => {
   const name = `E2E ${testInfo.project.name} ${Date.now()}`;
-  const {teamId} = await prepare(page, name);
+  // Only long lists have a search
+  const {teamId} = await prepare(page, name, 8);
   await page.goto(`/t/${teamId}/maintenance/new`);
 
   // Saving an incomplete form explains what is missing
@@ -69,9 +72,13 @@ test('schedules, edits and starts maintenance', async ({page}, testInfo) => {
   await page.getByText('Public', {exact: true}).click();
 
   // Only the monitors that match the search are selected
-  await page.fill('#monitors-search', name);
-  await page.getByLabel('Select all').click();
-  await expect(page.getByText(/2 of \d+ selected/)).toBeVisible();
+  const monitors = page.locator('pu-monitor-picker');
+  await monitors.getByRole('textbox', {name: 'Search'}).fill(name);
+  await expect(monitors.getByRole('option')).toHaveCount(2);
+  await monitors.getByLabel('Select all 2 matches').click();
+  await monitors.getByRole('textbox', {name: 'Search'}).fill('');
+  await monitors.getByRole('button', {name: '2 selected'}).click();
+  await expect(monitors.getByRole('option', {name})).toHaveCount(2);
 
   await page.getByRole('button', {name: '2 hr'}).click();
   await expect(page.locator('#maintenance-summary')).toContainText('2 hours');
@@ -151,11 +158,71 @@ test('explains that the end has passed while the form was open', async ({page}, 
   const id = await create(name, 60);
   await page.goto(`/t/${teamId}/maintenance/${id}`);
   await expect(page.locator('#maintenance-summary')).toContainText('1 hour');
+  await page.fill('#title', `${name} changed`);
   await expect(page.locator('#maintenance-submit')).toBeEnabled();
 
   await page.clock.setFixedTime(Date.now() + 3 * 60 * 60_000);
   await page.locator('#maintenance-submit').click();
   await expect(page.getByText('The end must be in the future.')).toBeVisible();
+});
+
+test('tells about unsaved changes and discards them', async ({page}, testInfo) => {
+  const name = `E2E unsaved ${testInfo.project.name} ${Date.now()}`;
+  // Only long lists can show what is selected
+  const {teamId, create} = await prepare(page, name, 8);
+  const id = await create(name, 60);
+  await page.goto(`/t/${teamId}/maintenance/${id}`);
+  const submit = page.locator('#maintenance-submit');
+  const summary = page.locator('#maintenance-summary');
+  const unsaved = page.getByText('Unsaved changes', {exact: true});
+  const discard = page.getByRole('button', {name: 'Discard changes'});
+  await expect(page.getByText('All changes saved')).toBeVisible();
+  await expect(submit).toBeDisabled();
+  await expect(discard).toHaveCount(0);
+
+  await page.fill('#title', `${name} changed`);
+  await page.getByRole('button', {name: '2 hr'}).click();
+  await page.getByRole('button', {name: '2 selected'}).click();
+  await page.getByRole('option', {name: `${name} A`}).click();
+  await page.getByText('Allow normal alerts').click();
+  await expect(unsaved).toBeVisible();
+  await expect(summary).toContainText('2 hours');
+  await expect(submit).toBeEnabled();
+  await discard.click();
+  await expect(page.locator('#title')).toHaveValue(name);
+  await expect(summary).toContainText('1 hour');
+  await expect(page.getByText('Affected monitors: 2')).toBeVisible();
+  await expect(page.getByRole('radio', {name: /^Pause checks/})).toBeChecked();
+  await expect(page.getByText('All changes saved')).toBeVisible();
+  await expect(submit).toBeDisabled();
+
+  // Changing something back is not a change
+  const started = page.getByRole('switch', {name: 'When it starts'});
+  await started.click();
+  await page.getByRole('button', {name: '2 hr'}).click();
+  await expect(unsaved).toBeVisible();
+  await started.click();
+  await page.getByRole('button', {name: '1 hr', exact: true}).click();
+  await expect(unsaved).toHaveCount(0);
+
+  // Leaving asks first
+  await page.fill('#title', `${name} changed`);
+  const back = page.getByRole('navigation', {name: 'breadcrumb'}).getByText('Maintenance');
+  await back.click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', {name: 'Cancel'}).click();
+  await expect(page.locator('#title')).toHaveValue(`${name} changed`);
+  await submit.click();
+  await expect(page.getByText('Maintenance updated.')).toBeVisible();
+  await expect(page.getByText('All changes saved')).toBeVisible();
+  await back.click();
+  await expect(page).toHaveURL(/\/maintenance$/);
+
+  await page.goto(`/t/${teamId}/maintenance/new`);
+  await page.fill('#title', name);
+  await page.getByRole('button', {name: 'Cancel'}).click();
+  await dialog.getByRole('button', {name: 'Leave'}).click();
+  await expect(page).toHaveURL(/\/maintenance$/);
 });
 
 test('extends active maintenance', async ({page}, testInfo) => {
@@ -166,7 +233,7 @@ test('extends active maintenance', async ({page}, testInfo) => {
   await page.fill('#title', name);
   await page.getByLabel('Start now').click();
   await page.getByRole('button', {name: '30 min', exact: true}).click();
-  await page.getByLabel(`${name} A`).click();
+  await page.getByRole('option', {name: `${name} A`}).click();
   await page.getByRole('button', {name: 'Start maintenance'}).click();
 
   await openFromList(page, teamId, name);

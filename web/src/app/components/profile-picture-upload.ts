@@ -3,114 +3,163 @@ import {HttpClient} from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
+  booleanAttribute,
   inject,
   input,
   linkedSignal,
   output,
+  signal,
 } from '@angular/core';
 
 import {FileDragDropDirective} from '@dafnik/file';
-import {translate} from '@jsverse/transloco';
+import {TranslocoPipe, translate} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
 import {toast} from '@spartan-ng/brain/sonner';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
+import {HlmFieldImports} from '@spartan-ng/helm/field';
+import {HlmSpinnerImports} from '@spartan-ng/helm/spinner';
 
 import {BackendType} from '@app/api';
 import {BackendImagePipe} from '@app/pipes';
 import {BACKEND_API_URL, isTooManyRequests} from '@app/util';
 
+const MAX_SIZE = 5 * 1024 * 1024;
+
+/** Uploads an image right away and tells its id. It is used once the form around it is saved. */
 @Component({
   template: `
-    @let _fileToShow = fileToShow();
-    <div class="flex flex-col items-center justify-center gap-2">
-      <div class="relative inline-flex">
-        <div class="sr-only">
-          <label for="ppUpload">{{ label() }}</label>
-        </div>
-        <button
-          class="border-input relative size-16 overflow-hidden rounded-full border-dashed p-0"
-          id="ppUpload"
-          [maxSize]="maxSize"
-          (click)="fileInput?.click()"
-          type="button"
-          hlmBtn
-          fileDragDrop
-          variant="outline"
-          dragClass="border-[2px] bg-accent/50"
-          accept="image/*">
-          @if (_fileToShow; as fileToShow) {
+    <hlm-field
+      [disabled]="disabled()"
+      (onFileAdded)="upload($any($event[0]).file)"
+      fileDragDrop
+      dragClass="ring-ring ring-2 ring-offset-4 ring-offset-card rounded-lg">
+      <span [id]="id + '-label'" hlmFieldTitle>{{ label() }}</span>
+      <div class="flex items-center gap-4">
+        <div
+          class="bg-muted text-muted-foreground grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl border">
+          @if (isUploading()) {
+            <hlm-spinner />
+          } @else if (fileToShow(); as file) {
             <img
-              [ngSrc]="fileToShow.fileId | backendImage"
+              class="size-full object-cover"
+              [ngSrc]="file.fileId | backendImage"
+              [alt]="'general.image.preview' | transloco"
               width="140"
-              height="140"
-              alt="Preview of uploaded image" />
+              height="140" />
           } @else {
-            <ng-icon class="text-[length:--spacing(4)] opacity-60" name="lucideCircleUserRound" />
+            <ng-icon class="text-[length:--spacing(6)]" name="lucideImage" />
           }
-        </button>
-        @if (_fileToShow) {
-          <button
-            class="border-background absolute -top-1 -right-1 size-6 rounded-full border-2"
-            (click)="remove()"
-            type="button"
-            hlmBtn
-            size="icon">
-            <ng-icon class="text-[length:--spacing(3)]" name="lucideX" />
-          </button>
-        }
+        </div>
+        <div class="grid gap-1.5">
+          <div class="flex flex-wrap gap-2">
+            <button
+              [attr.aria-describedby]="id + '-label'"
+              [disabled]="disabled() || isUploading()"
+              (click)="fileInput.click()"
+              hlmBtn
+              size="sm"
+              type="button"
+              variant="outline">
+              <ng-icon class="text-[length:--spacing(4)]" name="bootstrapUpload" />
+              {{ (fileToShow() ? 'general.image.replace' : 'general.image.upload') | transloco }}
+            </button>
+            @if (fileToShow()) {
+              <button
+                [attr.aria-describedby]="id + '-label'"
+                [disabled]="disabled() || isUploading()"
+                (click)="remove()"
+                hlmBtn
+                size="sm"
+                type="button"
+                variant="ghost">
+                {{ 'general.image.remove' | transloco }}
+              </button>
+            }
+          </div>
+          <p hlmFieldDescription>{{ 'general.image.hint' | transloco }}</p>
+        </div>
         <input
           class="hidden"
           #fileInput
-          (change)="onFileSelected($event)"
+          [id]="id"
+          [attr.aria-labelledby]="id + '-label'"
+          (change)="onFileSelected(fileInput)"
           type="file"
           accept="image/*" />
       </div>
-      @if (_fileToShow; as fileToShow) {
-        <p class="text-muted-foreground truncate text-xs">
-          {{ fileToShow.name }}
-        </p>
-      }
-    </div>
+    </hlm-field>
   `,
   selector: 'pu-profile-picture-upload',
-  imports: [FileDragDropDirective, HlmButtonImports, NgIcon, NgOptimizedImage, BackendImagePipe],
+  imports: [
+    FileDragDropDirective,
+    TranslocoPipe,
+    HlmButtonImports,
+    HlmFieldImports,
+    HlmSpinnerImports,
+    NgIcon,
+    NgOptimizedImage,
+    BackendImagePipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfilePictureUpload {
-  protected readonly maxSize = 5 * 1024 * 1024; // 5MB
+  private static nextId = 0;
   private readonly httpClient = inject(HttpClient);
 
-  public readonly label = input.required();
-  public readonly file = input<BackendType['FileResponse']>();
-
-  readonly fileToShow = linkedSignal<BackendType['FileResponse'] | undefined>(this.file);
+  readonly label = input.required<string>();
+  readonly file = input<BackendType['FileResponse']>();
+  readonly disabled = input(false, {transform: booleanAttribute});
 
   readonly fileId = output<string | null>();
 
-  onFileSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    if (input.files && input.files.length > 0) {
-      const formData = new FormData();
-      formData.append('file', input.files.item(0)!);
+  protected readonly id = `picture-${ProfilePictureUpload.nextId++}`;
+  protected readonly fileToShow = linkedSignal<BackendType['FileResponse'] | undefined>(this.file);
+  protected readonly isUploading = signal(false);
 
-      this.httpClient
-        .post<BackendType['FileResponse']>(`${BACKEND_API_URL}/v1/file`, formData)
-        .subscribe({
-          next: (file) => {
-            this.fileToShow.set(file);
-            this.fileId.emit(file.fileId);
-          },
-          error: (error) => {
-            if (isTooManyRequests(error)) {
-              toast.error(translate('general.tooManyRequests'));
-            }
-          },
-        });
-    }
+  protected onFileSelected(input: HTMLInputElement): void {
+    const file = input.files?.item(0);
+    // Otherwise the same file can't be chosen again
+    input.value = '';
+    if (file) this.upload(file);
   }
 
-  remove() {
+  protected upload(file: File): void {
+    if (!file.type.startsWith('image/')) {
+      toast.error(translate('general.image.noImage'));
+      return;
+    }
+    if (file.size > MAX_SIZE) {
+      toast.error(translate('general.image.tooBig'));
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('file', file);
+    this.isUploading.set(true);
+    this.httpClient
+      .post<BackendType['FileResponse']>(`${BACKEND_API_URL}/v1/file`, formData)
+      .subscribe({
+        next: (it) => {
+          this.isUploading.set(false);
+          this.fileToShow.set(it);
+          this.fileId.emit(it.fileId);
+        },
+        error: (error) => {
+          this.isUploading.set(false);
+          toast.error(
+            translate(isTooManyRequests(error) ? 'general.tooManyRequests' : 'general.image.error'),
+          );
+        },
+      });
+  }
+
+  protected remove() {
     this.fileToShow.set(undefined);
     this.fileId.emit(null);
+  }
+
+  /** Back to the saved image */
+  reset() {
+    this.fileToShow.set(this.file());
   }
 }

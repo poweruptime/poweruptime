@@ -1,7 +1,9 @@
 import {UpperCasePipe} from '@angular/common';
-import {ChangeDetectionStrategy, Component} from '@angular/core';
+import {ChangeDetectionStrategy, Component, DOCUMENT, inject} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {RouterOutlet} from '@angular/router';
 
+import {TranslocoService} from '@jsverse/transloco';
 import {HlmToasterImports} from '@spartan-ng/helm/sonner';
 
 import {environment} from '@app/util';
@@ -30,4 +32,12 @@ import {environment} from '@app/util';
 export class AppComponent {
   protected readonly isBetaOrDev = environment.isBetaOrDevChannel;
   protected readonly channel = environment.channel;
+
+  constructor() {
+    // Screen readers and the spell check of the browser choose their language by it
+    const root = inject(DOCUMENT).documentElement;
+    inject(TranslocoService)
+      .langChanges$.pipe(takeUntilDestroyed())
+      .subscribe((lang) => (root.lang = lang));
+  }
 }

@@ -11,6 +11,7 @@ import {FormsModule} from '@angular/forms';
 
 import {Subject} from 'rxjs';
 
+import {TranslocoPipe} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
 import {computedPrevious} from '@spartan-ng/brain/core';
 import {BrnSelect} from '@spartan-ng/brain/select';
@@ -18,7 +19,6 @@ import {HlmButtonImports} from '@spartan-ng/helm/button';
 import {HlmLabel} from '@spartan-ng/helm/label';
 import {HlmPaginationImports} from '@spartan-ng/helm/pagination';
 import {HlmSelectImports} from '@spartan-ng/helm/select';
-import {hlm} from '@spartan-ng/helm/utils';
 
 // export interface BrnDataTablePaginator {
 //   pageIndex: Signal<number>;
@@ -46,10 +46,12 @@ export interface BrnDataTablePageEvent {
           <div class="flex items-center gap-3">
             @let _displayedPageSizeOptions = displayedPageSizeOptions();
             @if (_displayedPageSizeOptions.length > 1) {
-              <label class="whitespace-nowrap" hlmLabel>Rows per page</label>
+              <label class="whitespace-nowrap" [for]="selectId" hlmLabel>
+                {{ 'general.paginator.rows' | transloco }}
+              </label>
               <hlm-select class="ml-auto" [(ngModel)]="pageSize" (ngModelChange)="changePageSize()">
-                <hlm-select-trigger class="w-fit">
-                  <hlm-select-value placeholder="Page size" />
+                <hlm-select-trigger class="w-fit" [buttonId]="selectId">
+                  <hlm-select-value />
                 </hlm-select-trigger>
                 <hlm-select-content *hlmSelectPortal>
                   <hlm-select-group>
@@ -60,7 +62,9 @@ export interface BrnDataTablePageEvent {
                 </hlm-select-content>
               </hlm-select>
             } @else {
-              <span class="text-sm">{{ pageSize() }} Rows per page</span>
+              <span class="text-sm">
+                {{ pageSize() }} {{ 'general.paginator.rows' | transloco }}
+              </span>
             }
           </div>
         }
@@ -69,32 +73,60 @@ export interface BrnDataTablePageEvent {
           aria-live="polite">
           @let rangeLabel = computedRangeLabel();
           <span class="text-foreground">{{ rangeLabel.startIndex }}-{{ rangeLabel.endIndex }}</span>
-          <span>of</span>
+          <span>{{ 'general.paginator.of' | transloco }}</span>
           <span class="text-foreground">{{ rangeLabel.length }}</span>
         </p>
         <nav class="mx-none justify-end" hlmPagination>
           <ul hlmPaginationContent>
             @let _showFirstLastButtons = showFirstLastButtons();
             @if (_showFirstLastButtons) {
-              <li [class]="computedPreviousClass()" hlmPaginationItem>
-                <button (click)="firstPage()" hlmBtn size="icon" variant="ghost">
+              <li hlmPaginationItem>
+                <button
+                  [attr.aria-label]="'general.paginator.first' | transloco"
+                  [disabled]="!hasPreviousPage()"
+                  (click)="firstPage()"
+                  hlmBtn
+                  size="icon"
+                  type="button"
+                  variant="ghost">
                   <ng-icon class="text-[length:--spacing(4)]" name="lucideChevronFirst" />
                 </button>
               </li>
             }
-            <li [class]="computedPreviousClass()" hlmPaginationItem>
-              <button (click)="previousPage()" hlmBtn size="icon" variant="ghost">
+            <li hlmPaginationItem>
+              <button
+                [attr.aria-label]="'general.paginator.previous' | transloco"
+                [disabled]="!hasPreviousPage()"
+                (click)="previousPage()"
+                hlmBtn
+                size="icon"
+                type="button"
+                variant="ghost">
                 <ng-icon class="text-[length:--spacing(4)]" name="lucideChevronLeft" />
               </button>
             </li>
-            <li [class]="computedNextClass()" hlmPaginationItem>
-              <button (click)="nextPage()" hlmBtn size="icon" variant="ghost">
+            <li hlmPaginationItem>
+              <button
+                [attr.aria-label]="'general.paginator.next' | transloco"
+                [disabled]="!hasNextPage()"
+                (click)="nextPage()"
+                hlmBtn
+                size="icon"
+                type="button"
+                variant="ghost">
                 <ng-icon class="text-[length:--spacing(4)]" name="lucideChevronRight" />
               </button>
             </li>
             @if (_showFirstLastButtons) {
-              <li [class]="computedNextClass()" hlmPaginationItem>
-                <button (click)="lastPage()" hlmBtn size="icon" variant="ghost">
+              <li hlmPaginationItem>
+                <button
+                  [attr.aria-label]="'general.paginator.last' | transloco"
+                  [disabled]="!hasNextPage()"
+                  (click)="lastPage()"
+                  hlmBtn
+                  size="icon"
+                  type="button"
+                  variant="ghost">
                   <ng-icon class="text-[length:--spacing(4)]" name="lucideChevronLast" />
                 </button>
               </li>
@@ -113,10 +145,14 @@ export interface BrnDataTablePageEvent {
     FormsModule,
     HlmLabel,
     BrnSelect,
+    TranslocoPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HlmPaginator {
+  private static nextId = 0;
+  protected readonly selectId = `page-size-${HlmPaginator.nextId++}`;
+
   /** Event emitted when the paginator changes the page size or page index. */
   private readonly _page$ = new Subject<BrnDataTablePageEvent>();
 
@@ -156,9 +192,11 @@ export class HlmPaginator {
     return Math.ceil(this.length() / this.pageSize());
   });
 
-  private readonly hasPreviousPage = computed(() => this.pageIndex() >= 1 && this.pageSize() !== 0);
+  protected readonly hasPreviousPage = computed(
+    () => this.pageIndex() >= 1 && this.pageSize() !== 0,
+  );
 
-  private readonly hasNextPage = computed(() => {
+  protected readonly hasNextPage = computed(() => {
     const maxPageIndex = this.numberOfPages() - 1;
     return this.pageIndex() < maxPageIndex && this.pageSize() !== 0;
   });
@@ -176,15 +214,6 @@ export class HlmPaginator {
     displayedPageSizeOptions.sort((a, b) => a - b);
 
     return displayedPageSizeOptions;
-  });
-
-  protected readonly computedPreviousClass = computed(() => {
-    const isDisabled = !this.hasPreviousPage();
-    return hlm(isDisabled ? 'opacity-50 pointer-events-none' : '');
-  });
-  protected readonly computedNextClass = computed(() => {
-    const isDisabled = !this.hasNextPage();
-    return hlm(isDisabled ? 'opacity-50 pointer-events-none' : '');
   });
 
   /** A label for the range of items within the current page and the length of the whole list. */

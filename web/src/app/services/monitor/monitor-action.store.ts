@@ -10,7 +10,8 @@ import {rxMethod} from '@ngrx/signals/rxjs-interop';
 import {toast} from '@spartan-ng/brain/sonner';
 
 import {injectAPI} from '@app/api';
-import {injectConfirmDialog$} from '@app/components';
+import {injectConfirmDeleteDialog$} from '@app/components';
+import {SAVED} from '@app/form/form-changes';
 import {InfiniteMonitorsStore, MonitorDetailStore, MonitorsSearchStore} from '@app/services';
 import {setError, setFulfilled, setPending, withRequestStatus} from '@app/services/store-features';
 
@@ -22,7 +23,7 @@ export const MonitorActionStore = signalStore(
       api = injectAPI(),
       router = inject(Router),
       relativeTo = inject(ActivatedRoute),
-      confirmDialog$ = injectConfirmDialog$(),
+      confirmDialog$ = injectConfirmDeleteDialog$(),
       monitorsStore = inject(InfiniteMonitorsStore),
       monitorsSearchStore = inject(MonitorsSearchStore, {optional: true}),
       monitorDetailStore = inject(MonitorDetailStore, {optional: true}),
@@ -35,7 +36,7 @@ export const MonitorActionStore = signalStore(
 
               monitorsStore.addMonitor(monitor);
 
-              toast.success(`Successfully restored ${monitor.name}.`);
+              toast.success(translate('monitor.delete.restored', {name: monitor.name}));
 
               void router.navigate(['t', monitor.team.id, 'm', monitor.id]);
             },
@@ -127,7 +128,11 @@ export const MonitorActionStore = signalStore(
         ),
         delete: rxMethod<string>(
           switchMap((id) =>
-            confirmDialog$(translate('general.confirmDelete')).pipe(
+            confirmDialog$(
+              translate('monitor.delete.confirm'),
+              translate('monitor.delete.confirmDescription'),
+              translate('general.delete'),
+            ).pipe(
               tap(() => patchState(store, setPending())),
               switchMap(() =>
                 api.delete('/v1/monitor/{id}', {params: {path: {id}}}).pipe(
@@ -135,13 +140,13 @@ export const MonitorActionStore = signalStore(
                     next: () => {
                       patchState(store, setFulfilled());
 
-                      router.navigate(['..'], {relativeTo}).then(() => {
+                      router.navigate(['..'], {relativeTo, info: SAVED}).then(() => {
                         monitorsStore.removeMonitor(id);
                         monitorsSearchStore?.removeMonitor(id);
 
-                        toast.success('Successfully deleted monitor.', {
+                        toast.success(translate('monitor.delete.deleted'), {
                           action: {
-                            label: 'Undo',
+                            label: translate('general.undo'),
                             onClick: () => undelete(id).subscribe(),
                           },
                         });

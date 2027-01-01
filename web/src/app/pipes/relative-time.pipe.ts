@@ -1,11 +1,13 @@
 import {DatePipe} from '@angular/common';
-import {Component, Pipe, PipeTransform, input} from '@angular/core';
+import {Component, Pipe, PipeTransform, inject, input} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
 
 import {map, timer} from 'rxjs';
 
+import {TranslocoService} from '@jsverse/transloco';
 import {HlmTooltipImports} from '@spartan-ng/helm/tooltip';
 import {formatDistanceStrict} from 'date-fns';
+import {de} from 'date-fns/locale/de';
 
 @Pipe({
   name: 'relativeTime',
@@ -13,11 +15,16 @@ import {formatDistanceStrict} from 'date-fns';
   pure: true,
 })
 export class RelativeTimePipe implements PipeTransform {
+  private readonly translocoService = inject(TranslocoService);
+
   transform(value: string | Date | number | undefined, currentDate = new Date()) {
     if (!value) {
       return value;
     }
-    return formatDistanceStrict(value, currentDate, {addSuffix: true});
+    return formatDistanceStrict(value, currentDate, {
+      addSuffix: true,
+      locale: this.translocoService.getActiveLang() === 'de' ? de : undefined,
+    });
   }
 }
 

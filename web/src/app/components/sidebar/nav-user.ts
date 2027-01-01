@@ -24,6 +24,7 @@ import {AboutDialog} from '../_dialog/about-dialog';
           id="profile-menu-button"
           [hlmDropdownMenuTrigger]="menu"
           [side]="_menuSide()"
+          [tooltip]="profileStore.name() ?? ''"
           type="button"
           hlmSidebarMenuButton
           closeMobileSidebarOnClick="false"
@@ -47,9 +48,9 @@ import {AboutDialog} from '../_dialog/about-dialog';
           </div>
           <div class="grid flex-1 text-left text-sm leading-tight">
             <span class="truncate font-medium">{{ profileStore.name() }}</span>
-            <span class="truncate text-xs">{{ profileStore.email() }}</span>
+            <span class="text-muted-foreground truncate text-xs">{{ profileStore.email() }}</span>
           </div>
-          <ng-icon class="ml-auto text-[length:--spacing(6)]" name="bootstrapGear" />
+          <ng-icon class="ml-auto text-base" name="bootstrapChevronExpand" />
         </button>
       </li>
     </ul>
@@ -129,7 +130,7 @@ import {AboutDialog} from '../_dialog/about-dialog';
             hlmDropdownMenuCheckbox
             type="button">
             <hlm-dropdown-menu-checkbox-indicator />
-            {{ theme.viewValue }}
+            {{ 'general.themes.' + theme.value | transloco }}
             <ng-icon class="ms-2 text-[length:--spacing(4)]" [name]="theme.icon" />
           </button>
         }
@@ -161,7 +162,6 @@ import {AboutDialog} from '../_dialog/about-dialog';
     HlmDropdownMenuImports,
     TranslocoPipe,
     RouterLink,
-    InitialsPipe,
     InitialsPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

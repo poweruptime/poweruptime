@@ -2,10 +2,8 @@ import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
 import {NonNullableFormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
 
 import {TranslocoPipe} from '@jsverse/transloco';
-import {NgIcon} from '@ng-icons/core';
 import {BrnInputOtpImports} from '@spartan-ng/brain/input-otp';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
-import {HlmCardImports} from '@spartan-ng/helm/card';
 import {HlmInputOtpImports} from '@spartan-ng/helm/input-otp';
 import {QRCodeComponent} from 'dfx-qrcode';
 
@@ -17,40 +15,30 @@ import {CopyIconButton} from '../../copy-icon-button';
 
 @Component({
   template: `
-    <section hlmCard>
-      <div hlmCardHeader>
-        <h3 hlmCardTitle>{{ 'mfa.mfa' | transloco }}</h3>
-        <span hlmCardDescription>{{ 'mfa.confirm.description' | transloco }}</span>
-      </div>
-      <div class="grid gap-4 md:grid-cols-2" hlmCardContent>
-        <div class="flex flex-col items-center gap-4">
-          @let secret = mfaEditStore.base32Secret() ?? '';
-
-          <div class="rounded-md bg-white p-4">
-            <qrcode
-              [data]="'otpauth://totp/' + email() + '?issuer=poweruptime&secret=' + secret"
-              margin="0" />
-          </div>
-
-          <div class="space-y-2">
-            <span class="text-muted-foreground text-xs tracking-wide uppercase">
-              {{ 'general.secret' | transloco }}
-            </span>
-            <div class="group relative">
-              <div
-                class="bg-secondary/50 border-border/50 flex items-center justify-between rounded-md border px-4 py-3 font-mono text-sm">
-                <code class="text-foreground">{{ secret }}</code>
-                <pu-copy-icon-button [content]="secret" />
-              </div>
-            </div>
-          </div>
+    @let secret = mfaEditStore.base32Secret() ?? '';
+    <ol class="grid gap-8 md:grid-cols-2">
+      <li>
+        <h3 class="font-medium">1. {{ 'mfa.confirm.scan' | transloco }}</h3>
+        <p class="text-muted-foreground mt-1 mb-4">{{ 'mfa.confirm.description' | transloco }}</p>
+        <!-- Readers need a light background, in the dark theme too -->
+        <div class="inline-block rounded-md border bg-white p-4">
+          <qrcode
+            [data]="'otpauth://totp/' + email() + '?issuer=poweruptime&secret=' + secret"
+            margin="0" />
         </div>
-
+        <p class="text-muted-foreground mt-4">{{ 'mfa.confirm.manual' | transloco }}</p>
+        <div class="mt-1 flex items-center gap-1">
+          <code class="font-mono break-all">{{ secret }}</code>
+          <pu-copy-icon-button [content]="secret" />
+        </div>
+      </li>
+      <li>
+        <h3 class="font-medium">2. {{ 'mfa.confirm.label' | transloco }}</h3>
+        <p class="text-muted-foreground mt-1 mb-4">{{ 'mfa.confirm.hint' | transloco }}</p>
         <form
-          class="flex flex-col gap-4"
+          class="flex flex-col items-start gap-4"
           [formGroup]="confirmFormGroup"
           (ngSubmit)="mfaEditStore.confirm(confirmFormGroup.getRawValue())">
-          <span>{{ 'mfa.confirm.label' | transloco }}</span>
           <hlm-input-otp length="6" formControlName="code" inputClass="disabled:cursor-not-allowed">
             <div hlmInputOtpGroup>
               <hlm-input-otp-slot index="0" />
@@ -65,15 +53,22 @@ import {CopyIconButton} from '../../copy-icon-button';
             </div>
           </hlm-input-otp>
 
-          <button [disabled]="!confirmFormGroupValid()" hlmBtn type="submit">
-            {{ 'mfa.confirm.confirm' | transloco }}
-            <ng-icon class="text-[length:--spacing(4)]" name="bootstrapArrowRight" />
-          </button>
+          <div class="flex flex-wrap gap-2">
+            <button
+              [disabled]="!confirmFormGroupValid() || mfaEditStore.isPending()"
+              hlmBtn
+              type="submit">
+              {{ 'mfa.confirm.confirm' | transloco }}
+            </button>
+            <button (click)="mfaEditStore.cancelSetup()" hlmBtn type="button" variant="ghost">
+              {{ 'general.cancel' | transloco }}
+            </button>
+          </div>
         </form>
-      </div>
-    </section>
+      </li>
+    </ol>
   `,
-  selector: 'pu-mfa-confirm-card',
+  selector: 'pu-mfa-confirm',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     QRCodeComponent,
@@ -83,11 +78,9 @@ import {CopyIconButton} from '../../copy-icon-button';
     HlmInputOtpImports,
     BrnInputOtpImports,
     HlmButtonImports,
-    NgIcon,
-    HlmCardImports,
   ],
 })
-export class MFAConfirmCard {
+export class MFAConfirm {
   readonly mfaEditStore = inject(MFAEditStore);
   readonly email = inject(ProfileStore).email;
 

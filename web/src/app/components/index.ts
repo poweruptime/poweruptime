@@ -2,6 +2,8 @@ export * from './_dialog';
 export * from './outside-bottom-actions';
 export * from './alert.directive';
 export * from './backend-offline-alert';
+export * from './chip-input';
+export * from './choice-cards';
 export * from './copy-icon-button';
 export * from './date-range-input';
 export * from './dot-background';

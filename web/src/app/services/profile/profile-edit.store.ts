@@ -1,5 +1,6 @@
 import {pipe, switchMap, tap} from 'rxjs';
 
+import {translate} from '@jsverse/transloco';
 import {tapResponse} from '@ngrx/operators';
 import {patchState, signalStore, withMethods} from '@ngrx/signals';
 import {rxMethod} from '@ngrx/signals/rxjs-interop';
@@ -11,15 +12,16 @@ import {setError, setFulfilled, setPending, withRequestStatus} from '@app/servic
 export const ProfileEditStore = signalStore(
   withRequestStatus(),
   withMethods((store, api = injectAPI()) => ({
-    requestEmailChange: rxMethod<BackendType['UpdateEmailDto']>(
+    requestEmailChange: rxMethod<{body: BackendType['UpdateEmailDto']; onSuccess: () => void}>(
       pipe(
         tap(() => patchState(store, setPending())),
-        switchMap((body) =>
+        switchMap(({body, onSuccess}) =>
           api.put('/v1/profile/email', {body}).pipe(
             tapResponse({
               next: () => {
                 patchState(store, setFulfilled());
-                toast.success('Successfully requested an email address change.');
+                toast.success(translate('profile.email.requested'));
+                onSuccess();
               },
               error: (error) => {
                 patchState(store, setError(error));
@@ -28,14 +30,14 @@ export const ProfileEditStore = signalStore(
                 const codeName = store.error()?.codeName;
                 if (httpCode === 429) {
                   if (codeName === 'EMAIL_ALREADY_CHANGED') {
-                    toast.error('Email address can be changed only once in 3 days.');
+                    toast.error(translate('profile.email.changedRecently'));
                   } else {
-                    toast.error('Rate-limit exceeded. Try in 3 hours again.');
+                    toast.error(translate('profile.email.rateLimit'));
                   }
                 } else if (httpCode === 403) {
-                  toast.error('Password incorrect.');
+                  toast.error(translate('profile.password.incorrect'));
                 } else if (httpCode === 400) {
-                  toast.error('Email address needs to be different.');
+                  toast.error(translate('profile.email.same'));
                 }
               },
             }),
@@ -43,22 +45,23 @@ export const ProfileEditStore = signalStore(
         ),
       ),
     ),
-    updatePassword: rxMethod<BackendType['UpdatePasswordDto']>(
+    updatePassword: rxMethod<{body: BackendType['UpdatePasswordDto']; onSuccess: () => void}>(
       pipe(
         tap(() => patchState(store, setPending())),
-        switchMap((body) =>
+        switchMap(({body, onSuccess}) =>
           api.put('/v1/profile/password', {body}).pipe(
             tapResponse({
               next: () => {
                 patchState(store, setFulfilled());
-                toast.success('Successfully updated password.');
+                toast.success(translate('profile.password.updated'));
+                onSuccess();
               },
               error: (error) => {
                 patchState(store, setError(error));
 
                 const httpCode = store.error()?.httpCode;
                 if (httpCode === 403) {
-                  toast.error('Password incorrect.');
+                  toast.error(translate('profile.password.incorrect'));
                 }
               },
             }),

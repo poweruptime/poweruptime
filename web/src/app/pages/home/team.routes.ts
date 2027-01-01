@@ -1,10 +1,12 @@
 import {Routes} from '@angular/router';
 
+import {unsavedChangesGuard} from '@app/form';
 import {teamSelectedGuard} from '@app/guards/team-selected.guard';
 
 export const ROUTES: Routes = [
   {
     path: '',
+    data: {breadcrumb: 'general.teams'},
     loadComponent: () => import('./home.layout').then((c) => c.HomeLayout),
     children: [
       {
@@ -14,7 +16,9 @@ export const ROUTES: Routes = [
       },
       {
         path: 'new',
-        loadComponent: () => import('./team/team-edit.page').then((c) => c.TeamEditPage),
+        data: {breadcrumb: 'team.create.create'},
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./team/team-create.page').then((c) => c.TeamCreatePage),
       },
       {
         path: 'join/:token',

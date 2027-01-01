@@ -2,7 +2,7 @@ import {Page, expect, test} from '@playwright/test';
 
 test('create, use and revoke an API token', async ({page, request}, testInfo) => {
   const name = `E2E ${testInfo.project.name} ${Date.now()}`;
-  await page.goto('/profile');
+  await page.goto('/profile/api-tokens');
 
   await page.locator('#api-token-create').click();
   await page.fill('#api-token-name', name);
@@ -78,7 +78,7 @@ test('shows the previous page after revoking the only API token of the last one'
   page,
 }) => {
   await mockTokens(page, 11);
-  await page.goto('/profile?token-page=1');
+  await page.goto('/profile/api-tokens?token-page=1');
 
   const revokeButtons = page.locator('#api-tokens').getByRole('button', {name: 'Revoke API token'});
   await expect(revokeButtons).toHaveCount(1);
@@ -92,7 +92,7 @@ test('shows the previous page after revoking the only API token of the last one'
 test('finishes revoking an API token although another one is clicked', async ({page}) => {
   let answer = () => {};
   await mockTokens(page, 2, new Promise<void>((resolve) => (answer = resolve)));
-  await page.goto('/profile');
+  await page.goto('/profile/api-tokens');
 
   const revokeButton = (name: string) =>
     page.locator('#api-tokens tr', {hasText: name}).getByRole('button', {name: 'Revoke API token'});
@@ -109,7 +109,7 @@ test('finishes revoking an API token although another one is clicked', async ({p
 
 test('revokes only the selected API tokens that are visible', async ({page}) => {
   await mockTokens(page, 12);
-  await page.goto('/profile');
+  await page.goto('/profile/api-tokens');
 
   const table = page.locator('#api-tokens');
   const checkbox = (name: string) =>
@@ -144,7 +144,7 @@ test('revokes all API tokens of a team', async ({page}) => {
   const teams = page.waitForResponse((it) => new URL(it.url()).pathname === '/api/v1/team');
   await page.goto('/t');
   const teamId = (await (await teams).json()).data[0].id;
-  await page.goto(`/t/${teamId}/edit`);
+  await page.goto(`/t/${teamId}/edit/api-tokens`);
 
   const revokeAll = page.locator('#api-token-revoke-all');
   await revokeAll.click();
@@ -171,7 +171,7 @@ test('only offers to create API tokens to those who are allowed to', async ({pag
   const notice = page.locator('#api-token-creation-disabled');
   const createButton = page.locator('#api-token-create');
 
-  await page.goto('/profile');
+  await page.goto('/profile/api-tokens');
   await expect(notice).toContainText('API token creation is disabled');
   await expect(createButton).toHaveCount(0);
   await expect(page.getByRole('button', {name: 'Revoke API token'})).toBeEnabled();
@@ -251,7 +251,7 @@ test('keeps everything that was saved if only the second permission fails', asyn
   const answer = (key: string) => page.waitForResponse((it) => it.url().endsWith(`/${key}`));
   const save = (form: string) =>
     page.locator(form).getByRole('button', {name: 'Save'}).first().click();
-  await page.goto('/profile');
+  await page.goto('/profile/api-tokens');
   await page.locator('a[href="/settings"]').first().click();
 
   const teams = page.getByRole('switch', {name: 'Allow users to create teams'});
@@ -274,7 +274,9 @@ test('keeps everything that was saved if only the second permission fails', asyn
 
   // The settings are not loaded again when the page is opened again
   await page.goBack();
-  await expect(page).toHaveURL(/profile/);
+  // The permission that failed is still a change that was not saved
+  await page.getByRole('dialog').getByRole('button', {name: 'Leave'}).click();
+  await expect(page.getByRole('heading', {level: 1})).toHaveText('API tokens');
   await page.goForward();
   await expect(teams).toBeChecked();
   await expect(apiTokens).not.toBeChecked();

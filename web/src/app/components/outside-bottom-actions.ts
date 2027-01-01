@@ -64,7 +64,7 @@ import {themeOptions} from '@app/util';
               hlmDropdownMenuCheckbox
               type="button">
               <hlm-dropdown-menu-checkbox-indicator />
-              {{ theme.viewValue }}
+              {{ 'general.themes.' + theme.value | transloco }}
               <ng-icon class="ms-2 text-[length:--spacing(4)]" [name]="theme.icon" />
             </button>
           }

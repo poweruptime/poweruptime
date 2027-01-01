@@ -5,88 +5,60 @@ import {TranslocoPipe} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
 import {HlmSidebarImports} from '@spartan-ng/helm/sidebar';
 
-import {BackendType} from '@app/api';
-import {IsTeamAdmin} from '@app/directives';
 import {SelectedTeamStore} from '@app/services';
 
+import {injectMonitorsPath} from './nav-main';
+
+/** The pages of the team that is selected above */
 @Component({
   template: `
-    @let _selectedTeam = selectedTeam();
-
     <hlm-sidebar-group>
-      <div hlmSidebarGroupLabel>
-        <span class="max-w-52 truncate">
-          {{ _selectedTeam.name }}
-        </span>
-      </div>
+      <div hlmSidebarGroupLabel>{{ 'general.team' | transloco }}</div>
       <ul hlmSidebarMenu>
-        <li hlmSidebarMenuItem>
-          <a
-            #notRla="routerLinkActive"
-            [isActive]="notRla.isActive"
-            hlmSidebarMenuButton
-            routerLink="/t/{{ selectedTeamId() }}/notification-methods"
-            routerLinkActive>
-            <ng-icon name="bootstrapBell" />
-            {{ 'general.notificationMethods' | transloco }}
-          </a>
-        </li>
-        <li hlmSidebarMenuItem>
-          <a
-            #spRla="routerLinkActive"
-            [isActive]="spRla.isActive"
-            hlmSidebarMenuButton
-            routerLink="/t/{{ selectedTeamId() }}/status-pages"
-            routerLinkActive>
-            <ng-icon name="bootstrapChatLeftQuote" />
-            {{ 'general.statusPages' | transloco }}
-          </a>
-        </li>
-        <li hlmSidebarMenuItem>
-          <a
-            #mntRla="routerLinkActive"
-            [isActive]="mntRla.isActive"
-            hlmSidebarMenuButton
-            routerLink="/t/{{ selectedTeamId() }}/maintenance"
-            routerLinkActive>
-            <ng-icon name="lucideCalendarClock" />
-            {{ 'general.maintenance' | transloco }}
-          </a>
-        </li>
-        <ng-container *isTeamAdmin>
+        @for (item of items(); track item.path) {
           <li hlmSidebarMenuItem>
+            @let label = item.label | transloco;
             <a
-              #rbRla="routerLinkActive"
-              [isActive]="rbRla.isActive"
+              #rla="routerLinkActive"
+              [isActive]="rla.isActive"
+              [routerLink]="['/t', teamId(), item.path]"
+              [tooltip]="label"
+              ariaCurrentWhenActive="page"
               hlmSidebarMenuButton
-              routerLink="/t/{{ selectedTeamId() }}/recycle-bin"
               routerLinkActive>
-              <ng-icon name="bootstrapTrash3" />
-              {{ 'general.recycleBin' | transloco }}
+              <ng-icon [name]="item.icon" />
+              <span>{{ label }}</span>
             </a>
           </li>
-          <li hlmSidebarMenuItem>
-            <a
-              #tsRla="routerLinkActive"
-              [isActive]="tsRla.isActive"
-              hlmSidebarMenuButton
-              routerLink="/t/{{ selectedTeamId() }}/edit"
-              routerLinkActive>
-              <ng-icon name="bootstrapGearWide" />
-              {{ 'general.settings' | transloco }}
-            </a>
-          </li>
-        </ng-container>
+        }
       </ul>
     </hlm-sidebar-group>
   `,
   selector: 'nav-project-detail',
-  imports: [HlmSidebarImports, NgIcon, RouterLink, RouterLinkActive, TranslocoPipe, IsTeamAdmin],
+  imports: [HlmSidebarImports, NgIcon, RouterLink, RouterLinkActive, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NavProjectDetail {
-  protected readonly selectedTeamStore = inject(SelectedTeamStore);
+  private readonly selectedTeamStore = inject(SelectedTeamStore);
+  private readonly monitorsPath = injectMonitorsPath();
 
-  public readonly selectedTeam = input.required<BackendType['TeamMaxResponse']>();
-  selectedTeamId = computed(() => this.selectedTeam()?.id ?? 'selectedTeamId');
+  readonly teamId = input.required<string>();
+
+  /**
+   * t(general.monitors, general.statusPages, general.maintenance, general.notificationMethods, general.recycleBin,
+   * team.settings.settings)
+   * i(bootstrapActivity, bootstrapChatLeftQuote, lucideCalendarClock, bootstrapBell, bootstrapTrash3, bootstrapGearWide)
+   */
+  protected readonly items = computed(() => [
+    {path: this.monitorsPath(), label: 'general.monitors', icon: 'bootstrapActivity'},
+    {path: 'status-pages', label: 'general.statusPages', icon: 'bootstrapChatLeftQuote'},
+    {path: 'maintenance', label: 'general.maintenance', icon: 'lucideCalendarClock'},
+    {path: 'notification-methods', label: 'general.notificationMethods', icon: 'bootstrapBell'},
+    ...(this.selectedTeamStore.selectedTeam()?.role === 'ADMIN'
+      ? [
+          {path: 'recycle-bin', label: 'general.recycleBin', icon: 'bootstrapTrash3'},
+          {path: 'edit', label: 'team.settings.settings', icon: 'bootstrapGearWide'},
+        ]
+      : []),
+  ]);
 }

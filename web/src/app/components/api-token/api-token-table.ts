@@ -16,12 +16,12 @@ import {NgIcon} from '@ng-icons/core';
 import {HlmAlertImports} from '@spartan-ng/helm/alert';
 import {HlmBadgeImports} from '@spartan-ng/helm/badge';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
-import {HlmCardImports} from '@spartan-ng/helm/card';
 import {HlmCheckboxImports} from '@spartan-ng/helm/checkbox';
 import {HlmDialogService} from '@spartan-ng/helm/dialog';
 import {HlmTableContainer} from '@spartan-ng/helm/table';
 
 import {BackendType} from '@app/api';
+import {SettingsCard} from '@app/components/settings';
 import {TableLoadingBar} from '@app/components/table-loading-bar';
 import {RelativeTimeWithTooltip} from '@app/pipes';
 import {ApiTokensStore, InfoStore, ProfileStore} from '@app/services';
@@ -35,14 +35,25 @@ const DATE_FORMAT = 'yyyy.MM.dd HH:mm:ss';
 /** Shows the tokens of a team, or the ones of the user if no team is given */
 @Component({
   template: `
-    <section class="flex flex-col gap-6" id="api-tokens" hlmCard>
-      <div hlmCardHeader>
-        <h3 hlmCardTitle>{{ 'apiToken.title' | transloco }}</h3>
-        <p hlmCardDescription>
-          {{ (teamId() ? 'apiToken.teamDescription' : 'apiToken.description') | transloco }}
-        </p>
-      </div>
-      <div class="grid gap-2" hlmCardContent>
+    <pu-settings-card
+      id="api-tokens"
+      [title]="'apiToken.title' | transloco"
+      [description]="(teamId() ? 'apiToken.teamDescription' : 'apiToken.description') | transloco"
+      icon="lucideKey">
+      @if (canCreate() && isAllowedToCreate()) {
+        <button
+          id="api-token-create"
+          (click)="openCreateDialog()"
+          action
+          hlmBtn
+          size="sm"
+          type="button">
+          <ng-icon class="text-[length:--spacing(4)]" name="bootstrapPlusLg" />
+          {{ 'apiToken.create' | transloco }}
+        </button>
+      }
+
+      <div class="grid gap-2">
         @if (isCreationDisabled()) {
           <hlm-alert class="mb-2" id="api-token-creation-disabled">
             <ng-icon name="lucideCircleAlert" />
@@ -59,20 +70,15 @@ const DATE_FORMAT = 'yyyy.MM.dd HH:mm:ss';
           </hlm-alert>
         }
         <div class="flex flex-wrap gap-2">
-          @if (canCreate() && isAllowedToCreate()) {
-            <button id="api-token-create" (click)="openCreateDialog()" type="button" hlmBtn>
-              <ng-icon class="text-[length:--spacing(4)]" name="lucideKey" />
-              {{ 'apiToken.create' | transloco }}
-            </button>
-          }
           <button
             id="api-token-revoke-selection"
             [disabled]="!store.hasValue()"
             (click)="store.revokeSelection()"
             type="button"
-            variant="secondary"
+            size="sm"
+            variant="outline"
             hlmBtn>
-            <ng-icon class="text-[length:--spacing(4)]" name="bootstrapTrashFill" />
+            <ng-icon class="text-[length:--spacing(4)]" name="bootstrapTrash3" />
             {{ 'apiToken.revokeSelection.revokeSelection' | transloco }}
           </button>
           <button
@@ -80,9 +86,10 @@ const DATE_FORMAT = 'yyyy.MM.dd HH:mm:ss';
             [disabled]="!store.totalElements()"
             (click)="store.revokeAll()"
             type="button"
-            variant="secondary"
+            size="sm"
+            variant="outline"
             hlmBtn>
-            <ng-icon class="text-[length:--spacing(4)]" name="bootstrapTrashFill" />
+            <ng-icon class="text-[length:--spacing(4)]" name="bootstrapTrash3" />
             {{ 'apiToken.revokeAll.revokeAll' | transloco }}
           </button>
         </div>
@@ -225,13 +232,14 @@ const DATE_FORMAT = 'yyyy.MM.dd HH:mm:ss';
           [length]="store.totalElements()"
           showFirstLastButtons />
       </div>
-    </section>
+    </pu-settings-card>
   `,
   selector: 'pu-api-token-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ApiTokensStore],
   imports: [
     RouterLink,
+    SettingsCard,
     TableLoadingBar,
     RelativeTimeWithTooltip,
     TranslocoPipe,
@@ -243,7 +251,6 @@ const DATE_FORMAT = 'yyyy.MM.dd HH:mm:ss';
     HlmAlertImports,
     HlmBadgeImports,
     HlmButtonImports,
-    HlmCardImports,
     HlmCheckboxImports,
   ],
 })

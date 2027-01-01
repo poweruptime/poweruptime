@@ -29,8 +29,5 @@ test('user profile', async ({page}) => {
   await page.waitForURL('/profile');
   expect(page.url()).toMatch('/profile');
 
-  const title = page.locator(
-    '#body > app-root > home-layout > pu-sidebar > div > main > div > profile-layout > div > div > h1',
-  );
-  await expect(title).toHaveText('Profile Settings');
+  await expect(page.getByRole('heading', {level: 1})).toHaveText('Profile Settings');
 });

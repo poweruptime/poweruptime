@@ -5,7 +5,6 @@ import {HlmSort, HlmSortImports} from '@dafnik/sort';
 import {HlmDataTableImports} from '@dafnik/table';
 import {TranslocoPipe} from '@jsverse/transloco';
 import {HlmTableContainer} from '@spartan-ng/helm/table';
-import {DfxLowerCaseExceptFirstLettersPipe} from 'dfx-helper';
 
 import {BackendType} from '@app/api';
 import {RelativeTimeWithTooltip} from '@app/pipes';
@@ -16,7 +15,7 @@ import {TableLoadingBar} from '../../table-loading-bar';
 @Component({
   template: `
     <div class="flex flex-col gap-2">
-      <div class="overflow-hidden">
+      <div>
         <div hlmTableContainer>
           <table
             [dataSource]="teamInvitesStore.entities()"
@@ -39,7 +38,8 @@ import {TableLoadingBar} from '../../table-loading-bar';
                 {{ 'general.role' | transloco }}
               </th>
               <td *hlmCellDef="let element" hlm-cell>
-                {{ element.role | s_lowerCaseAllExceptFirstLetter }}
+                <!-- t(general.roles.ADMIN, general.roles.MEMBER) -->
+                {{ 'general.roles.' + element.role | transloco }}
               </td>
             </ng-container>
 
@@ -102,7 +102,6 @@ import {TableLoadingBar} from '../../table-loading-bar';
     HlmSortImports,
     HlmPaginatorImports,
     HlmTableContainer,
-    DfxLowerCaseExceptFirstLettersPipe,
   ],
 })
 export class TeamInviteTable {

@@ -13,14 +13,13 @@ import {ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR} from '@angular/for
 
 import {LiveAnnouncer} from '@angular/cdk/a11y';
 
-import {TranslocoPipe} from '@jsverse/transloco';
+import {TranslocoPipe, translate} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
 import {HlmAutocompleteImports} from '@spartan-ng/helm/autocomplete';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
 import {HlmDropdownMenuImports} from '@spartan-ng/helm/dropdown-menu';
 import {HlmSpinnerImports} from '@spartan-ng/helm/spinner';
 import {HlmTooltipImports} from '@spartan-ng/helm/tooltip';
-import {DfxLowerCaseExceptFirstLettersPipe, StopPropagationDirective} from 'dfx-helper';
 
 import {BackendType} from '@app/api';
 import {Tag} from '@app/directives';
@@ -37,16 +36,17 @@ import {Tag} from '@app/directives';
           [disabled]="disabled">
           <hlm-autocomplete-input
             class="w-full"
+            id="tags"
             [placeholder]="'tag.selector.selected' | transloco"
-            (keydown.enter)="add(tagInput())" />
+            (keydown.enter)="$event.preventDefault(); add(tagInput())" />
           <div *hlmAutocompletePortal hlmAutocompleteContent>
             @if (isPending()) {
               <hlm-autocomplete-status class="justify-center">
                 <hlm-spinner />
-                Loading...
+                {{ 'general.loading' | transloco }}
               </hlm-autocomplete-status>
             }
-            <hlm-autocomplete-empty>Add a new one</hlm-autocomplete-empty>
+            <hlm-autocomplete-empty>{{ 'tag.selector.addNew' | transloco }}</hlm-autocomplete-empty>
             <div hlmAutocompleteList>
               @for (tag of filteredTags(); track tag) {
                 <hlm-autocomplete-item [value]="tag" (click)="select(tag)">
@@ -58,6 +58,7 @@ import {Tag} from '@app/directives';
         </hlm-autocomplete-search>
         <button
           [disabled]="disabled || (tagInput()?.trim()?.length ?? 0) === 0"
+          [attr.aria-label]="'tag.selector.add' | transloco"
           [hlmTooltip]="'tag.selector.add' | transloco"
           (click)="add(tagInput())"
           hlmBtn
@@ -69,30 +70,31 @@ import {Tag} from '@app/directives';
 
       <div class="flex flex-wrap gap-2">
         @for (tag of value(); track $index) {
-          <button
-            [pu-tag]="tag.variant"
-            [hlmDropdownMenuTrigger]="menu"
-            [disabled]="disabled"
-            type="button">
-            <div class="flex items-center justify-center gap-1">
-              <span>{{ tag.name }}</span>
+          <span class="inline-flex items-center gap-1" [pu-tag]="tag.variant">
+            <button
+              class="cursor-pointer disabled:cursor-default"
+              [attr.aria-label]="'tag.selector.color' | transloco: tag"
+              [disabled]="disabled"
+              [hlmDropdownMenuTrigger]="menu"
+              type="button">
+              {{ tag.name }}
+            </button>
+            @if (!disabled) {
               <button
                 [attr.aria-label]="'tag.selector.remove' | transloco: tag"
-                [disabled]="disabled"
                 (click)="remove(tag)"
-                stopPropagation
                 hlmBtn
-                variant="ghost"
                 size="icon-xs"
-                type="button">
+                type="button"
+                variant="ghost">
                 <ng-icon class="text-[length:--spacing(3)]" name="lucideX" />
               </button>
-            </div>
-          </button>
+            }
+          </span>
 
           <ng-template #menu>
             <hlm-dropdown-menu class="w-56">
-              <hlm-dropdown-menu-label>Variant</hlm-dropdown-menu-label>
+              <hlm-dropdown-menu-label>{{ 'tag.color' | transloco }}</hlm-dropdown-menu-label>
               <hlm-dropdown-menu-separator />
               <hlm-dropdown-menu-group>
                 @for (tagVariant of tagVariants; track tagVariant) {
@@ -102,7 +104,8 @@ import {Tag} from '@app/directives';
                     hlmDropdownMenuCheckbox
                     type="button">
                     <hlm-dropdown-menu-checkbox-indicator />
-                    {{ tagVariant | s_lowerCaseAllExceptFirstLetter }}
+                    <!-- t(tag.colors.RED, tag.colors.BLUE, tag.colors.GREEN, tag.colors.PINK, tag.colors.YELLOW) -->
+                    {{ 'tag.colors.' + tagVariant | transloco }}
                   </button>
                 }
               </hlm-dropdown-menu-group>
@@ -121,9 +124,7 @@ import {Tag} from '@app/directives';
     },
   ],
   imports: [
-    StopPropagationDirective,
     Tag,
-    DfxLowerCaseExceptFirstLettersPipe,
     FormsModule,
     TranslocoPipe,
     HlmAutocompleteImports,
@@ -158,20 +159,8 @@ export class TagSelector implements ControlValueAccessor {
   });
 
   protected remove(tag: BackendType['TagDto']): void {
-    this.value.update((selectedTags) => {
-      if (!selectedTags) {
-        return null;
-      }
-
-      const index = selectedTags.findIndex((it) => it.name === tag.name);
-      if (index < 0) {
-        return selectedTags;
-      }
-
-      selectedTags.splice(index, 1);
-      void this.announcer.announce(`Removed ${tag.name}`);
-      return [...selectedTags];
-    });
+    this.value.update((tags) => tags?.filter((it) => it.name !== tag.name) ?? null);
+    void this.announcer.announce(translate('tag.selector.removed', {name: tag.name}));
   }
 
   protected add(tag: string | null) {
@@ -190,7 +179,9 @@ export class TagSelector implements ControlValueAccessor {
   }
 
   protected select(tag: BackendType['TagDto']) {
-    this.value.update((selectedTags) => [...(selectedTags ?? []), tag]);
+    this.value.update((tags) =>
+      tags?.some((it) => it.name === tag.name) ? tags : [...(tags ?? []), tag],
+    );
     this.tagInput.set('');
     this.searchTag.set('');
   }

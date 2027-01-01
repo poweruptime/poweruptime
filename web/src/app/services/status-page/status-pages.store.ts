@@ -10,7 +10,7 @@ import {rxMethod} from '@ngrx/signals/rxjs-interop';
 import {toast} from '@spartan-ng/brain/sonner';
 
 import {BackendType, injectAPI} from '@app/api';
-import {injectConfirmDialog$} from '@app/components';
+import {injectConfirmDeleteDialog$, injectConfirmDialog$} from '@app/components';
 import {
   PaginationDto,
   resetSelection,
@@ -45,132 +45,149 @@ export const StatusPagesStore = signalStore(
   withComputed(({search}) => ({
     isSearching: computed(() => search().length > 0),
   })),
-  withMethods((store, api = injectAPI(), confirmDialog$ = injectConfirmDialog$()) => {
-    const load = rxMethod<
-      {
-        teamId: string | undefined;
-        search?: string;
-        deleted?: boolean;
-      } & PaginationDto
-    >(
-      pipe(
-        filter(({teamId}) => !!teamId),
-        tap(({teamId}) => patchState(store, setPending(), {teamId})),
-        debounceTime(275),
-        switchMap(({teamId, search, ...query}) =>
-          api
-            .get('/v1/status-page', {
-              params: {
-                query: {
-                  teamId: teamId!!,
-                  name: search && search.length > 0 ? search : undefined,
-                  ...query,
-                },
-              },
-            })
-            .pipe(
-              tapResponse({
-                next: (response) =>
-                  patchState(
-                    store,
-                    removeAllEntities(),
-                    resetSelection(),
-                    setEntities(response.data, {selectId: (it) => it.slug}),
-                    setTotalElements(response.numberOfItems),
-                    setFulfilled(),
-                  ),
-                error: (error) => patchState(store, setError(error)),
-              }),
-            ),
-        ),
-      ),
-    );
-
-    return {
-      setSearch: rxMethod<string | null>(
+  withMethods(
+    (
+      store,
+      api = injectAPI(),
+      confirmDialog$ = injectConfirmDialog$(),
+      confirmDelete$ = injectConfirmDeleteDialog$(),
+    ) => {
+      const load = rxMethod<
+        {
+          teamId: string | undefined;
+          search?: string;
+          deleted?: boolean;
+        } & PaginationDto
+      >(
         pipe(
-          map((it) => it ?? ''),
-          tap((search) => patchState(store, {search})),
-        ),
-      ),
-      setDeleted: rxMethod<boolean | undefined>(tap((deleted) => patchState(store, {deleted}))),
-      load,
-      restoreSelection: rxMethod<void>(
-        switchMap(() =>
-          confirmDialog$(
-            translate('general.confirmRestore.title'),
-            translate('general.confirmRestore.description'),
-          ).pipe(
-            tap(() => patchState(store, setPending())),
-            map(() => store.selection().map((it) => it.slug)),
-            switchMap((ids) =>
-              forkJoin(
-                ids.map((id) => api.delete('/v1/status-page/{id}/undo', {params: {path: {id}}})),
-              ).pipe(
-                tapResponse({
-                  next: () => {
-                    toast.success(translate('general.restoreSuccess'));
-
-                    load({
-                      ...store.pageable(),
-                      deleted: store.deleted(),
-                      teamId: store.teamId(),
-                    });
+          filter(({teamId}) => !!teamId),
+          tap(({teamId}) => patchState(store, setPending(), {teamId})),
+          debounceTime(275),
+          switchMap(({teamId, search, ...query}) =>
+            api
+              .get('/v1/status-page', {
+                params: {
+                  query: {
+                    teamId: teamId!!,
+                    name: search && search.length > 0 ? search : undefined,
+                    ...query,
                   },
+                },
+              })
+              .pipe(
+                tapResponse({
+                  next: (response) =>
+                    patchState(
+                      store,
+                      removeAllEntities(),
+                      resetSelection(),
+                      setEntities(response.data, {selectId: (it) => it.slug}),
+                      setTotalElements(response.numberOfItems),
+                      setFulfilled(),
+                    ),
                   error: (error) => patchState(store, setError(error)),
                 }),
+              ),
+          ),
+        ),
+      );
+
+      return {
+        setSearch: rxMethod<string | null>(
+          pipe(
+            map((it) => it ?? ''),
+            tap((search) => patchState(store, {search})),
+          ),
+        ),
+        setDeleted: rxMethod<boolean | undefined>(tap((deleted) => patchState(store, {deleted}))),
+        load,
+        restoreSelection: rxMethod<void>(
+          switchMap(() =>
+            confirmDialog$(
+              translate('general.confirmRestore.title'),
+              translate('general.confirmRestore.description'),
+            ).pipe(
+              tap(() => patchState(store, setPending())),
+              map(() => store.selection().map((it) => it.slug)),
+              switchMap((ids) =>
+                forkJoin(
+                  ids.map((id) => api.delete('/v1/status-page/{id}/undo', {params: {path: {id}}})),
+                ).pipe(
+                  tapResponse({
+                    next: () => {
+                      toast.success(translate('general.restoreSuccess'));
+
+                      load({
+                        ...store.pageable(),
+                        deleted: store.deleted(),
+                        teamId: store.teamId(),
+                      });
+                    },
+                    error: (error) => patchState(store, setError(error)),
+                  }),
+                ),
               ),
             ),
           ),
         ),
-      ),
-      delete: rxMethod<string>(
-        switchMap((id) =>
-          confirmDialog$(translate('general.confirmDelete')).pipe(
-            tap(() => patchState(store, setPending())),
-            switchMap(() =>
-              api.delete('/v1/status-page/{id}', {params: {path: {id}}}).pipe(
-                tapResponse({
-                  next: () => {
-                    patchState(store, setFulfilled(), removeEntity(id));
+        delete: rxMethod<string>(
+          switchMap((id) =>
+            confirmDelete$(
+              translate('statusPage.edit.delete.confirm', {
+                name: store.entityMap()[id]?.name ?? id,
+              }),
+              translate('statusPage.edit.delete.confirmDescription'),
+              translate('general.delete'),
+            ).pipe(
+              tap(() => patchState(store, setPending())),
+              switchMap(() =>
+                api.delete('/v1/status-page/{id}', {params: {path: {id}}}).pipe(
+                  tapResponse({
+                    next: () => {
+                      patchState(store, setFulfilled(), removeEntity(id));
 
-                    load({
-                      ...store.pageable(),
-                      search: store.search(),
-                      teamId: store.teamId(),
-                    });
+                      load({
+                        ...store.pageable(),
+                        search: store.search(),
+                        teamId: store.teamId(),
+                      });
 
-                    toast.success('Successfully deleted status page.', {
-                      action: {
-                        label: 'Undo',
-                        onClick: () =>
-                          api
-                            .delete('/v1/status-page/{id}/undo', {params: {path: {id}}})
-                            .pipe(
-                              tapResponse({
-                                next: (statusPage) => {
-                                  load({
-                                    ...store.pageable(),
-                                    search: store.search(),
-                                    teamId: store.teamId(),
-                                  });
+                      toast.success(translate('statusPage.list.deleteSuccess'), {
+                        action: {
+                          label: translate('general.undo'),
+                          onClick: () =>
+                            api
+                              .delete('/v1/status-page/{id}/undo', {params: {path: {id}}})
+                              .pipe(
+                                tapResponse({
+                                  next: (statusPage) => {
+                                    load({
+                                      ...store.pageable(),
+                                      search: store.search(),
+                                      teamId: store.teamId(),
+                                    });
 
-                                  toast.success(`Successfully restored ${statusPage.name}.`);
-                                },
-                                error: (error) => patchState(store, setError(error)),
-                              }),
-                            )
-                            .subscribe(),
-                      },
-                    });
-                  },
-                  error: (error) => patchState(store, setError(error)),
-                }),
+                                    toast.success(
+                                      translate('statusPage.list.restoreSuccess', {
+                                        name: statusPage.name,
+                                      }),
+                                    );
+                                  },
+                                  error: (error) => patchState(store, setError(error)),
+                                }),
+                              )
+                              .subscribe(),
+                        },
+                      });
+                    },
+                    error: (error) => patchState(store, setError(error)),
+                  }),
+                ),
               ),
             ),
           ),
         ),
-      ),
-    };
-  }),
+      };
+    },
+  ),
 );

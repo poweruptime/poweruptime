@@ -2,7 +2,7 @@ import {ChangeDetectionStrategy, Component, DOCUMENT, effect, inject, input} fro
 
 import {GlobalMetadata, NgxMetaService} from '@davidlj95/ngx-meta/core';
 import {OpenGraphMetadata} from '@davidlj95/ngx-meta/open-graph';
-import {TranslocoPipe} from '@jsverse/transloco';
+import {TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 import {HlmCardImports} from '@spartan-ng/helm/card';
 import {HlmSkeletonImports} from '@spartan-ng/helm/skeleton';
 import {s_cut} from 'dfts-helper';
@@ -109,6 +109,7 @@ import {MonitorDetailsYearlyUptimeStore, PublicMonitorDetailStore} from '@app/se
 })
 export class PublicMonitorPage {
   private readonly ngxMetaService = inject(NgxMetaService);
+  private readonly translocoService = inject(TranslocoService);
   private readonly document = inject(DOCUMENT);
   private readonly origin = this.document.location.origin;
 
@@ -136,6 +137,8 @@ export class PublicMonitorPage {
       );
 
       this.ngxMetaService.set({
+        // It removes the language of the page otherwise
+        locale: this.translocoService.getActiveLang(),
         title: `${title} - poweruptime`,
         description,
         openGraph: {

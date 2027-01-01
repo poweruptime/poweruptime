@@ -1,13 +1,17 @@
+import {HttpErrorResponse} from '@angular/common/http';
 import {inject} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 
 import {distinctUntilChanged, filter, pipe, switchMap, tap} from 'rxjs';
 
+import {translate} from '@jsverse/transloco';
 import {tapResponse} from '@ngrx/operators';
 import {patchState, signalStore, withMethods, withState} from '@ngrx/signals';
 import {rxMethod} from '@ngrx/signals/rxjs-interop';
+import {toast} from '@spartan-ng/brain/sonner';
 
 import {BackendType, injectAPI} from '@app/api';
+import {SAVED} from '@app/form/form-changes';
 import {setError, setFulfilled, setPending, withRequestStatus} from '@app/services/store-features';
 
 export const UserEditStore = signalStore(
@@ -43,26 +47,55 @@ export const UserEditStore = signalStore(
         ),
       ),
       create: rxMethod<BackendType['CreateUserDto']>(
-        switchMap((body) =>
-          api.post('/v1/user', {body}).pipe(
-            tapResponse({
-              next: (team) => {
-                void router.navigate(['../', team.id], {relativeTo});
-              },
-              error: () => {},
-            }),
+        pipe(
+          tap(() => patchState(store, setPending())),
+          switchMap((body) =>
+            api.post('/v1/user', {body}).pipe(
+              tapResponse({
+                next: ({name}) => {
+                  patchState(store, setFulfilled());
+                  toast.success(
+                    translate(body.sendInvitation ? 'user.create.invited' : 'user.create.created', {
+                      name,
+                    }),
+                  );
+                  void router.navigate(['../'], {relativeTo, info: SAVED});
+                },
+                error: (error) => {
+                  patchState(store, setError(error));
+                  toast.error(
+                    translate(
+                      (error as HttpErrorResponse).error?.codeName === 'USER_EMAIL_ALREADY_TAKEN'
+                        ? 'user.emailTaken'
+                        : 'user.saveError',
+                    ),
+                  );
+                },
+              }),
+            ),
           ),
         ),
       ),
       update: rxMethod<BackendType['UpdateUserDto']>(
-        switchMap((body) =>
-          api.put('/v1/user', {body}).pipe(
-            tapResponse({
-              next: () => {
-                void router.navigate(['../'], {relativeTo});
-              },
-              error: (error) => patchState(store, setError(error)),
-            }),
+        pipe(
+          tap(() => patchState(store, setPending())),
+          switchMap((body) =>
+            api.put('/v1/user', {body}).pipe(
+              tapResponse({
+                next: (user) => {
+                  patchState(store, {user}, setFulfilled());
+                  toast.success(
+                    translate(body.sendInvitation ? 'user.create.invited' : 'user.edit.saved', {
+                      name: user.name,
+                    }),
+                  );
+                },
+                error: (error) => {
+                  patchState(store, setError(error));
+                  toast.error(translate('user.saveError'));
+                },
+              }),
+            ),
           ),
         ),
       ),

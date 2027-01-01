@@ -1,108 +1,65 @@
 import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
 
+import {TranslocoPipe} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
-import {HlmBadgeImports} from '@spartan-ng/helm/badge';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
-import {HlmCardImports} from '@spartan-ng/helm/card';
 
-import {InfoStore, InstanceSettingsVersionCheckStore} from '@app/services';
+import {InstanceSettingsVersionCheckStore} from '@app/services';
 
 import {CopyIconButton} from '../copy-icon-button';
 
 @Component({
   template: `
-    @let currentVersion = infoStore.version();
-
-    @if (instanceSettingsVersionCheckStore.versionCheck()?.version; as latestVersion) {
-      <section class="gap-3" hlmCard>
-        <div class="flex items-center gap-2" hlmCardHeader>
-          <div class="h-2 w-2 animate-pulse rounded-full bg-blue-500"></div>
-          <h4 class="text-sm font-medium" hlmCardTitle>New version available</h4>
-        </div>
-        <div class="space-y-4" hlmCardContent>
-          <div class="flex items-center gap-3">
-            <span class="font-mono" hlmBadge variant="outline">
-              {{ currentVersion }}
-            </span>
-            <ng-icon class="text-[length:--spacing(4)]" name="bootstrapArrowRight" />
-            <span
-              class="bg-blue-500 font-mono text-white dark:bg-blue-600"
-              variant="secondary"
-              hlmBadge>
-              {{ latestVersion }}
-            </span>
+    @let latest = store.versionCheck()?.version;
+    <div
+      class="bg-muted/40 flex flex-wrap items-center justify-between gap-4 rounded-lg border p-4">
+      <div class="flex items-center gap-3">
+        @if (latest) {
+          <ng-icon class="text-xl text-blue-500" name="bootstrapArrowUpCircleFill" />
+          <div>
+            <p class="font-medium">
+              {{ 'instanceSettings.versionCheck.available' | transloco: {version: latest} }}
+            </p>
+            <p class="text-muted-foreground flex items-center gap-1">
+              {{ 'instanceSettings.versionCheck.updateWith' | transloco }}
+              <code class="text-foreground font-mono">./pu update</code>
+              <pu-copy-icon-button content="./pu update" />
+            </p>
           </div>
-          <div class="grid grid-cols-2 gap-2">
-            <button
-              (click)="
-                instanceSettingsVersionCheckStore.makeVersionCheck({
-                  versionCheckEnabled: true,
-                  skipCache: true,
-                })
-              "
-              hlmBtn
-              variant="outline"
-              type="button">
-              <ng-icon class="text-[length:--spacing(4)]" name="bootstrapArrowClockwise" />
-              Check for Updates
-            </button>
-
-            <a
-              href="https://github.com/poweruptime/poweruptime/blob/main/CHANGELOG.md"
-              hlmBtn
-              variant="outline"
-              target="_blank"
-              rel="noopener">
-              View on GitHub
-              <ng-icon class="text-[length:--spacing(4)]" name="bootstrapBoxArrowUpRight" />
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <div class="space-y-2">
-        <span class="text-muted-foreground text-xs tracking-wide uppercase">
-          Update via terminal
-        </span>
-        <div class="group relative">
-          <div
-            class="bg-secondary/50 border-border/50 flex items-center justify-between rounded-md border px-4 py-3 font-mono text-sm">
-            <code class="text-foreground">./pu update</code>
-            <pu-copy-icon-button [content]="'./pu update'" />
-          </div>
-        </div>
+        } @else {
+          <ng-icon class="text-xl text-emerald-500" name="bootstrapCheck2Circle" />
+          <p class="font-medium">{{ 'instanceSettings.versionCheck.upToDate' | transloco }}</p>
+        }
       </div>
-    } @else {
-      <div class="flex items-center gap-2 text-sm text-emerald-600 dark:text-emerald-500">
-        <ng-icon class="text-[length:--spacing(6)]" name="bootstrapCheck2Circle" />
-        <span class="font-medium">You're running the latest version</span>
-      </div>
-
-      <div>
+      <div class="flex flex-wrap gap-2">
+        @if (latest) {
+          <a
+            href="https://github.com/poweruptime/poweruptime/blob/main/CHANGELOG.md"
+            hlmBtn
+            size="sm"
+            variant="outline"
+            target="_blank"
+            rel="noopener">
+            Changelog
+            <ng-icon class="text-[length:--spacing(3.5)]" name="bootstrapBoxArrowUpRight" />
+          </a>
+        }
         <button
-          (click)="
-            instanceSettingsVersionCheckStore.makeVersionCheck({
-              versionCheckEnabled: true,
-              skipCache: true,
-            })
-          "
+          [disabled]="store.isPending()"
+          (click)="store.makeVersionCheck({versionCheckEnabled: true, skipCache: true})"
           hlmBtn
+          size="sm"
           variant="outline"
           type="button">
-          <ng-icon class="text-[length:--spacing(4)]" name="bootstrapArrowClockwise" />
-          Check for Updates
+          {{ 'instanceSettings.versionCheck.checkNow' | transloco }}
         </button>
       </div>
-    }
+    </div>
   `,
-  host: {
-    class: 'flex flex-col gap-4',
-  },
   selector: 'pu-version-check-info',
-  imports: [CopyIconButton, HlmCardImports, NgIcon, HlmBadgeImports, HlmButtonImports],
+  imports: [CopyIconButton, NgIcon, HlmButtonImports, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VersionCheckInfo {
-  protected readonly infoStore = inject(InfoStore);
-  protected readonly instanceSettingsVersionCheckStore = inject(InstanceSettingsVersionCheckStore);
+  protected readonly store = inject(InstanceSettingsVersionCheckStore);
 }
