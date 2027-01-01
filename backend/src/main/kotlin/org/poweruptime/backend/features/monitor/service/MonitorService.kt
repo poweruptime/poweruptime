@@ -261,12 +261,14 @@ class MonitorService(
 
     @Transactional
     fun deleteById(id: ULong): Int {
+        Monitor.lockByIds(listOf(id))
         monitorScheduler.stop(id)
         return Monitor.deleteById(id)
     }
 
     @Transactional
     fun deleteById(ids: Iterable<ULong>): Int {
+        Monitor.lockByIds(ids.toList())
         ids.forEach {
             monitorScheduler.stop(it)
         }
@@ -283,14 +285,15 @@ class MonitorService(
         }
 
     @Transactional
-    fun pause(id: ULong): MonitorRecordJoinTeamRecord = getJoinTeamById(id)
-        .also {
+    fun pause(id: ULong): MonitorRecordJoinTeamRecord {
+        // An update that is running holds this lock, so its schedule is stopped below.
+        Monitor.lockByIds(listOf(id))
+        return getJoinTeamById(id).also {
             it.monitor.stop()
-            Monitor.updateStatus(it.monitor.id, MonitorStatus.PAUSED)
-        }.let {
             it.monitor.status = MonitorStatus.PAUSED
-            it
+            Monitor.updateStatus(id, it.monitor.status)
         }
+    }
 
     @Transactional
     fun maintenance(id: ULong): MonitorRecordJoinTeamRecord = getJoinTeamById(id)
@@ -345,12 +348,16 @@ class MonitorService(
         monitor.stop()
     }
 
-    /** Starts the schedule after the commit, because its first check can run before that and needs the monitor. */
+    /**
+     * Starts the schedule after the commit, because its first check can run before that and needs the monitor.
+     * The position is taken before the commit, so that a pause right after it wins.
+     */
     private fun MonitorRecord.start(booting: Boolean = false): MonitorRecord = apply {
+        val change = monitorScheduler.nextChange()
         TransactionSynchronizationManager.registerSynchronization(
             object : TransactionSynchronization {
                 override fun afterCommit() {
-                    monitorScheduler.start(this@start, booting)
+                    monitorScheduler.start(this@start, change, booting)
                 }
             },
         )
