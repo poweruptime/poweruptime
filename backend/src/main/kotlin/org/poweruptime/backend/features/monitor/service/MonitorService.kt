@@ -177,8 +177,10 @@ class MonitorService(
             // Keep hidden methods linked so restoring them also restores their monitor assignments.
             MonitorNotificationMethod.deleteWhere {
                 (MonitorNotificationMethod.monitorId eq monitor.id) and
-                    (notificationMethodId inSubQuery NotificationMethod.select(NotificationMethod.id)
-                        .where { NotificationMethod.deleted.isNull() })
+                    (
+                        notificationMethodId inSubQuery NotificationMethod.select(NotificationMethod.id)
+                            .where { NotificationMethod.deleted.isNull() }
+                        )
             }
 
             MonitorTag.batchInsert(tags) { tag ->
