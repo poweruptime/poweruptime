@@ -46,6 +46,10 @@ class NotificationListener(
         }
 
         val pickedUpAt = Instant.now()
+        if (join.method.deleted != null) {
+            applyUpdate(join, SubNotificationUpdate(error = "Notification method was deleted"), pickedUpAt)
+            return
+        }
 
         try {
             validateNotification(join)

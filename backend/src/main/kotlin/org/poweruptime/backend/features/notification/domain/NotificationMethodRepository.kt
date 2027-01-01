@@ -1,7 +1,9 @@
 package org.poweruptime.backend.features.notification.domain
 
+import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.core.lowerCase
 import org.jetbrains.exposed.v1.jdbc.andWhere
@@ -20,7 +22,7 @@ fun NotificationMethod.findByMonitorId(monitorId: ULong): List<NotificationMetho
     innerJoin(MonitorNotificationMethod)
         .selectAll()
         .where {
-            MonitorNotificationMethod.monitorId eq monitorId
+            (MonitorNotificationMethod.monitorId eq monitorId) and NotificationMethod.deleted.isNull()
         }.map {
             rowToNotificationMethodRecord(it)
         }
