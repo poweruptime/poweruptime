@@ -11,6 +11,7 @@ import {toast} from '@spartan-ng/brain/sonner';
 
 import {BackendType, injectAPI} from '@app/api';
 import {injectConfirmDeleteDialog$, injectConfirmDialog$} from '@app/components';
+import {SAVED} from '@app/form';
 
 type Maintenance = BackendType['MaintenanceResponse'];
 
@@ -106,7 +107,7 @@ export const MaintenanceStore = signalStore(
             tapResponse({
               next: () => {
                 toast.success(translate('maintenance.created'));
-                void router.navigate(['/t', body.teamId, 'maintenance']);
+                void router.navigate(['/t', body.teamId, 'maintenance'], {info: SAVED});
               },
               error: () => toast.error(translate('maintenance.error')),
               finalize: () => patchState(store, {saving: false}),
@@ -144,11 +145,14 @@ export const MaintenanceStore = signalStore(
           );
         }),
       ),
-      finish: rxMethod<{id: string; title: string}>(
-        exhaustMap(({id, title}) =>
+      finish: rxMethod<{id: string; title: string; hasUnsavedChanges?: boolean}>(
+        exhaustMap(({id, title, hasUnsavedChanges}) =>
           confirmDialog$(
             translate('maintenance.confirmFinish.title', {title}),
-            translate('maintenance.confirmFinish.description'),
+            [
+              translate('maintenance.confirmFinish.description'),
+              ...(hasUnsavedChanges ? [translate('form.leave.description')] : []),
+            ].join(' '),
           ).pipe(
             tap(() => patchState(store, {saving: true})),
             switchMap(() =>

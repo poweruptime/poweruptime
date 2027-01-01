@@ -9,7 +9,7 @@ import {
   input,
   signal,
 } from '@angular/core';
-import {FormControl, ReactiveFormsModule, Validators} from '@angular/forms';
+import {FormControl, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 
 import {TranslocoPipe} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
@@ -21,6 +21,7 @@ import {HlmTooltipImports} from '@spartan-ng/helm/tooltip';
 import type {BackendType} from '@app/api';
 import {Editor} from '@app/components/editor';
 import {MaintenanceTimeline} from '@app/components/maintenance-timeline';
+import {injectFormChanges} from '@app/form';
 
 import {MaintenanceStore} from './maintenance.store';
 
@@ -144,6 +145,9 @@ export class MaintenanceUpdates {
     nonNullable: true,
     validators: [Validators.required],
   });
+  private readonly changes = injectFormChanges(new FormGroup({body: this.body}));
+  /** An update that was written but not published */
+  readonly isChanged = this.changes.isChanged;
 
   constructor() {
     afterNextRender(() => {
@@ -165,11 +169,13 @@ export class MaintenanceUpdates {
 
   protected open(update?: BackendType['MaintenanceUpdateRecord']) {
     this.body.reset(update?.body ?? '');
+    this.changes.markSaved();
     this.draft.set({updateId: update?.id});
   }
 
   protected close() {
     this.body.reset();
+    this.changes.markSaved();
     this.draft.set(undefined);
   }
 

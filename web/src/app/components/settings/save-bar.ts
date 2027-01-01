@@ -6,14 +6,14 @@ import {HlmSpinnerImports} from '@spartan-ng/helm/spinner';
 
 /**
  * Stays at the bottom of every edit page. Incomplete forms can be submitted as well, because the form then shows what
- * is missing. More buttons are projected behind the main one.
+ * is missing. More buttons are projected behind the main one, and an element with `summary` above the status.
  */
 @Component({
   template: `
     <div class="flex flex-wrap items-center gap-2">
       <button
         [attr.form]="form()"
-        [disabled]="saving() || (!creating() && !changed())"
+        [disabled]="saving() || disabled() || (!creating() && !changed())"
         [id]="submitId()"
         hlmBtn
         type="submit">
@@ -29,16 +29,19 @@ import {HlmSpinnerImports} from '@spartan-ng/helm/spinner';
         </button>
       }
     </div>
-    <p class="text-muted-foreground flex items-center gap-2 text-sm" aria-live="polite">
-      @if (!creating()) {
-        @if (changed()) {
-          <span class="size-2 shrink-0 rounded-full bg-amber-500"></span>
-          {{ 'form.unsaved' | transloco }}
-        } @else {
-          {{ 'form.allSaved' | transloco }}
+    <div class="grid gap-0.5 text-sm">
+      <ng-content select="[summary]" />
+      <p class="text-muted-foreground flex items-center gap-2" aria-live="polite">
+        @if (!creating()) {
+          @if (changed()) {
+            <span class="size-2 shrink-0 rounded-full bg-amber-500"></span>
+            {{ 'form.unsaved' | transloco }}
+          } @else {
+            {{ 'form.allSaved' | transloco }}
+          }
         }
-      }
-    </p>
+      </p>
+    </div>
   `,
   selector: 'pu-save-bar',
   // The buttons are on the left because toasts cover the bottom right corner.
@@ -54,6 +57,8 @@ export class SaveBar {
   readonly creating = input(false, {transform: booleanAttribute});
   readonly changed = input(false, {transform: booleanAttribute});
   readonly saving = input(false, {transform: booleanAttribute});
+  /** While something is missing that the user can't add, for example because it is loading */
+  readonly disabled = input(false, {transform: booleanAttribute});
   readonly submitText = input<string>();
   /** The id of the form, because the bar is outside of it */
   readonly form = input('form');

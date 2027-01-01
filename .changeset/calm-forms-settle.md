@@ -2,7 +2,7 @@
 'poweruptime': minor
 ---
 
-Edit monitors, notification methods, status pages, users and teams without getting lost. The forms are split into sections with an explanation and a navigation that follows while you scroll, and you choose the type of a new monitor or notification method from cards that explain it. One bar at the bottom saves everything, tells whether there are unsaved changes and can discard them. Leaving a page with unsaved changes asks first. Everything that can be deleted can now be deleted on its own page as well.
+Edit monitors, notification methods, status pages, maintenance, users and teams without getting lost. The forms are split into sections with an explanation and a navigation that follows while you scroll, and you choose the type of a new monitor or notification method from cards that explain it. One bar at the bottom saves everything, tells whether there are unsaved changes and can discard them. Leaving a page with unsaved changes asks first. Everything that can be deleted can now be deleted on its own page as well.
 
 The profile, team and instance settings are split into pages with their own navigation. Team admins can change the role of a member without removing and inviting them again. Status pages show the monitors of each group with their status, and groups and monitors can also be moved with the keyboard.
 

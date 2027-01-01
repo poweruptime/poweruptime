@@ -99,7 +99,9 @@ export class ReminderPicker implements ControlValueAccessor {
     if (!this.selected().includes(minutes)) this.update([...this.selected(), minutes]);
   }
 
-  protected update(selected: number[]) {
+  protected update(minutes: number[]) {
+    // In one order, so that selecting something again is not a change
+    const selected = [...minutes].sort((a, b) => a - b);
     this.selected.set(selected);
     this.onChange?.(selected);
   }

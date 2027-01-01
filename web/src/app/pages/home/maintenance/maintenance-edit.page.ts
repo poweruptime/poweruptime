@@ -11,10 +11,12 @@ import {
   inject,
   input,
   signal,
+  untracked,
+  viewChild,
 } from '@angular/core';
 import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
 import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
-import {RouterLink} from '@angular/router';
+import {Router} from '@angular/router';
 
 import {filter, map, pairwise} from 'rxjs';
 
@@ -29,7 +31,6 @@ import {HlmFieldImports} from '@spartan-ng/helm/field';
 import {HlmInputImports} from '@spartan-ng/helm/input';
 import {HlmLabelImports} from '@spartan-ng/helm/label';
 import {HlmSkeletonImports} from '@spartan-ng/helm/skeleton';
-import {HlmSpinnerImports} from '@spartan-ng/helm/spinner';
 import {HlmSwitchImports} from '@spartan-ng/helm/switch';
 import {HlmToggleGroupImports} from '@spartan-ng/helm/toggle-group';
 
@@ -38,6 +39,8 @@ import {ShadowRender, TimezoneInput} from '@app/components';
 import {Choice, ChoiceCards} from '@app/components/choice-cards';
 import {Editor} from '@app/components/editor';
 import {MonitorPicker} from '@app/components/monitor';
+import {SaveBar} from '@app/components/settings';
+import {injectFormChanges} from '@app/form';
 import {InstanceAvailableTimezonesStore, SelectedTeamStore} from '@app/services';
 import {injectBreadcrumbName} from '@app/services/breadcrumb.service';
 import {allPages} from '@app/util';
@@ -60,7 +63,8 @@ import {MaintenanceUpdates} from './maintenance-updates';
 import {MaintenanceStore} from './maintenance.store';
 import {ReminderPicker} from './reminder-picker';
 
-type NotificationEvent = BackendType['MaintenanceResponse']['notificationEvents'][number];
+type Maintenance = BackendType['MaintenanceResponse'];
+type NotificationEvent = Maintenance['notificationEvents'][number];
 
 const DURATIONS = [30, 60, 120, 240, 480];
 
@@ -87,7 +91,7 @@ const DURATIONS = [30, 60, 120, 240, 480];
           @if (maintenance && active && canEdit()) {
             <button
               [disabled]="maintenanceStore.saving()"
-              (click)="maintenanceStore.finish(maintenance)"
+              (click)="finish(maintenance)"
               type="button"
               hlmBtn
               variant="outline">
@@ -440,24 +444,16 @@ const DURATIONS = [30, 60, 120, 240, 480];
             </div>
           </div>
 
-          <!-- The buttons are on the left because toasts cover the bottom right corner.
-            1px wider on both sides, because cards draw their border outside of their box -->
-          <div
-            class="bg-background/95 sticky bottom-0 z-10 -mx-px mt-6 flex flex-col-reverse gap-x-6 gap-y-3 border-t px-px py-4 backdrop-blur sm:flex-row sm:items-center">
-            <div class="flex shrink-0 gap-2">
-              <button
-                id="maintenance-submit"
-                [disabled]="maintenanceStore.saving() || isLoading()"
-                hlmBtn
-                type="submit">
-                @if (maintenanceStore.saving()) {
-                  <hlm-spinner />
-                }
-                {{ submitText() | transloco }}
-              </button>
-              <a hlmBtn variant="outline" routerLink="../">{{ 'general.cancel' | transloco }}</a>
-            </div>
-            <div class="grid gap-0.5 text-sm">
+          <pu-save-bar
+            [changed]="changes.isChanged()"
+            [creating]="!maintenanceId()"
+            [disabled]="isLoading()"
+            [saving]="maintenanceStore.saving()"
+            [submitText]="submitText() | transloco"
+            (discard)="discard()"
+            form="maintenance-form"
+            submitId="maintenance-submit">
+            <div class="flex flex-wrap gap-x-3" summary>
               <span class="font-medium" id="maintenance-summary">{{ summary() }}</span>
               @if (!active) {
                 <span class="text-muted-foreground">
@@ -465,7 +461,7 @@ const DURATIONS = [30, 60, 120, 240, 480];
                 </span>
               }
             </div>
-          </div>
+          </pu-save-bar>
         </form>
       }
 
@@ -484,12 +480,12 @@ const DURATIONS = [30, 60, 120, 240, 480];
     TranslocoPipe,
     TimezoneInput,
     ReactiveFormsModule,
-    RouterLink,
     NgIcon,
     ChoiceCards,
     DateTimeInput,
     MonitorPicker,
     ReminderPicker,
+    SaveBar,
     MaintenanceBadge,
     MaintenanceOverview,
     MaintenanceUpdates,
@@ -502,7 +498,6 @@ const DURATIONS = [30, 60, 120, 240, 480];
     HlmFieldImports,
     HlmInputImports,
     HlmSkeletonImports,
-    HlmSpinnerImports,
     HlmSwitchImports,
     HlmLabelImports,
     HlmToggleGroupImports,
@@ -522,6 +517,8 @@ export class MaintenanceEditPage implements OnInit {
   private readonly translocoService = inject(TranslocoService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly router = inject(Router);
+  private readonly publicUpdates = viewChild(MaintenanceUpdates);
 
   /** Of the team, undefined while they are loading */
   private readonly deletedMonitorIds = signal<ReadonlySet<string> | undefined>(undefined);
@@ -581,6 +578,7 @@ export class MaintenanceEditPage implements OnInit {
     reminderOffsetsMinutes: this.formBuilder.control<number[]>([15]),
   });
 
+  protected readonly changes = injectFormChanges(this.form);
   protected readonly value = toSignal(
     this.form.valueChanges.pipe(map(() => this.form.getRawValue())),
     {initialValue: this.form.getRawValue()},
@@ -713,11 +711,16 @@ export class MaintenanceEditPage implements OnInit {
       onCleanup(() => subscription.unsubscribe());
     });
     effect(() => {
-      const deleted = this.deletedMonitorIds();
-      const control = this.form.controls.monitors;
-      if (deleted && this.value().monitors.some(({id}) => deleted.has(id))) {
-        control.setValue(control.value.filter(({id}) => !deleted.has(id)));
-      }
+      if (!this.deletedMonitorIds()) return;
+      untracked(() => {
+        const maintenance = this.maintenanceStore.maintenance();
+        if (!maintenance) return;
+        const control = this.form.controls.monitors;
+        const selected = this.withoutDeleted(control.value);
+        // Removing them is not a change of the user, but what they selected in the meantime is
+        this.changes.sync({monitors: this.withoutDeleted(maintenance.monitors)});
+        control.setValue(selected);
+      });
     });
 
     effect(() => {
@@ -725,24 +728,7 @@ export class MaintenanceEditPage implements OnInit {
       if (!maintenance) {
         return;
       }
-      this.submitted.set(false);
-      this.form.patchValue({
-        title: maintenance.title,
-        internalDescription: maintenance.internalDescription ?? '',
-        publicDescription: maintenance.publicDescription ?? '',
-        openEnded: !maintenance.endsAt,
-        startNow: false,
-        timeZone: maintenance.timeZone,
-        startsAt: toDateTimeLocal(maintenance.startsAt, maintenance.timeZone),
-        // After the start, because changing the start also moves the end
-        endsAt: maintenance.endsAt ? toDateTimeLocal(maintenance.endsAt, maintenance.timeZone) : '',
-        computedEnd: '',
-        visibility: maintenance.visibility,
-        alertBehavior: maintenance.alertBehavior,
-        monitors: maintenance.monitors,
-        notificationEvents: maintenance.notificationEvents,
-        reminderOffsetsMinutes: maintenance.reminderOffsetsMinutes,
-      });
+      untracked(() => this.show(maintenance));
     });
 
     // The saved record replaces the form values, so changes made while saving would be lost.
@@ -788,10 +774,19 @@ export class MaintenanceEditPage implements OnInit {
   /** Empty without an instant. The start then shows an error. */
   private setEnd(instant?: string) {
     const timeZone = this.form.controls.timeZone.value;
+    const endsAt = instant ? toDateTimeLocal(instant, timeZone) : '';
+    const stored = this.storedSchedule();
+    // The field keeps the saved end on its own, so that going back to it is not a change
+    const isStored =
+      !!instant &&
+      !!stored?.endsAt &&
+      timeZone === stored.timeZone &&
+      endsAt === toDateTimeLocal(stored.endsAt, timeZone) &&
+      Math.abs(Date.parse(instant) - Date.parse(stored.endsAt)) < 60_000;
     this.form.patchValue({
       // Before the end, which removes it if it does not match
-      computedEnd: instant ?? '',
-      endsAt: instant ? toDateTimeLocal(instant, timeZone) : '',
+      computedEnd: instant && !isStored ? instant : '',
+      endsAt,
     });
   }
 
@@ -799,8 +794,58 @@ export class MaintenanceEditPage implements OnInit {
     const control = this.form.controls.notificationEvents;
     const selected = control.value;
     control.setValue(
-      selected.includes(event) ? selected.filter((item) => item !== event) : [...selected, event],
+      selected.includes(event)
+        ? selected.filter((item) => item !== event)
+        : this.inOrder([...selected, event]),
     );
+  }
+
+  /** So that switching something off and on again is not a change */
+  private inOrder(events: NotificationEvent[]) {
+    return this.notificationEvents
+      .map(({value}) => value)
+      .filter((event) => events.includes(event));
+  }
+
+  private withoutDeleted(monitors: Maintenance['monitors']) {
+    const deleted = this.deletedMonitorIds();
+    return deleted ? monitors.filter(({id}) => !deleted.has(id)) : monitors;
+  }
+
+  /** Replaces everything in the form with the saved values */
+  private show(maintenance: Maintenance) {
+    this.submitted.set(false);
+    this.form.markAsUntouched();
+    this.form.patchValue({
+      title: maintenance.title,
+      internalDescription: maintenance.internalDescription ?? '',
+      publicDescription: maintenance.publicDescription ?? '',
+      openEnded: !maintenance.endsAt,
+      startNow: false,
+      timeZone: maintenance.timeZone,
+      startsAt: toDateTimeLocal(maintenance.startsAt, maintenance.timeZone),
+      // After the start, because changing the start also moves the end
+      endsAt: maintenance.endsAt ? toDateTimeLocal(maintenance.endsAt, maintenance.timeZone) : '',
+      computedEnd: '',
+      visibility: maintenance.visibility,
+      alertBehavior: maintenance.alertBehavior,
+      monitors: this.withoutDeleted(maintenance.monitors),
+      notificationEvents: this.inOrder(maintenance.notificationEvents),
+      reminderOffsetsMinutes: [...maintenance.reminderOffsetsMinutes].sort((a, b) => a - b),
+    });
+    this.changes.markSaved();
+  }
+
+  /** Goes back to the saved values, or leaves the page if there are none */
+  protected discard() {
+    const maintenance = this.maintenanceStore.maintenance();
+    if (maintenance) this.show(maintenance);
+    else void this.router.navigate(['/t', this.selectedTeamStore.selectedTeamId(), 'maintenance']);
+  }
+
+  protected finish({id, title}: Maintenance) {
+    const hasUnsavedChanges = this.changes.isChanged() || !!this.publicUpdates()?.isChanged();
+    this.maintenanceStore.finish({id, title, hasUnsavedChanges});
   }
 
   private storedSchedule() {
