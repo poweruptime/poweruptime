@@ -1,5 +1,7 @@
 import {Routes} from '@angular/router';
 
+import {unsavedChangesGuard} from '@app/form';
+
 export const ROUTES: Routes = [
   {
     path: '',
@@ -7,13 +9,14 @@ export const ROUTES: Routes = [
     children: [
       {
         path: 'overview',
-        data: {breadcrumb: 'general.overview'},
+        data: {breadcrumb: 'general.general'},
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./instance-settings-overview.page').then((c) => c.InstanceSettingsOverviewPage),
       },
       {
         path: 'info',
-        data: {breadcrumb: 'general.info'},
+        data: {breadcrumb: 'instanceSettings.info'},
         loadComponent: () =>
           import('./instance-settings-info.page').then((c) => c.InstanceSettingsInfoPage),
       },
@@ -29,6 +32,8 @@ export const ROUTES: Routes = [
           },
           {
             path: 'new',
+            data: {breadcrumb: 'instanceSettings.inviteUser'},
+            canDeactivate: [unsavedChangesGuard],
             loadComponent: () =>
               import('./instance-settings-user-edit.page').then(
                 (c) => c.InstanceSettingsUserEditPage,
@@ -36,6 +41,7 @@ export const ROUTES: Routes = [
           },
           {
             path: ':userId/edit',
+            canDeactivate: [unsavedChangesGuard],
             loadComponent: () =>
               import('./instance-settings-user-edit.page').then(
                 (c) => c.InstanceSettingsUserEditPage,

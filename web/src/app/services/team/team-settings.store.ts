@@ -1,8 +1,10 @@
 import {distinctUntilChanged, filter, pipe, switchMap, tap} from 'rxjs';
 
+import {translate} from '@jsverse/transloco';
 import {tapResponse} from '@ngrx/operators';
 import {patchState, signalStore, withMethods, withState} from '@ngrx/signals';
 import {rxMethod} from '@ngrx/signals/rxjs-interop';
+import {toast} from '@spartan-ng/brain/sonner';
 
 import {BackendType, injectAPI} from '@app/api';
 import {setError, setFulfilled, setPending, withRequestStatus} from '@app/services/store-features';
@@ -56,8 +58,14 @@ export const TeamSettingsStore = signalStore(
             })
             .pipe(
               tapResponse({
-                next: (settings) => patchState(store, {settings}, setFulfilled()),
-                error: (error) => patchState(store, setError(error)),
+                next: (settings) => {
+                  patchState(store, {settings}, setFulfilled());
+                  toast.success(translate('team.saved'));
+                },
+                error: (error) => {
+                  patchState(store, setError(error));
+                  toast.error(translate('team.saveError'));
+                },
               }),
             ),
         ),
@@ -74,8 +82,14 @@ export const TeamSettingsStore = signalStore(
             })
             .pipe(
               tapResponse({
-                next: (settings) => patchState(store, {settings}, setFulfilled()),
-                error: (error) => patchState(store, setError(error)),
+                next: (settings) => {
+                  patchState(store, {settings}, setFulfilled());
+                  toast.success(translate('team.saved'));
+                },
+                error: (error) => {
+                  patchState(store, setError(error));
+                  toast.error(translate('team.saveError'));
+                },
               }),
             ),
         ),

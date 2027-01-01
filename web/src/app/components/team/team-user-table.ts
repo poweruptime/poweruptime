@@ -16,170 +16,171 @@ import {InitialsPipe} from '@spartan-ng/brain/avatar';
 import {HlmAvatarImports} from '@spartan-ng/helm/avatar';
 import {HlmBadgeImports} from '@spartan-ng/helm/badge';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
-import {HlmCardImports} from '@spartan-ng/helm/card';
-import {HlmCheckboxImports} from '@spartan-ng/helm/checkbox';
 import {HlmDialogService} from '@spartan-ng/helm/dialog';
+import {HlmSelectImports} from '@spartan-ng/helm/select';
 import {HlmTableContainer} from '@spartan-ng/helm/table';
-import {StopPropagationDirective} from 'dfx-helper';
 
+import {BackendType} from '@app/api';
 import {TableLoadingBar} from '@app/components';
+import {SettingsCard} from '@app/components/settings';
 import {RelativeTimeWithTooltip} from '@app/pipes';
-import {TeamUsersStore} from '@app/services';
+import {ProfileStore, TeamUsersStore} from '@app/services';
+import {injectLabel} from '@app/util';
 
 import {TeamInviteDialog} from '../_dialog/team-invite-dialog';
 
 @Component({
   template: `
-    @let _teamId = teamId();
+    <pu-settings-card
+      [title]="'team.members.title' | transloco"
+      [description]="'team.members.description' | transloco"
+      icon="bootstrapPeople">
+      <button id="team-invite" (click)="openInviteDialog()" action hlmBtn size="sm" type="button">
+        <ng-icon class="text-[length:--spacing(4)]" name="lucideUserPlus" />
+        {{ 'general.invite' | transloco }}
+      </button>
 
-    <section class="flex flex-col gap-6" hlmCard>
-      <div hlmCardHeader>
-        <h3 hlmCardTitle>{{ 'general.users' | transloco }}</h3>
-      </div>
-      <div class="grid gap-2" hlmCardContent>
-        <div class="flex gap-2">
-          <button (click)="openInviteDialog()" type="button" hlmBtn>
-            <ng-icon class="text-[length:--spacing(4)]" name="lucideUserPlus" />
-            {{ 'general.invite' | transloco }}
-          </button>
-
-          <button
-            [disabled]="!teamUsersStore.hasValue()"
-            (click)="teamUsersStore.removeSelection(_teamId)"
-            type="button"
-            variant="secondary"
-            hlmBtn>
-            <ng-icon class="text-[length:--spacing(4)]" name="bootstrapTrashFill" />
-            Remove from team
-          </button>
-        </div>
-
-        <div class="flex flex-col gap-2">
-          <div class="overflow-hidden">
-            <div hlmTableContainer>
-              <table
-                [dataSource]="teamUsersStore.entities()"
-                [hlmSortActive]="teamUsersStore.sortBy()"
-                [hlmSortDirection]="teamUsersStore.sortDirection()"
-                hlm-data-table
-                hlmSort>
-                <!-- Checkbox Column -->
-                <ng-container hlmColumnDef="select">
-                  <th *hlmHeaderCellDef hlm-header-cell>
-                    <hlm-checkbox
-                      [checked]="teamUsersStore.isAllSelected()"
-                      [indeterminate]="teamUsersStore.hasValue() && !teamUsersStore.isAllSelected()"
-                      (checkedChange)="teamUsersStore.toggleAll()" />
-                  </th>
-                  <td *hlmCellDef="let row" hlm-cell>
-                    <hlm-checkbox
-                      [checked]="teamUsersStore.isSelected(row)"
-                      (checkedChange)="teamUsersStore.toggle(row)"
-                      stopPropagation />
-                  </td>
-                </ng-container>
-
-                <ng-container hlmColumnDef="id.user.name">
-                  <th *hlmHeaderCellDef hlm-header-cell hlm-sort-header>
-                    {{ 'general.name' | transloco }}
-                  </th>
-                  <td *hlmCellDef="let element" hlm-cell>
-                    <div class="flex items-center gap-1.5">
-                      <hlm-avatar class="rounded-lg">
-                        <span class="bg-muted text-muted-foreground rounded-lg" hlmAvatarFallback>
-                          {{ element.user.name | initials }}
+      <div class="grid gap-2">
+        <div hlmTableContainer>
+          <table
+            [dataSource]="teamUsersStore.entities()"
+            [hlmSortActive]="teamUsersStore.sortBy()"
+            [hlmSortDirection]="teamUsersStore.sortDirection()"
+            hlm-data-table
+            hlmSort>
+            <ng-container hlmColumnDef="id.user.name">
+              <th *hlmHeaderCellDef hlm-header-cell hlm-sort-header>
+                {{ 'general.name' | transloco }}
+              </th>
+              <td *hlmCellDef="let element" hlm-cell>
+                <div class="flex items-center gap-3">
+                  <hlm-avatar class="rounded-lg after:rounded-lg">
+                    <span class="rounded-lg" hlmAvatarFallback>
+                      {{ element.user.name | initials }}
+                    </span>
+                  </hlm-avatar>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2 font-medium">
+                      {{ element.user.name }}
+                      @if (element.user.id === profileStore.id()) {
+                        <span hlmBadge variant="secondary">
+                          {{ 'team.members.you' | transloco }}
                         </span>
-                      </hlm-avatar>
-                      <div class="inline-flex flex-col gap-1">
-                        <div class="inline-flex items-center gap-2">
-                          <span>{{ element.user.name }}</span>
-                          @if (element.role === 'ADMIN') {
-                            <span
-                              class="bg-primary text-primary-foreground"
-                              hlmBadge
-                              variant="secondary">
-                              <ng-icon name="bootstrapStarFill" />
-                              Admin
-                            </span>
-                          }
-                        </div>
-                        <span class="text-gray-600 dark:text-gray-500">
-                          {{ element.user.email }}
-                        </span>
-                      </div>
+                      }
                     </div>
-                  </td>
-                </ng-container>
+                    <span class="text-muted-foreground">{{ element.user.email }}</span>
+                  </div>
+                </div>
+              </td>
+            </ng-container>
 
-                <ng-container hlmColumnDef="invitedBy.name">
-                  <th *hlmHeaderCellDef hlm-header-cell hlm-sort-header>
-                    {{ 'team.settings.invitedBy' | transloco }}
-                  </th>
-                  <td *hlmCellDef="let element" hlm-cell>
-                    @if (element.invitedBy; as invitedBy) {
-                      {{ invitedBy.name }}
-                    } @else {
-                      <span
-                        class="bg-blue-500 text-white dark:bg-blue-600"
-                        hlmBadge
-                        variant="secondary">
-                        <ng-icon name="lucideBadgeCheck" />
-                        System
-                      </span>
+            <ng-container hlmColumnDef="role">
+              <th *hlmHeaderCellDef hlm-header-cell>{{ 'general.role' | transloco }}</th>
+              <td *hlmCellDef="let element" hlm-cell>
+                @let selectId = 'role-' + element.user.id;
+                <label class="sr-only" [for]="selectId">
+                  {{ 'team.members.roleOf' | transloco: {name: element.user.name} }}
+                </label>
+                <!-- t(general.roles.ADMIN, general.roles.MEMBER) -->
+                <hlm-select
+                  [disabled]="element.user.id === profileStore.id()"
+                  [itemToString]="roleLabel()"
+                  [value]="element.role"
+                  (valueChange)="setRole(element, $event)">
+                  <hlm-select-trigger class="w-32" [buttonId]="selectId" size="sm">
+                    <hlm-select-value />
+                  </hlm-select-trigger>
+                  <hlm-select-content *hlmSelectPortal>
+                    @for (role of roles; track role) {
+                      <hlm-select-item [value]="role">{{ roleLabel()(role) }}</hlm-select-item>
                     }
-                  </td>
-                </ng-container>
+                  </hlm-select-content>
+                </hlm-select>
+              </td>
+            </ng-container>
 
-                <ng-container hlmColumnDef="createdAt">
-                  <th *hlmHeaderCellDef hlm-header-cell hlm-sort-header>
-                    {{ 'team.settings.joinedAt' | transloco }}
-                  </th>
-                  <td *hlmCellDef="let element" hlm-cell>
-                    <pu-relative-time [value]="element.invitedAt" format="yyyy.MM.dd HH:mm:ss" />
-                  </td>
-                </ng-container>
+            <ng-container hlmColumnDef="invitedBy.name">
+              <th *hlmHeaderCellDef hlm-header-cell hlm-sort-header>
+                {{ 'team.settings.invitedBy' | transloco }}
+              </th>
+              <td *hlmCellDef="let element" hlm-cell>
+                @if (element.invitedBy; as invitedBy) {
+                  {{ invitedBy.name }}
+                } @else {
+                  <span class="text-muted-foreground">
+                    {{ 'team.members.creator' | transloco }}
+                  </span>
+                }
+              </td>
+            </ng-container>
 
-                <tr *hlmHeaderRowDef="teamUsersStore.columnsToDisplay()" hlm-header-row></tr>
-                <tr *hlmRowDef="let row; columns: teamUsersStore.columnsToDisplay()" hlm-row></tr>
-              </table>
-            </div>
-          </div>
+            <ng-container hlmColumnDef="createdAt">
+              <th *hlmHeaderCellDef hlm-header-cell hlm-sort-header>
+                {{ 'team.settings.joinedAt' | transloco }}
+              </th>
+              <td *hlmCellDef="let element" hlm-cell>
+                <pu-relative-time [value]="element.invitedAt" format="yyyy.MM.dd HH:mm:ss" />
+              </td>
+            </ng-container>
 
-          <pu-table-loading-bar [loading]="teamUsersStore.isPending()" />
+            <ng-container hlmColumnDef="actions">
+              <th *hlmHeaderCellDef hlm-header-cell>
+                <span class="sr-only">{{ 'general.options' | transloco }}</span>
+              </th>
+              <td *hlmCellDef="let element" hlm-cell>
+                @if (canRemove(element)) {
+                  <button
+                    [attr.aria-label]="
+                      'team.members.removeName' | transloco: {name: element.user.name}
+                    "
+                    (click)="
+                      teamUsersStore.remove({
+                        teamId: teamId(),
+                        userId: element.user.id,
+                        name: element.user.name,
+                      })
+                    "
+                    hlmBtn
+                    size="sm"
+                    type="button"
+                    variant="ghost">
+                    <ng-icon class="text-[length:--spacing(4)]" name="bootstrapPersonDash" />
+                    {{ 'team.members.remove' | transloco }}
+                  </button>
+                }
+              </td>
+            </ng-container>
 
-          @if (teamUsersStore.isEmpty()) {
-            <div class="mt-2 w-full text-center">{{ 'general.noDataAvailable' | transloco }}</div>
-          }
-
-          <hlm-paginator
-            [pageSizeOptions]="[10, 20, 50, 100, 200]"
-            [pageSize]="teamUsersStore.size()"
-            [pageIndex]="teamUsersStore.page()"
-            [length]="teamUsersStore.totalElements()"
-            showFirstLastButtons />
+            <tr *hlmHeaderRowDef="teamUsersStore.columnsToDisplay()" hlm-header-row></tr>
+            <tr *hlmRowDef="let row; columns: teamUsersStore.columnsToDisplay()" hlm-row></tr>
+          </table>
         </div>
+
+        <pu-table-loading-bar [loading]="teamUsersStore.isPending()" />
+
+        <hlm-paginator
+          [pageSizeOptions]="[10, 20, 50, 100, 200]"
+          [pageSize]="teamUsersStore.size()"
+          [pageIndex]="teamUsersStore.page()"
+          [length]="teamUsersStore.totalElements()"
+          showFirstLastButtons />
       </div>
-    </section>
+    </pu-settings-card>
   `,
   styles: `
     @reference "#styles.css";
 
     .hlm-column-role {
-      @apply w-32;
+      @apply w-36;
     }
 
-    .hlm-column-id-user-name {
-      @apply w-64;
-    }
-
-    .hlm-column-invitedBy-name {
-      @apply w-64;
+    .hlm-column-actions {
+      @apply w-32 text-end;
     }
   `,
   selector: 'pu-team-user-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    StopPropagationDirective,
     TableLoadingBar,
     RelativeTimeWithTooltip,
     TranslocoPipe,
@@ -192,13 +193,23 @@ import {TeamInviteDialog} from '../_dialog/team-invite-dialog';
     HlmBadgeImports,
     HlmButtonImports,
     NgIcon,
-    HlmCardImports,
-    HlmCheckboxImports,
+    HlmSelectImports,
+    SettingsCard,
   ],
 })
 export class TeamUserTable {
   protected readonly teamUsersStore = inject(TeamUsersStore);
+  protected readonly profileStore = inject(ProfileStore);
   private readonly dialog = inject(HlmDialogService);
+
+  protected readonly roles = ['ADMIN', 'MEMBER'] as const;
+  protected readonly roleLabel = injectLabel((role: string) => `general.roles.${role}`);
+  /** The server refuses to remove whoever invited you */
+  private readonly ownInviterId = computed(
+    () =>
+      this.teamUsersStore.entities().find((it) => it.user.id === this.profileStore.id())?.invitedBy
+        ?.id,
+  );
 
   readonly teamId = input.required<string>();
 
@@ -217,7 +228,19 @@ export class TeamUserTable {
     );
   }
 
-  openInviteDialog() {
+  protected canRemove(it: BackendType['TeamUserResponse']) {
+    return (
+      !!it.invitedBy && it.user.id !== this.profileStore.id() && it.user.id !== this.ownInviterId()
+    );
+  }
+
+  protected setRole(it: BackendType['TeamUserResponse'], role: unknown) {
+    if ((role === 'ADMIN' || role === 'MEMBER') && role !== it.role) {
+      this.teamUsersStore.setRole({teamId: this.teamId(), userId: it.user.id, role});
+    }
+  }
+
+  protected openInviteDialog() {
     this.dialog.open(TeamInviteDialog, {
       context: {
         teamId: this.teamId(),

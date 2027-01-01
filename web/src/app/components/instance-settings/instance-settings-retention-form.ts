@@ -2,108 +2,61 @@ import {ChangeDetectionStrategy, Component, input} from '@angular/core';
 import {ReactiveFormsModule, Validators} from '@angular/forms';
 
 import {TranslocoPipe} from '@jsverse/transloco';
-import {HlmCardImports} from '@spartan-ng/helm/card';
 import {HlmFieldImports} from '@spartan-ng/helm/field';
 import {HlmInputGroupImports} from '@spartan-ng/helm/input-group';
-import {HlmLabelImports} from '@spartan-ng/helm/label';
 
 import {BackendType, Database} from '@app/api';
-import {AbstractModelEditFormComponent, SaveButton, injectIsValid} from '@app/form';
+import {CardSaveFooter, SettingsCard} from '@app/components/settings';
+import {
+  AbstractModelEditFormComponent,
+  FieldErrors,
+  injectFormChanges,
+  injectIsValid,
+} from '@app/form';
 
+/** Used for the whole instance and for a single team */
+// i(bootstrapDatabase)
 @Component({
   template: `
-    <form
-      class="h-full"
-      id="retention-form"
-      #formRef
-      [formGroup]="form"
-      (ngSubmit)="submit()"
-      hlmCard>
-      <div class="flex flex-col gap-6">
-        <div hlmCardHeader>
-          <div class="flex items-center gap-2">
-            <h3 hlmCardTitle>{{ 'instanceSettings.retention.title' | transloco }}</h3>
-          </div>
-          <p hlmCardDescription>Configure how long data is stored</p>
+    <form id="retention-form" #formRef [formGroup]="form" (ngSubmit)="submit()">
+      <pu-settings-card
+        [title]="'instanceSettings.retention.title' | transloco"
+        [description]="'instanceSettings.retention.description' | transloco"
+        icon="bootstrapDatabase">
+        <div class="grid gap-6 sm:grid-cols-2">
+          <!-- t(instanceSettings.retention.checkResult, instanceSettings.retention.checkResultHint) -->
+          <!-- t(instanceSettings.retention.logs, instanceSettings.retention.logsHint) -->
+          @for (field of fields; track field.name) {
+            <hlm-field>
+              <label [for]="field.name" hlmFieldLabel>{{ field.label | transloco }}</label>
+              <div hlmInputGroup>
+                <input
+                  [id]="field.name"
+                  [formControlName]="field.name"
+                  hlmInputGroupInput
+                  step="1"
+                  type="number" />
+                <div hlmInputGroupAddon align="inline-end">{{ 'general.days' | transloco }}</div>
+              </div>
+              <p hlmFieldDescription>{{ field.hint | transloco }}</p>
+              <pu-field-errors />
+            </hlm-field>
+          }
         </div>
-        <div class="grid gap-4 md:grid-cols-2" hlmCardContent>
-          <hlm-field>
-            <label hlmFieldLabel for="checkResultRetentionPeriodInDays">
-              {{ 'instanceSettings.retention.checkResult' | transloco }}
-            </label>
-
-            <div hlmInputGroup>
-              <input
-                id="checkResultRetentionPeriodInDays"
-                hlmInputGroupInput
-                formControlName="checkResultRetentionPeriodInDays"
-                step="1"
-                type="number" />
-              <div hlmInputGroupAddon align="inline-end">days</div>
-            </div>
-
-            @let checkResultRetentionPeriodInDaysErrors =
-              form.controls.checkResultRetentionPeriodInDays.errors;
-
-            @if (checkResultRetentionPeriodInDaysErrors?.['required']) {
-              <hlm-field-error>{{ 'form.validation.required' | transloco }}</hlm-field-error>
-            }
-            @if (checkResultRetentionPeriodInDaysErrors?.['min']; as min) {
-              <hlm-field-error>{{ 'form.validation.min' | transloco: min }}</hlm-field-error>
-            }
-            @if (checkResultRetentionPeriodInDaysErrors?.['max']; as max) {
-              <hlm-field-error>{{ 'form.validation.max' | transloco: max }}</hlm-field-error>
-            }
-            @if (checkResultRetentionPeriodInDaysErrors?.['pattern']) {
-              <hlm-field-error>{{ 'form.validation.integer' | transloco }}</hlm-field-error>
-            }
-          </hlm-field>
-
-          <hlm-field>
-            <label hlmFieldLabel for="checkResultLogRetentionPeriodInDays">
-              {{ 'instanceSettings.retention.logs' | transloco }}
-            </label>
-
-            <div hlmInputGroup>
-              <input
-                id="checkResultLogRetentionPeriodInDays"
-                hlmInputGroupInput
-                formControlName="checkResultLogRetentionPeriodInDays"
-                step="1"
-                type="number" />
-              <div hlmInputGroupAddon align="inline-end">days</div>
-            </div>
-
-            @let checkResultLogRetentionPeriodInDaysErrors =
-              form.controls.checkResultLogRetentionPeriodInDays.errors;
-
-            @if (checkResultLogRetentionPeriodInDaysErrors?.['required']) {
-              <hlm-field-error>{{ 'form.validation.required' | transloco }}</hlm-field-error>
-            }
-            @if (checkResultLogRetentionPeriodInDaysErrors?.['min']; as min) {
-              <hlm-field-error>{{ 'form.validation.min' | transloco: min }}</hlm-field-error>
-            }
-            @if (checkResultLogRetentionPeriodInDaysErrors?.['max']; as max) {
-              <hlm-field-error>{{ 'form.validation.max' | transloco: max }}</hlm-field-error>
-            }
-            @if (checkResultLogRetentionPeriodInDaysErrors?.['pattern']) {
-              <hlm-field-error>{{ 'form.validation.integer' | transloco }}</hlm-field-error>
-            }
-          </hlm-field>
-        </div>
-      </div>
-      <div hlmCardFooter>
-        <pu-save-button [valid]="isValid()" form="retention-form" />
-      </div>
+        <pu-card-save-footer
+          [changed]="changes.isChanged()"
+          [disabled]="!isValid()"
+          ngProjectAs="[footer]" />
+      </pu-settings-card>
     </form>
   `,
   selector: 'pu-instance-settings-retention-form',
   imports: [
-    SaveButton,
     ReactiveFormsModule,
     TranslocoPipe,
-    HlmCardImports,
-    HlmLabelImports,
+    FieldErrors,
+    SettingsCard,
+    CardSaveFooter,
     HlmInputGroupImports,
     HlmFieldImports,
   ],
@@ -135,15 +88,25 @@ export class InstanceSettingsRetentionForm extends AbstractModelEditFormComponen
     ],
   });
 
-  readonly isValid = injectIsValid(this.form);
+  protected readonly fields = [
+    {
+      name: 'checkResultRetentionPeriodInDays',
+      label: 'instanceSettings.retention.checkResult',
+      hint: 'instanceSettings.retention.checkResultHint',
+    },
+    {
+      name: 'checkResultLogRetentionPeriodInDays',
+      label: 'instanceSettings.retention.logs',
+      hint: 'instanceSettings.retention.logsHint',
+    },
+  ] as const;
+
+  protected readonly isValid = injectIsValid(this.form);
+  protected readonly changes = injectFormChanges(this.form);
 
   settings = input.required({
-    transform: (it: {
-      checkResultRetentionPeriodInDays: number;
-      checkResultLogRetentionPeriodInDays: number;
-    }) => {
-      this.form.patchValue(it);
-
+    transform: (it: BackendType['SettingRetentionDto']) => {
+      this.changes.sync(it);
       return it;
     },
   });

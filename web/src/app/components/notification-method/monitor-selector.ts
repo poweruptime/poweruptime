@@ -12,17 +12,14 @@ import {ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR} from '@angular/for
 
 import {TranslocoPipe} from '@jsverse/transloco';
 import {HlmComboboxImports} from '@spartan-ng/helm/combobox';
-import {HlmLabelImports} from '@spartan-ng/helm/label';
 import {HlmSpinnerImports} from '@spartan-ng/helm/spinner';
 
 import {BackendType} from '@app/api';
 
+/** Needs a label for `monitors` */
 @Component({
   template: `
     <div class="grid gap-2">
-      <label hlmLabel for="notificationMethods">
-        {{ 'monitor.selector.selected' | transloco }}
-      </label>
       <hlm-combobox-multiple
         [(search)]="searchMonitor"
         [(value)]="value"
@@ -32,12 +29,16 @@ import {BackendType} from '@app/api';
         <hlm-combobox-chips>
           <ng-template hlmComboboxValues let-values>
             @for (value of values; track $index) {
-              <hlm-combobox-chip [value]="value">{{ value.name }}</hlm-combobox-chip>
+              <hlm-combobox-chip
+                [removeLabel]="'general.removeItem' | transloco: {name: value.name}"
+                [value]="value">
+                {{ value.name }}
+              </hlm-combobox-chip>
             }
           </ng-template>
 
           <input
-            id="notificationMethods"
+            id="monitors"
             [placeholder]="'monitor.selector.add' | transloco"
             hlmComboboxChipInput />
         </hlm-combobox-chips>
@@ -46,14 +47,14 @@ import {BackendType} from '@app/api';
             <hlm-combobox-status>
               @if (isPending()) {
                 <hlm-spinner />
-                Loading...
+                {{ 'general.loading' | transloco }}
               } @else if (searchMonitor().length === 0) {
-                Type to search Monitors.
+                {{ 'notificationMethod.selector.typeToSearch' | transloco }}
               }
             </hlm-combobox-status>
           }
           @if (!isPending()) {
-            <hlm-combobox-empty>Try a different search term.</hlm-combobox-empty>
+            <hlm-combobox-empty>{{ 'general.noResults' | transloco }}</hlm-combobox-empty>
           }
           <div hlmComboboxList>
             @if (monitors(); as value) {
@@ -76,7 +77,7 @@ import {BackendType} from '@app/api';
       multi: true,
     },
   ],
-  imports: [FormsModule, TranslocoPipe, HlmComboboxImports, HlmSpinnerImports, HlmLabelImports],
+  imports: [FormsModule, TranslocoPipe, HlmComboboxImports, HlmSpinnerImports],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MonitorSelector implements ControlValueAccessor {

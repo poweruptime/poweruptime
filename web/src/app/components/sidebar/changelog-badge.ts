@@ -3,36 +3,34 @@ import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
 import {TranslocoPipe} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
 import {HlmBadgeImports} from '@spartan-ng/helm/badge';
-import {StopPropagationDirective} from 'dfx-helper';
 
 import {ChangelogStore} from '@app/services';
 import {environment} from '@app/util';
 
 @Component({
   template: `
-    <button
-      class="flex items-center bg-blue-500 text-white hover:cursor-pointer dark:bg-blue-600"
-      (click)="
-        changelogStore.load(changelogStore.lastVersion()); setLastVersionStorageToCurrentVersion()
-      "
-      type="button"
-      hlmBadge
-      variant="secondary">
-      <ng-icon name="bootstrapInfoCircleFill" />
-      App updated to {{ version }}. New changelog available!
-
+    <span class="bg-blue-600 py-0 pe-0 text-white" hlmBadge variant="secondary">
       <button
-        class="ms-2 flex items-center hover:cursor-pointer"
-        [attr.aria-label]="'general.copy' | transloco"
-        (click)="setLastVersionStorageToCurrentVersion()"
-        stopPropagation
+        class="flex min-h-6 cursor-pointer items-center gap-1"
+        (click)="
+          changelogStore.load(changelogStore.lastVersion()); setLastVersionStorageToCurrentVersion()
+        "
         type="button">
-        <ng-icon class="text-[length:--spacing(4)]" name="bootstrapXCircleFill" />
+        <ng-icon name="bootstrapInfoCircleFill" />
+        <span class="max-sm:hidden">{{ 'nav.updated' | transloco: {version} }}</span>
+        <span class="sm:hidden">{{ version }}</span>
       </button>
-    </button>
+      <button
+        class="grid size-6 cursor-pointer place-items-center"
+        [attr.aria-label]="'general.close' | transloco"
+        (click)="setLastVersionStorageToCurrentVersion()"
+        type="button">
+        <ng-icon name="bootstrapXCircleFill" />
+      </button>
+    </span>
   `,
   selector: 'pu-changelog-badge',
-  imports: [NgIcon, HlmBadgeImports, TranslocoPipe, StopPropagationDirective],
+  imports: [NgIcon, HlmBadgeImports, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChangelogBadge {

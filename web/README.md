@@ -39,6 +39,8 @@ pnpm -C web ui-review      # start the isolated stack on port 4300 and capture a
 pnpm -C web ui-review:down # remove the stack and its data
 ```
 
+Set `COMPOSE_PROJECT_NAME` and `UI_REVIEW_PORT` for all three commands to run a second stack next to the first one.
+
 The result is in `web/ui-review/output/index.html`. For each page it also lists its height in screens, how
 much is cut off sideways, targets that are too small and axe findings. Add new pages in
 `web/ui-review/pages.ts`.

@@ -1,154 +1,131 @@
-import {AsyncPipe} from '@angular/common';
-import {Component, inject} from '@angular/core';
+import {KeyValuePipe} from '@angular/common';
+import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
 import {NonNullableFormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
 
 import {TranslocoPipe} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
-import {BrnDialogRef, injectBrnDialogContext} from '@spartan-ng/brain/dialog';
+import {BrnDialogClose, BrnDialogRef, injectBrnDialogContext} from '@spartan-ng/brain/dialog';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
+import {HlmDialogImports} from '@spartan-ng/helm/dialog';
 import {HlmFieldImports} from '@spartan-ng/helm/field';
-import {HlmInputGroupImports} from '@spartan-ng/helm/input-group';
+import {HlmInputImports} from '@spartan-ng/helm/input';
 import {HlmSelectImports} from '@spartan-ng/helm/select';
 import {HlmSpinnerImports} from '@spartan-ng/helm/spinner';
 
 import {BackendType, Database} from '@app/api';
-import {injectIsValid} from '@app/form';
+import {FieldErrors} from '@app/form';
 import {TeamUsersStore} from '@app/services';
+import {injectLabel} from '@app/util';
 
 @Component({
   template: `
-    <div class="flex flex-1 flex-col gap-4 overflow-y-auto">
-      <div class="flex flex-col gap-2">
-        <div class="flex size-11 items-center justify-center rounded-full border">
-          <ng-icon class="text-[length:--spacing(4)]" name="lucideUserPlus" />
-        </div>
-        <div class="flex flex-col gap-1">
-          <h2 class="text-lg leading-none font-semibold">{{ 'team.invite' | transloco }}</h2>
-        </div>
-      </div>
-      @if (form.valueChanges | async) {}
-      <form [formGroup]="form" (ngSubmit)="submit()">
-        <div class="flex flex-col gap-3" formArrayName="members">
-          @for (memberControl of form.controls.members.controls; track $index) {
-            <div class="flex gap-2" [formGroup]="memberControl">
-              <div class="flex flex-1 gap-2">
-                <hlm-field class="w-56">
-                  <div hlmInputGroup>
-                    <input
-                      id="email"
-                      [placeholder]="'general.emailAddress' | transloco"
-                      hlmInputGroupInput
-                      formControlName="email"
-                      type="email"
-                      placeholder="you@example.com" />
-                    <div hlmInputGroupAddon>
-                      <ng-icon name="lucideMail" />
-                    </div>
-                  </div>
-                  @let emailErrors = memberControl.controls.email.errors;
-                  @if (emailErrors?.['required']) {
-                    <hlm-field-error>{{ 'form.validation.required' | transloco }}</hlm-field-error>
-                  }
-                  @if (emailErrors?.['email']) {
-                    <hlm-field-error>{{ 'form.validation.email' | transloco }}</hlm-field-error>
-                  }
-                  @if (emailErrors?.['minlength']; as minlength) {
-                    <hlm-field-error>
-                      {{ 'form.validation.minlength' | transloco: minlength }}
-                    </hlm-field-error>
-                  }
-                  @if (emailErrors?.['maxlength']; as maxlength) {
-                    <hlm-field-error>
-                      {{ 'form.validation.maxlength' | transloco: maxlength }}
-                    </hlm-field-error>
-                  }
-                </hlm-field>
-                <hlm-select class="inline-block" formControlName="role">
-                  <hlm-select-trigger class="w-28">
-                    <hlm-select-value [placeholder]="'general.role' | transloco" />
+    <hlm-dialog-header>
+      <h3 hlmDialogTitle>{{ 'team.invite' | transloco }}</h3>
+      <p hlmDialogDescription>{{ 'team.inviteDialog.description' | transloco }}</p>
+    </hlm-dialog-header>
+
+    <form class="mt-4 grid gap-4" id="invite-form" [formGroup]="form" (ngSubmit)="submit()">
+      <div class="grid gap-4" formArrayName="members">
+        @for (member of form.controls.members.controls; track member; let index = $index) {
+          <div class="grid gap-2" [formGroup]="member">
+            <div class="flex items-start gap-2">
+              <hlm-field class="min-w-0 flex-1">
+                <label [class.sr-only]="index > 0" [for]="'invite-email-' + index" hlmFieldLabel>
+                  {{ 'general.emailAddress' | transloco }}
+                </label>
+                <input
+                  [id]="'invite-email-' + index"
+                  autocomplete="off"
+                  formControlName="email"
+                  hlmInput
+                  placeholder="you@example.com"
+                  type="email" />
+                <pu-field-errors />
+              </hlm-field>
+              <hlm-field class="w-32 shrink-0">
+                <label [class.sr-only]="index > 0" [for]="'invite-role-' + index" hlmFieldLabel>
+                  {{ 'general.role' | transloco }}
+                </label>
+                <hlm-select [itemToString]="roleLabel()" formControlName="role">
+                  <hlm-select-trigger class="w-full" [buttonId]="'invite-role-' + index">
+                    <hlm-select-value />
                   </hlm-select-trigger>
                   <hlm-select-content *hlmSelectPortal>
-                    <hlm-select-group>
-                      <hlm-select-item value="ADMIN">
-                        <ng-icon class="mr-1" name="bootstrapStarFill" />
-                        {{ 'general.admin' | transloco }}
-                      </hlm-select-item>
-                      <hlm-select-item value="MEMBER">
-                        {{ 'general.member' | transloco }}
-                      </hlm-select-item>
-                    </hlm-select-group>
+                    @for (role of roles; track role) {
+                      <hlm-select-item [value]="role">{{ roleLabel()(role) }}</hlm-select-item>
+                    }
                   </hlm-select-content>
                 </hlm-select>
-              </div>
+              </hlm-field>
               @if (form.controls.members.length > 1) {
                 <button
-                  class="size-9 shrink-0"
-                  (click)="removeMember($index)"
+                  [attr.aria-label]="
+                    'general.removeItem' | transloco: {name: member.value.email || index + 1}
+                  "
+                  [class.mt-6]="index === 0"
+                  (click)="removeMember(index)"
                   hlmBtn
+                  size="icon"
                   type="button"
-                  variant="ghost"
-                  size="icon">
-                  <ng-icon class="text-[length:--spacing(4)]" name="lucideTrash2" />
+                  variant="ghost">
+                  <ng-icon class="text-[length:--spacing(4)]" name="bootstrapTrash3" />
                 </button>
               }
             </div>
+            <!-- t(team.inviteDialog.error.mailNotFound, team.inviteDialog.error.rateLimitExceeded) -->
+            <!-- t(team.inviteDialog.error.personalTeam, team.inviteDialog.error.alreadyInTeam) -->
+            <!-- t(team.inviteDialog.error.unknownError) -->
+            @for (error of member.errors | keyvalue; track error.key) {
+              <p class="text-destructive text-sm" role="alert">
+                {{ 'team.inviteDialog.error.' + error.key | transloco }}
+              </p>
+            }
+          </div>
+        }
+      </div>
+      <button class="w-fit" (click)="addMember()" hlmBtn size="sm" type="button" variant="outline">
+        <ng-icon class="text-[length:--spacing(4)]" name="bootstrapPlusLg" />
+        {{ 'team.inviteDialog.add' | transloco }}
+      </button>
+      <p class="text-muted-foreground text-sm">{{ 'team.inviteDialog.roles' | transloco }}</p>
+    </form>
 
-            @let memberErrors = memberControl.errors;
-            @if (memberErrors?.['mailNotFound']) {
-              <hlm-field-error>Mail not found on poweruptime</hlm-field-error>
-            }
-            @if (memberErrors?.['rateLimitExceeded']) {
-              <hlm-field-error>User can't be invited for some time</hlm-field-error>
-            }
-            @if (memberErrors?.['personalTeam']) {
-              <hlm-field-error>User can't be invited to a personal team</hlm-field-error>
-            }
-            @if (memberErrors?.['alreadyInTeam']) {
-              <hlm-field-error>User is already a member of the team</hlm-field-error>
-            }
-            @if (memberErrors?.['unknownError']) {
-              <hlm-field-error>Unknown error</hlm-field-error>
-            }
-          }
-          <button
-            class="text-muted-foreground hover:text-primary w-fit cursor-pointer text-sm underline hover:no-underline"
-            (click)="addMember()"
-            hlmBtn
-            variant="link"
-            type="button">
-            + Add another
-          </button>
-          <button
-            [disabled]="!isValid() || teamUsersStore.isPending()"
-            hlmBtn
-            type="submit"
-            size="sm">
-            @if (teamUsersStore.isPending()) {
-              <hlm-spinner class="mr-2 size-4" />
-            }
-            <ng-icon class="text-[length:--spacing(4)]" name="lucideSend" />
-            {{ 'general.invite' | transloco }}
-          </button>
-        </div>
-      </form>
-    </div>
+    <hlm-dialog-footer class="mt-6">
+      <button brnDialogClose hlmBtn type="button" variant="outline">
+        {{ 'general.cancel' | transloco }}
+      </button>
+      <button
+        id="invite-submit"
+        [disabled]="teamUsersStore.isPending()"
+        form="invite-form"
+        hlmBtn
+        type="submit">
+        @if (teamUsersStore.isPending()) {
+          <hlm-spinner />
+        } @else {
+          <ng-icon class="text-[length:--spacing(4)]" name="lucideSend" />
+        }
+        {{ 'team.send' | transloco }}
+      </button>
+    </hlm-dialog-footer>
   `,
-  host: {
-    class:
-      'top-1/2 left-1/2 flex max-h-[calc(100vh-2rem)] w-full max-w-[calc(100%-2rem)] flex-col overflow-hidden rounded-lg p-0 sm:max-h-[min(640px,80vh)] sm:max-w-[400px]',
-  },
+  host: {class: 'sm:max-w-[520px]'},
   selector: 'pu-team-invite-dialog',
   imports: [
     ReactiveFormsModule,
+    KeyValuePipe,
     TranslocoPipe,
-    AsyncPipe,
+    FieldErrors,
     NgIcon,
+    BrnDialogClose,
     HlmButtonImports,
-    HlmSelectImports,
-    HlmInputGroupImports,
-    HlmSpinnerImports,
+    HlmDialogImports,
     HlmFieldImports,
+    HlmInputImports,
+    HlmSelectImports,
+    HlmSpinnerImports,
   ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TeamInviteDialog {
   private readonly dialogRef = inject(BrnDialogRef);
@@ -156,53 +133,45 @@ export class TeamInviteDialog {
   private readonly dialogContext = injectBrnDialogContext<{teamId: string}>();
   protected readonly teamUsersStore = inject(TeamUsersStore);
 
-  protected readonly form = this.fb.group({
-    members: this.fb.array(
-      [1].map(() =>
-        this.fb.group({
-          role: ['MEMBER' as BackendType['InviteTeamUserDto']['role'], [Validators.required]],
-          email: [
-            '',
-            [
-              Validators.required,
-              Validators.email,
-              Validators.minLength(Database.MIN_MAIL_LENGTH),
-              Validators.maxLength(Database.MAX_MAIL_LENGTH),
-            ],
-          ],
-        }),
-      ),
-      [Validators.required],
-    ),
-  });
+  protected readonly roles = ['MEMBER', 'ADMIN'] as const;
+  protected readonly roleLabel = injectLabel((role: string) => `general.roles.${role}`);
 
-  isValid = injectIsValid(this.form);
+  protected readonly form = this.fb.group({members: this.fb.array([this.newMember()])});
 
-  addMember(): void {
-    this.form.controls.members.push(
-      this.fb.group({
-        role: ['MEMBER' as BackendType['InviteTeamUserDto']['role'], [Validators.required]],
-        email: [
-          '',
-          [
-            Validators.required,
-            Validators.email,
-            Validators.minLength(Database.MIN_MAIL_LENGTH),
-            Validators.maxLength(Database.MAX_MAIL_LENGTH),
-          ],
+  private newMember() {
+    return this.fb.group({
+      role: ['MEMBER' as BackendType['InviteTeamUserDto']['role'], [Validators.required]],
+      email: [
+        '',
+        [
+          Validators.required,
+          Validators.email,
+          Validators.minLength(Database.MIN_MAIL_LENGTH),
+          Validators.maxLength(Database.MAX_MAIL_LENGTH),
         ],
-      }),
-    );
+      ],
+    });
   }
 
-  removeMember(index: number): void {
-    this.form.controls.members.removeAt(index, {emitEvent: true});
+  protected addMember(): void {
+    this.form.controls.members.push(this.newMember());
   }
 
-  submit() {
-    void this.teamUsersStore.invite({
+  protected removeMember(index: number): void {
+    this.form.controls.members.removeAt(index);
+  }
+
+  protected submit() {
+    const members = this.form.controls.members;
+    // What the server said about an address before must not block the next try
+    for (const member of members.controls) member.updateValueAndValidity();
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.teamUsersStore.invite({
       dialogRef: this.dialogRef,
-      membersForm: this.form.controls.members,
+      membersForm: members,
       teamId: this.dialogContext.teamId,
       members: this.form.getRawValue().members,
     });

@@ -2,92 +2,80 @@ import {ChangeDetectionStrategy, Component, input} from '@angular/core';
 import {ReactiveFormsModule, Validators} from '@angular/forms';
 
 import {TranslocoPipe} from '@jsverse/transloco';
-import {NgIcon} from '@ng-icons/core';
 import {HlmFieldImports} from '@spartan-ng/helm/field';
+import {HlmInputImports} from '@spartan-ng/helm/input';
 import {HlmInputGroupImports} from '@spartan-ng/helm/input-group';
-import {HlmLabelImports} from '@spartan-ng/helm/label';
 
 import {BackendType, Database} from '@app/api';
-import {AbstractModelEditFormComponent, SaveButton, injectIsValid, notEqual} from '@app/form';
+import {CardSaveFooter, SettingsCard} from '@app/components/settings';
+import {
+  AbstractModelEditFormComponent,
+  FieldErrors,
+  PasswordShowButton,
+  injectFormChanges,
+  notEqual,
+} from '@app/form';
 
 @Component({
   template: `
-    @let valid = isValid();
-
-    <form class="grid gap-4" id="email-form" #formRef [formGroup]="form" (ngSubmit)="submit()">
-      <span class="mb-4">{{ 'profile.email.current' | transloco }}: {{ email() }}</span>
-
-      <hlm-field>
-        <label hlmFieldLabel for="email">{{ 'profile.email.new' | transloco }}</label>
-        <div hlmInputGroup>
-          <input
-            id="email"
-            hlmInputGroupInput
-            formControlName="email"
-            type="email"
-            placeholder="you@example.com" />
-          <div hlmInputGroupAddon>
-            <ng-icon name="lucideMail" />
-          </div>
+    <form id="email-form" #formRef [formGroup]="form" (ngSubmit)="submit()">
+      <pu-settings-card
+        [title]="'general.emailAddress' | transloco"
+        [description]="'profile.email.description' | transloco: {email: email()}"
+        icon="lucideMail">
+        <div class="max-w-md" hlmFieldGroup>
+          <hlm-field>
+            <label for="email" hlmFieldLabel>{{ 'profile.email.new' | transloco }}</label>
+            <input
+              id="email"
+              autocomplete="email"
+              formControlName="email"
+              hlmInput
+              placeholder="you@example.com"
+              type="email" />
+            <pu-field-errors />
+            <hlm-field-error validator="notEqual">
+              {{ 'profile.email.same' | transloco }}
+            </hlm-field-error>
+            <pu-field-errors />
+          </hlm-field>
+          <hlm-field>
+            <label for="emailPassword" hlmFieldLabel>
+              {{ 'profile.password.currentPassword' | transloco }}
+            </label>
+            <div hlmInputGroup>
+              <input
+                id="emailPassword"
+                [type]="emailPasswordShow.type()"
+                autocomplete="current-password"
+                formControlName="password"
+                hlmInputGroupInput />
+              <pu-password-show-button #emailPasswordShow align="inline-end" hlmInputGroupAddon />
+            </div>
+            <p hlmFieldDescription>{{ 'profile.email.passwordHint' | transloco }}</p>
+            <pu-field-errors />
+          </hlm-field>
         </div>
-        @let emailErrors = form.controls.email.errors;
-        @if (emailErrors?.['required']) {
-          <hlm-field-error>{{ 'form.validation.required' | transloco }}</hlm-field-error>
-        }
-        @if (emailErrors?.['email']) {
-          <hlm-field-error>{{ 'form.validation.email' | transloco }}</hlm-field-error>
-        }
-        @if (emailErrors?.['minlength']; as minlength) {
-          <hlm-field-error>
-            {{ 'form.validation.minlength' | transloco: minlength }}
-          </hlm-field-error>
-        }
-        @if (emailErrors?.['maxlength']; as maxlength) {
-          <hlm-field-error>
-            {{ 'form.validation.maxlength' | transloco: maxlength }}
-          </hlm-field-error>
-        }
-      </hlm-field>
-
-      <hlm-field>
-        <label hlmFieldLabel for="password">{{ 'general.password' | transloco }}</label>
-
-        <div hlmInputGroup>
-          <input
-            id="password"
-            hlmInputGroupInput
-            formControlName="password"
-            type="password"
-            placeholder="********" />
-        </div>
-        @let passwordErrors = form.controls.password.errors;
-        @if (passwordErrors?.['required']) {
-          <hlm-field-error>{{ 'form.validation.required' | transloco }}</hlm-field-error>
-        }
-        @if (passwordErrors?.['minlength']; as minlength) {
-          <hlm-field-error>
-            {{ 'form.validation.minlength' | transloco: minlength }}
-          </hlm-field-error>
-        }
-      </hlm-field>
-
-      <pu-save-button
-        [valid]="valid"
-        [text]="'profile.email.requestChange' | transloco"
-        form="email-form" />
+        <pu-card-save-footer
+          [changed]="changes.isChanged()"
+          [disabled]="isSaving()"
+          [text]="'profile.email.requestChange' | transloco"
+          ngProjectAs="[footer]" />
+      </pu-settings-card>
     </form>
   `,
   selector: 'pu-profile-email-form',
   imports: [
-    SaveButton,
+    SettingsCard,
+    CardSaveFooter,
+    PasswordShowButton,
+    HlmInputImports,
     ReactiveFormsModule,
     TranslocoPipe,
+    FieldErrors,
     HlmInputGroupImports,
-    NgIcon,
-    HlmLabelImports,
     HlmFieldImports,
   ],
-  standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfileEmailEditForm extends AbstractModelEditFormComponent<
@@ -109,7 +97,10 @@ export class ProfileEmailEditForm extends AbstractModelEditFormComponent<
     ],
   });
 
-  isValid = injectIsValid(this.form);
+  readonly isSaving = input(false);
+
+  protected readonly minLength = Database.MIN_PASSWORD_LENGTH;
+  protected readonly changes = injectFormChanges(this.form);
 
   email = input(undefined, {
     transform: (email: string | undefined) => {
@@ -123,8 +114,9 @@ export class ProfileEmailEditForm extends AbstractModelEditFormComponent<
     },
   });
 
-  override overrideRawValue(it: unknown): unknown {
-    this.reset();
-    return it;
+  /** The form keeps its values until the server accepted them */
+  override reset() {
+    this.form.reset();
+    this.changes.markSaved();
   }
 }

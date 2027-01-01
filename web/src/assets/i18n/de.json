@@ -145,10 +145,19 @@
     }
   },
   "form": {
+    "allSaved": "Alles gespeichert",
+    "discard": "Änderungen verwerfen",
+    "leave": {
+      "confirm": "Verlassen",
+      "description": "Deine Änderungen auf dieser Seite gehen verloren.",
+      "title": "Seite verlassen, ohne zu speichern?"
+    },
     "passwordShow": {
       "hide": "{{general.password}} verbergen",
       "show": "{{general.password}} anzeigen"
     },
+    "sections": "Abschnitte dieses Formulars",
+    "unsaved": "Ungespeicherte Änderungen",
     "validation": {
       "domain": "Gib eine gültige Domain ein",
       "email": "Gib eine gültige {{general.emailAddress}} ein",
@@ -168,10 +177,11 @@
   "general": {
     "about": "Über",
     "activated": "Aktiviert",
+    "add": "Hinzufügen",
+    "addItem": "{{name}} hinzufügen",
     "admin": "Admin",
     "all": "Alle",
     "backupCode": "Backup-Code",
-    "backupCodes": "{{general.backupCode}}s",
     "body": "Body",
     "cancel": "Abbrechen",
     "checkResult": "Check-Ergebnis",
@@ -189,14 +199,14 @@
     "copied": "Kopiert!",
     "copy": "Kopieren",
     "createdAt": "Erstellt am",
+    "currentTime": "Aktuelle Zeit",
     "data": "Daten",
     "date": "Datum",
+    "days": "Tage",
     "default": "Standard",
     "delete": "Löschen",
-    "deleteSelection": "Auswahl {{general.delete}}en",
     "deleted": "Gelöscht",
     "description": "Beschreibung",
-    "disable": "Deaktivieren",
     "domainName": "Domain-Name",
     "domainNames": "Domain-Namen",
     "done": "Fertig",
@@ -204,7 +214,6 @@
     "edit": "Bearbeiten",
     "email": "E-Mail",
     "emailAddress": "E-Mail-Adresse",
-    "enable": "Aktivieren",
     "end": "Ende",
     "error": "Fehler",
     "footer": "Footer",
@@ -213,6 +222,17 @@
     "help": "Hilfe",
     "host": "Host",
     "hours": "Stunden",
+    "image": {
+      "error": "Das Bild konnte nicht hochgeladen werden.",
+      "hint": "Oder hierher ziehen. Bis zu 5 MB.",
+      "noImage": "Diese Datei ist kein Bild.",
+      "picture": "Bild",
+      "preview": "Vorschau des Bildes",
+      "remove": "Entfernen",
+      "replace": "Ersetzen",
+      "tooBig": "Das Bild darf nicht größer als 5 MB sein.",
+      "upload": "Bild hochladen"
+    },
     "info": "Info",
     "instance": "Instanz",
     "invite": "Einladen",
@@ -231,7 +251,6 @@
     "monitor": "Monitor",
     "monitors": "Monitore",
     "name": "Name",
-    "noDataAvailable": "Keine Daten verfügbar.",
     "noResults": "Keine Ergebnisse",
     "noResultsHint": "Nichts passt zu deinen Filtern.",
     "notActivated": "Nicht aktiviert",
@@ -239,10 +258,20 @@
     "notificationMethod": "Benachrichtigungsmethode",
     "notificationMethods": "Benachrichtigungsmethoden",
     "notifications": "Benachrichtigungen",
+    "off": "Aus",
+    "on": "Ein",
     "open": "Öffnen",
     "openMenu": "Menü öffnen",
     "options": "Optionen",
     "overview": "Übersicht",
+    "paginator": {
+      "first": "Erste Seite",
+      "last": "Letzte Seite",
+      "next": "Nächste Seite",
+      "of": "von",
+      "previous": "Vorherige Seite",
+      "rows": "Zeilen pro Seite"
+    },
     "password": "Passwort",
     "pause": "Pause",
     "permissions": "Berechtigungen",
@@ -255,13 +284,17 @@
     "public": "Öffentlich",
     "recycleBin": "Papierkorb",
     "redirecting": "Weiterleiten …",
+    "removeItem": "{{name}} entfernen",
     "resetFilters": "Filter zurücksetzen",
     "restore": "Wiederherstellen",
     "restoreSuccess": "Element(e) erfolgreich wiederhergestellt.",
     "role": "Rolle",
+    "roles": {
+      "ADMIN": "Admin",
+      "MEMBER": "Mitglied"
+    },
     "save": "Änderungen speichern",
     "search": "Suchen",
-    "secret": "Geheimnis",
     "security": "Sicherheit",
     "server": "Server",
     "sessions": "Sitzungen",
@@ -274,12 +307,17 @@
     "status": "Status",
     "statusPage": "Statusseite",
     "statusPages": "Statusseiten",
+    "suggestions": "Vorschläge:",
     "systemAdmin": "System-{{general.admin}}",
     "tags": "Tags",
     "team": "Team",
     "teams": "Teams",
-    "template": "Vorlage",
     "theme": "Design",
+    "themes": {
+      "dark": "Dunkel",
+      "light": "Hell",
+      "system": "System"
+    },
     "time": "Zeit",
     "timezone": "Zeitzone",
     "title": "Titel",
@@ -287,57 +325,92 @@
     "tooManyRequests": "Zu viele Anfragen. Bitte versuche es in ein paar Minuten erneut.",
     "totalDuration": "Gesamtdauer",
     "type": "Typ",
+    "undo": "Rückgängig",
     "url": "URL",
     "user": "Benutzer",
     "username": "Benutzername",
     "users": "Benutzer"
   },
   "instanceSettings": {
-    "editUser": "{{name}} bearbeiten",
+    "description": "Gilt für alle, die diese Instanz verwenden.",
+    "generalDescription": "Zeitzone und Anmeldung für die ganze Instanz.",
     "info": "{{general.instance}}-{{general.info}}",
-    "inviteUser": "{{general.user}} {{general.invite}}en",
+    "inviteUser": "Neuer Benutzer",
     "permissions": {
       "allowUsersToCreateApiTokens": "Benutzern erlauben, API-Tokens zu erstellen",
       "allowUsersToCreateApiTokensHint": "System-Admins können sie immer erstellen. Bestehende Tokens funktionieren weiter, wenn du das ausschaltest.",
-      "allowUsersToCreateTeams": "Benutzern erlauben, Teams zu erstellen"
+      "allowUsersToCreateTeams": "Benutzern erlauben, Teams zu erstellen",
+      "allowUsersToCreateTeamsHint": "System-Admins können immer Teams erstellen.",
+      "description": "Was Benutzer ohne Adminrechte dürfen."
     },
     "retention": {
-      "checkResult": "Check-Aufbewahrung",
-      "logs": "Log-Aufbewahrung",
+      "checkResult": "Prüfergebnisse aufbewahren",
+      "checkResultHint": "So weit reichen Verfügbarkeit und Ping-Diagramme zurück.",
+      "description": "Ältere Daten werden automatisch gelöscht, um Speicherplatz zu sparen.",
+      "logs": "Protokolle aufbewahren",
+      "logsHint": "Protokolle erklären, warum eine Prüfung fehlgeschlagen ist.",
       "title": "Datenaufbewahrung"
     },
-    "showNewVersionDialog": "Changelog-Badge nach Update anzeigen",
+    "showNewVersionDialog": "Neue Versionen ankündigen",
+    "showNewVersionDialogHint": "Nach einem Update sehen alle einen Hinweis mit den Neuerungen.",
     "sponsorship": {
+      "description": "poweruptime ist kostenlos. Sponsoren halten es am Leben.",
+      "enable": "Sponsoring nachschlagen",
+      "enableHint": "Dein Server fragt den GitHub-Sponsorenstatus bei einem Drittanbieter ab. Dieser kann die öffentliche IP-Adresse deines Servers sehen und speichern.",
       "failed": "GitHub-Sponsoring-Prüfung fehlgeschlagen.",
       "githubHandle": "GitHub-Benutzername",
-      "showBadge": "Unterstützer-Badge anzeigen",
+      "showBadge": "Unterstützer-Abzeichen anzeigen",
+      "showBadgeHint": "Alle auf dieser Instanz sehen eine kleine Krone neben ihrem Profil.",
       "success": "GitHub-Sponsoring erkannt. Vielen Dank!",
-      "warning": {
-        "1": "Bevor du die „Sponsoring“-Funktion aktivierst, lies bitte folgendes:",
-        "2": "Was passiert bei Aktivierung",
-        "3": "Dein Server kontaktiert eine Drittanbieter-API, um deinen GitHub-Sponsors-Status abzufragen.",
-        "4": "Dabei sieht und kann der Drittanbieter die öffentliche IP-Adresse deines Servers loggen."
-      }
+      "thanks": "Danke für deine Unterstützung"
     },
+    "system": {
+      "arch": "Architektur",
+      "description": "So ist dieser Server konfiguriert. Die Werte stammen aus seiner Umgebung und können hier nicht geändert werden.",
+      "features": "Funktionen und Limits",
+      "host": "Host",
+      "java": "Java",
+      "logLevel": "Log-Level",
+      "mail": "E-Mail",
+      "mailEnabled": "E-Mail-Versand",
+      "mailHost": "Mail-Host",
+      "mailPort": "Mail-Port",
+      "oauth": "OAuth-Anbieter",
+      "oauthEmpty": "Kein Anbieter konfiguriert. Alle melden sich mit einem Passwort an.",
+      "oauthGuide": "Anleitung",
+      "os": "Betriebssystem",
+      "osVersion": "Version des Betriebssystems",
+      "push": "Push-Benachrichtigungen",
+      "rateLimit": "Anfragelimit",
+      "rateLimitDuration": "Zeitraum des Anfragelimits",
+      "rateLimitTries": "Anfragen pro Zeitraum",
+      "runtime": "System",
+      "server": "Server",
+      "serverTime": "Serverzeit",
+      "startedAt": "Gestartet",
+      "swagger": "API-Dokumentation",
+      "tempNotifications": "Temporäre Benachrichtigungen"
+    },
+    "trustOAuthProviderMFA": "MFA von OAuth-Anbietern vertrauen",
+    "trustOAuthProviderMFAHint": "Überspringt unseren zweiten Faktor bei der Anmeldung über einen OAuth-Anbieter.",
     "versionCheck": {
       "adminMail": {
-        "everyone": "An alle Admins senden",
-        "title": "E-Mail-Benachrichtigungen",
+        "everyone": "An alle System-Admins senden",
+        "everyoneHint": "Ausschalten, um die Empfänger selbst festzulegen.",
+        "hint": "Sendet eine E-Mail, sobald ein Update verfügbar ist.",
+        "title": "Per E-Mail benachrichtigen",
         "to": {
-          "enter": "{{general.emailAddress}} eingeben",
-          "label": "E-Mail-Empfänger",
-          "new": "Neue {{general.emailAddress}}",
-          "remove": "{{emailAddress}} entfernen"
+          "label": "Empfänger"
         }
       },
-      "currentVersion": "Aktuelle Version",
+      "available": "Version {{version}} ist verfügbar",
+      "checkNow": "Jetzt prüfen",
+      "description": "Erfahre, wenn eine neue Version von poweruptime erscheint.",
+      "enable": "Nach neuen Versionen suchen",
+      "enableHint": "Dein Server fragt die neueste Version bei einem Drittanbieter ab. Dieser kann die öffentliche IP-Adresse deines Servers sehen und speichern.",
       "title": "Versionsprüfung",
-      "warning": {
-        "1": "Bevor du die „Versionsprüfung“ aktivierst, lies bitte folgendes:",
-        "2": "Was passiert bei Aktivierung",
-        "3": "Dein Server kontaktiert eine Drittanbieter-API, um die neueste Version abzufragen.",
-        "4": "Dabei sieht und kann der Drittanbieter die öffentliche IP-Adresse deines Servers loggen."
-      }
+      "upToDate": "Du verwendest die neueste Version",
+      "updateWith": "Aktualisieren mit"
     }
   },
   "maintenance": {
@@ -409,6 +482,7 @@
     "monitorsSearch": "Monitore suchen",
     "monitorsSelectAll": "Alle auswählen",
     "monitorsSelected": "{{count}} von {{total}} ausgewählt",
+    "new": "Neue Wartung",
     "noDetails": {
       "description": "Da hat jemand eine ganze Wartung geplant und kein einziges Wort dazu geschrieben. Mutig.",
       "title": "Keine Details vorhanden :("
@@ -464,36 +538,34 @@
   },
   "mfa": {
     "backupCodes": {
-      "description": "Speichere diese Codes an einem sicheren Ort"
+      "description": "Sie werden nur jetzt angezeigt. Jeder Code funktioniert einmal, falls du keinen Zugriff auf deine Authenticator-App hast.",
+      "done": "Ich habe sie gespeichert",
+      "title": "Speichere deine Backup-Codes"
     },
     "confirm": {
-      "confirm": "{{general.confirm}}en und aktivieren",
-      "description": "Scanne den QR-Code mit deiner Authenticator-App",
-      "label": "Verifizierungscode eingeben"
+      "confirm": "Einschalten",
+      "description": "Öffne deine Authenticator-App und füge ein neues Konto hinzu.",
+      "hint": "Deine App zeigt alle 30 Sekunden einen neuen Code.",
+      "label": "Verifizierungscode eingeben",
+      "manual": "Oder gib diesen Schlüssel von Hand ein:",
+      "scan": "QR-Code scannen",
+      "wrong": "Dieser Code ist falsch oder abgelaufen. Versuche den nächsten."
     },
-    "description": "Füge deinem Konto eine zusätzliche Sicherheitsebene hinzu",
+    "description": "Fragt zusätzlich zum Passwort nach einem Code von deinem Telefon.",
     "dialog": {
       "backupCode": "Backup-Code",
       "title": "Multi-Faktor-Code",
       "useBackupCode": "{{mfa.dialog.backupCode}} nutzen"
     },
     "disabled": {
-      "description": "Aktiviere 2FA, um dein Konto mit einer Authenticator-App zu sichern. Du musst einen QR-Code mit deiner bevorzugten App scannen.",
-      "setup": "{{mfa.mfa}} einrichten",
-      "title": "{{mfa.mfa}} deaktiviert."
+      "description": "Wer dein Passwort kennt, kann sich anmelden. Schütze dein Konto mit einer Authenticator-App.",
+      "setup": "Einrichten"
     },
     "enabled": {
-      "disable": "{{mfa.mfa}} {{general.disable}}n",
-      "info": {
-        "1": {
-          "description": "Dein Konto ist durch 2FA geschützt",
-          "title": "{{mfa.mfa}} {{general.enabled}}"
-        },
-        "2": {
-          "description": "{{general.backupCodes}} bereits angesehen",
-          "title": "{{general.backupCodes}} gespeichert"
-        }
-      }
+      "confirm": "Multi-Faktor-Authentifizierung ausschalten?",
+      "confirmDescription": "Dann reicht dein Passwort allein zur Anmeldung. Deine Backup-Codes funktionieren nicht mehr.",
+      "description": "Dein Konto ist durch deine Authenticator-App geschützt.",
+      "disable": "Ausschalten"
     },
     "mfa": "Multi-Faktor-Authentifizierung"
   },
@@ -506,6 +578,12 @@
       "SSL_CERTIFICATE": "SSL-Zertifikat"
     },
     "cloneSuccess": "{{general.monitor}} erfolgreich geklont",
+    "delete": {
+      "confirm": "Diesen Monitor löschen?",
+      "confirmDescription": "Die Prüfungen stoppen sofort. Du kannst ihn aus dem Papierkorb wiederherstellen.",
+      "deleted": "Monitor gelöscht.",
+      "restored": "Monitor {{name}} wiederhergestellt."
+    },
     "details": {
       "allChecks": "Alle {{general.checks}}",
       "automatic": "Automatisch",
@@ -553,42 +631,98 @@
     },
     "edit": {
       "create": "Neuer {{general.monitor}}",
+      "createDescription": "Wähle, was überwacht werden soll. Für alles andere gibt es sinnvolle Vorgaben.",
+      "created": "Monitor {{name}} erstellt.",
+      "delete": {
+        "description": "Die Prüfungen stoppen sofort und der Monitor verschwindet von den Statusseiten. Du kannst ihn aus dem Papierkorb wiederherstellen.",
+        "title": "Monitor löschen"
+      },
+      "descriptionPlaceholder": "Wofür ist er da und wer kümmert sich darum?",
       "dns": {
-        "matches": {
-          "label": "Übereinstimmungen",
-          "new": "Neue Übereinstimmung",
-          "remove": "{{match}} entfernen"
-        },
-        "server": "DNS-{{general.server}}"
+        "host": "Domain",
+        "matches": "Erwartete Einträge",
+        "matchesHint": "Alle müssen in der Antwort vorkommen. Ohne Angabe genügt es, dass ein Eintrag existiert.",
+        "server": "DNS-Server",
+        "serverHint": "Der Server, der gefragt wird.",
+        "type": "Eintragstyp"
       },
+      "error": "Der Monitor konnte nicht gespeichert werden. Bitte versuche es erneut.",
+      "failedChecks": "fehlgeschlagene Prüfungen",
       "http": {
-        "allowedStatusCodeRanges": {
-          "enter": "Status-Code-Bereich eingeben",
-          "inputRegexError": "Bitte folge dem Muster: „XXX – YYY“",
-          "inputStartBiggerThenEndError": "Der zweite Status-Code muss höher sein als der erste",
-          "new": "Neuer Status-Code-Bereich",
-          "rangeIncorrectError": "Status-Codes müssen zwischen 100 und 599 liegen",
-          "remove": "Status-Code-Bereich entfernen",
-          "title": "Erlaubte Status-Code-Bereiche"
+        "basicAuth": "Mit Benutzername und Passwort anmelden",
+        "basicAuthHint": "Verwendet die HTTP-Basic-Authentifizierung.",
+        "certificate": {
+          "description": "Wie wir mit dem TLS-Zertifikat des Servers umgehen.",
+          "title": "Zertifikat"
         },
-        "authType": "Auth-Typ",
-        "certificateExpiry": "Benachrichtigung bei Zertifikatsablauf",
-        "ignoreTLS": "TLS ignorieren",
+        "certificateExpiry": "Ablaufdatum prüfen",
+        "certificateExpiryHint": "Der Monitor gilt als ausgefallen, wenn das Zertifikat bald abläuft.",
+        "ignoreTLS": "Ungültige Zertifikate akzeptieren",
+        "ignoreTLSHint": "Für selbst signierte Zertifikate. Für öffentliche Websites nicht empfohlen.",
         "maxRedirects": {
-          "hint": "Leer lassen, um Weiterleitungen zu deaktivieren.",
-          "label": "Max-Redirects"
+          "hint": "Höchstens so vielen. Leer bedeutet, dass Weiterleitungen nicht gefolgt wird.",
+          "label": "Weiterleitungen folgen"
         },
-        "searchTerm": "{{general.search}}-Begriff"
+        "request": {
+          "description": "Was wir an den Server senden.",
+          "title": "Anfrage"
+        },
+        "response": {
+          "description": "Der Monitor gilt als ausgefallen, wenn die Antwort abweicht.",
+          "title": "Erwartete Antwort"
+        },
+        "searchTerm": "Text in der Antwort",
+        "searchTermHint": "Die Antwort muss diesen Text enthalten. Groß- und Kleinschreibung zählen.",
+        "statusCodes": {
+          "order": "Der zweite Statuscode darf nicht kleiner als der erste sein.",
+          "pattern": "Schreibe einen Bereich wie 200 - 299.",
+          "range": "Statuscodes liegen zwischen 100 und 599.",
+          "title": "Akzeptierte Statuscodes"
+        }
       },
-      "interval": "Intervall in {{unit}}",
+      "interval": "Prüfen alle",
+      "intervalUnit": "Einheit des Intervalls",
+      "memberHint": "Nur Team-Admins können diesen Monitor ändern.",
+      "namePlaceholder": "Firmenwebsite",
+      "notifications": {
+        "description": "Wer erfährt, wenn sich der Status ändert.",
+        "none": "Zu diesem Monitor wird niemand benachrichtigt."
+      },
+      "organize": {
+        "description": "Hilft dir, den Monitor wiederzufinden.",
+        "title": "Tags und Beschreibung"
+      },
       "pushUrl": "Push-{{general.url}}",
-      "resendAfter": "Benachrichtigungen erneut senden nach",
+      "pushUrlHint": "Rufe diese Adresse mindestens einmal pro Intervall auf. Bleibt der Aufruf aus, gilt der Monitor als ausgefallen.",
+      "resendAfter": "Erneut erinnern alle",
+      "resendAfterHint": "Solange der Monitor ausgefallen ist. Leer bedeutet nur einmal.",
       "retries": "Wiederholungen",
-      "selectTypeToContinue": "Wähle einen Typ, um fortzufahren",
-      "ssl": {
-        "validDaysLeft": "Mindestanzahl gültiger Tage"
+      "retriesHint": "Wie oft wir es erneut versuchen, bevor der Monitor als ausgefallen gilt. Leer bedeutet einmal.",
+      "saved": "Monitor gespeichert.",
+      "schedule": {
+        "description": "Wie oft wir nachsehen und wann etwas als ausgefallen gilt.",
+        "title": "Prüfungen"
       },
-      "upsideDown": "Umgedreht"
+      "ssl": {
+        "validDaysLeft": "So lange vor Ablauf warnen",
+        "validDaysLeftHint": "Leer bedeutet, dass erst nach dem Ablauf gewarnt wird."
+      },
+      "submit": "Monitor erstellen",
+      "target": {
+        "title": "Ziel"
+      },
+      "type": {
+        "description": "Du kannst das später ändern.",
+        "title": "Was möchtest du überwachen?"
+      },
+      "units": {
+        "days": "Tage",
+        "hours": "Stunden",
+        "minutes": "Minuten",
+        "seconds": "Sekunden"
+      },
+      "upsideDown": "Ergebnis umkehren",
+      "upsideDownHint": "Meldet ein Problem, wenn das Ziel erreichbar ist, zum Beispiel bei Ports, die geschlossen bleiben müssen."
     },
     "list": {
       "empty": {
@@ -603,8 +737,7 @@
     "selector": {
       "add": "Hinzufügen …",
       "list": "{{general.monitors}}-Liste",
-      "remove": "{{name}} entfernen",
-      "selected": "Ausgewählte {{general.monitors}}"
+      "remove": "{{name}} entfernen"
     },
     "status": {
       "down": "Offline",
@@ -612,17 +745,33 @@
       "paused": "Pausiert",
       "pending": "Ausstehend",
       "up": "Online"
+    },
+    "typeHint": {
+      "DNS": "Fragt eine Domain ab und vergleicht die Einträge.",
+      "HTTP": "Ruft eine Website oder API auf und prüft die Antwort.",
+      "PING": "Prüft, ob ein Port eines Servers erreichbar ist.",
+      "PUSH": "Wartet auf ein Signal deines Skripts oder Cronjobs.",
+      "SSL_CERTIFICATE": "Warnt dich, bevor ein Zertifikat abläuft."
     }
   },
   "nav": {
+    "allMonitors": "Alle Monitore",
+    "allTeams": "Alle Teams",
+    "breadcrumbs": "Pfad zur Seite",
     "dashboard": "Dashboard",
+    "description": "Seiten von poweruptime",
+    "feedback": "Feedback",
+    "forgetTeam": "{{name}} aus den zuletzt geöffneten Teams entfernen",
     "instanceSettings": "{{general.instance}}-{{general.settings}}",
-    "personalDashboard": "Persönliches {{nav.dashboard}}",
+    "recentTeams": "Zuletzt geöffnet",
     "teamSelect": {
       "personal": "Persönliches Konto",
       "select": "{{general.team}} auswählen"
     },
-    "toggle": "Seitennavigation umschalten"
+    "title": "Navigation",
+    "toggle": "Seitennavigation umschalten",
+    "updateAvailable": "Update verfügbar:",
+    "updated": "Auf {{version}} aktualisiert, alle Neuerungen"
   },
   "notFound": {
     "back": "Zurück",
@@ -650,40 +799,61 @@
         "url": "Apprise-{{general.url}}",
         "urlHelp": "Weitere Infos findest du [link:webhookHelpUrl]hier[/link]."
       },
-      "body": "Body-Vorlage",
+      "body": "Text",
       "create": "Neue {{general.notificationMethod}}",
+      "createDescription": "Darüber melden Monitore, wenn etwas ausfällt oder wieder läuft.",
+      "created": "{{name}} erstellt.",
+      "delete": {
+        "confirm": "{{name}} löschen?",
+        "confirmDescription": "Monitore senden darüber keine Nachrichten mehr. Du kannst sie aus dem Papierkorb wiederherstellen.",
+        "description": "Monitore, die sie verwenden, senden darüber keine Nachrichten mehr. Du kannst sie aus dem Papierkorb wiederherstellen.",
+        "title": "Benachrichtigungsmethode löschen"
+      },
+      "destination": {
+        "title": "Empfänger"
+      },
       "discord": {
         "displayName": "Anzeigename",
         "url": "Discord-Webhook-{{general.url}}",
         "urlHelp": "Weitere Infos findest du [link:webhookHelpUrl]hier[/link]. Alternativ: Server-Einstellungen → Integrationen → Webhooks → Neuer Webhook"
       },
-      "edit": "{{name}} bearbeiten",
+      "displayNameHint": "Wird als Absender der Nachricht angezeigt.",
       "email": {
-        "bcc": {
-          "enter": "BCC-{{general.emailAddress}} eingeben",
-          "new": "Neue BCC-{{general.emailAddress}}",
-          "remove": "BCC-{{emailAddress}} entfernen"
-        },
-        "cc": {
-          "enter": "CC-{{general.emailAddress}} eingeben",
-          "new": "Neue CC-{{general.emailAddress}}",
-          "remove": "CC-{{emailAddress}} entfernen"
-        },
-        "ignoreTLSErrors": "TLS-Fehler ignorieren",
-        "to": {
-          "enter": "{{general.emailAddress}} eingeben",
-          "new": "Neue {{general.emailAddress}}",
-          "remove": "{{emailAddress}} entfernen"
-        }
+        "encryption": "Verschlüsselung",
+        "ignoreTLSErrors": "Ungültige Zertifikate akzeptieren",
+        "ignoreTLSErrorsHint": "Für Mailserver mit selbst signiertem Zertifikat.",
+        "recipients": "Empfänger",
+        "server": "Mailserver",
+        "serverHint": "Der SMTP-Server, der die E-Mails versendet. Lass den Benutzernamen leer, wenn keine Anmeldung nötig ist."
       },
-      "selectTypeToContinue": "Wähle einen Typ, um fortzufahren",
+      "error": "Die Benachrichtigungsmethode konnte nicht gespeichert werden. Bitte versuche es erneut.",
+      "memberHint": "Nur Team-Admins können diese Benachrichtigungsmethode ändern.",
+      "monitors": {
+        "description": "Welche Monitore diese Benachrichtigungsmethode verwenden.",
+        "label": "Verwendet von"
+      },
+      "namePlaceholder": "Bereitschaftsteam",
+      "saveAndTest": "Speichern und Test senden",
+      "saved": "{{name}} gespeichert.",
+      "savedAndTested": "{{name}} gespeichert. Eine Testnachricht ist unterwegs.",
       "slack": {
         "displayName": "Autorenname",
         "url": "Slack-Webhook-{{general.url}}",
         "urlHelp": "Weitere Infos findest du [link:webhookHelpUrl]hier[/link]."
       },
-      "titleTemplate": "Titel-Vorlage",
-      "useByDefault": "Standardmäßig nutzen"
+      "submit": "Erstellen",
+      "template": {
+        "description": "Tippe !, um eine Variable einzufügen, zum Beispiel !monitorName.",
+        "preview": "Vorschau mit Beispielwerten",
+        "reset": "Auf Standard zurücksetzen",
+        "title": "Nachricht"
+      },
+      "titleTemplate": "Titel",
+      "type": {
+        "title": "Wie möchtest du benachrichtigt werden?"
+      },
+      "useByDefault": "Für neue Monitore vorauswählen",
+      "useByDefaultHint": "Du kannst sie bei jedem Monitor trotzdem entfernen."
     },
     "list": {
       "clone": "{{general.notificationMethod}} klonen",
@@ -695,35 +865,77 @@
         "recipient": "Empfänger: ",
         "via": " via "
       },
+      "empty": {
+        "createNotificationMethod": "Neue {{general.notificationMethod}}",
+        "description": "Du hast noch keine {{general.notificationMethods}} erstellt. Lege jetzt deine erste an.",
+        "openMonitors": "Zurück zu {{general.monitors}}",
+        "title": "Noch keine {{general.notificationMethods}}."
+      },
       "restoreSuccess": "{{name}} erfolgreich wiederhergestellt."
     },
     "selector": {
       "add": "Hinzufügen …",
       "list": "{{general.notificationMethods}}-Liste",
+      "noMatches": "Keine Treffer für „{{search}}“.",
       "remove": "{{name}} entfernen",
-      "selected": "Ausgewählte {{general.notificationMethods}}"
+      "typeToSearch": "Tippe, um zu suchen."
     },
     "sender": {
       "APPRISE": "Apprise",
       "DISCORD": "Discord",
       "EMAIL": "{{general.email}}",
       "SLACK": "Slack"
+    },
+    "senderHint": {
+      "APPRISE": "Erreicht viele weitere Dienste wie Telegram, Teams oder ntfy.",
+      "DISCORD": "Schreibt in einen Kanal deines Discord-Servers.",
+      "EMAIL": "Sendet eine E-Mail über deinen eigenen Mailserver.",
+      "SLACK": "Schreibt in einen Kanal deines Slack-Workspace."
     }
   },
   "profile": {
+    "account": {
+      "description": "Nur ein System-Admin kann deinen Namen ändern.",
+      "title": "Konto"
+    },
+    "apiTokensDescription": "Lass Skripte und Pipelines in deinem Namen arbeiten.",
+    "appearance": {
+      "description": "Gilt nur für diesen Browser und wird sofort gespeichert.",
+      "title": "Darstellung"
+    },
+    "description": "Dein Konto auf dieser Instanz.",
     "devThings": "Dev-Kram",
     "email": {
-      "current": "Aktuelle {{general.emailAddress}}",
+      "changedRecently": "Du kannst deine E-Mail-Adresse nur einmal in 3 Tagen ändern.",
+      "description": "Derzeit {{email}}. Wir senden zur Bestätigung einen Link an die neue Adresse.",
       "new": "Neue {{general.emailAddress}}",
-      "requestChange": "{{general.emailAddress}}-Änderung anfordern"
+      "passwordHint": "Bestätigt, dass du es bist.",
+      "rateLimit": "Zu viele Versuche. Versuche es in 3 Stunden erneut.",
+      "requestChange": "E-Mail-Adresse ändern",
+      "requested": "Wir haben einen Bestätigungslink an deine neue Adresse gesendet.",
+      "same": "Das ist bereits deine E-Mail-Adresse."
     },
     "password": {
       "currentPassword": "Aktuelles {{general.password}}",
-      "update": "{{general.password}} aktualisieren"
+      "description": "Verwende mindestens 6 Zeichen, die du nirgendwo sonst verwendest.",
+      "incorrect": "Das aktuelle Passwort ist falsch.",
+      "update": "{{general.password}} aktualisieren",
+      "updated": "Passwort aktualisiert."
     },
+    "securityDescription": "Wie du bei der Anmeldung zeigst, dass du es wirklich bist.",
     "sessions": {
-      "lastUsed": "Zuletzt genutzt"
+      "confirm": "Ausgewählte Geräte abmelden?",
+      "confirmDescription": "Dort ist eine neue Anmeldung nötig. Das kann auch das Gerät betreffen, das du gerade verwendest.",
+      "description": "Melde Geräte ab, die du nicht mehr verwendest oder nicht erkennst.",
+      "device": "Gerät",
+      "lastUsed": "Zuletzt genutzt",
+      "removeError": "Nicht alle Geräte konnten abgemeldet werden.",
+      "removed": "Abgemeldet.",
+      "select": "Sitzung {{name}} auswählen",
+      "selectAll": "Alle Sitzungen auswählen",
+      "signOutSelection": "Ausgewählte abmelden"
     },
+    "sessionsDescription": "Wo du gerade angemeldet bist.",
     "settings": "{{general.profile}}-{{general.settings}}"
   },
   "recycleBin": {
@@ -737,37 +949,72 @@
   "statusPage": {
     "edit": {
       "create": "Neue {{general.statusPage}}",
+      "createDescription": "Zeigt allen ohne Anmeldung, wie es deinen Diensten geht.",
+      "created": "{{name}} erstellt.",
+      "delete": {
+        "confirm": "{{name}} löschen?",
+        "confirmDescription": "Besucher können sie nicht mehr öffnen. Du kannst sie aus dem Papierkorb wiederherstellen.",
+        "description": "Die Seite ist nicht mehr erreichbar. Deine Monitore bleiben, und du kannst die Seite aus dem Papierkorb wiederherstellen.",
+        "title": "Statusseite löschen"
+      },
+      "deleted": "{{name}} gelöscht.",
       "domainNames": {
-        "enter": "{{general.domainName}} eingeben",
+        "description": "Öffnet die Statusseite direkt unter deiner eigenen Domain. Leite die Domain auf diesen poweruptime-Server.",
         "inUse": "Folgende Domain-Namen sind bereits vergeben: „{{domainNames}}“",
-        "new": "Neue {{general.domainName}}",
-        "remove": "{{domainName}} entfernen"
+        "title": "Eigene Domain"
       },
-      "edit": "{{name}} bearbeiten",
+      "error": "Die Statusseite konnte nicht gespeichert werden. Bitte versuche es erneut.",
       "group": {
-        "add": "{{general.group}} hinzufügen",
-        "minOne": "Mindestens eine {{general.group}} hinzufügen."
+        "add": "Gruppe hinzufügen",
+        "addDescription": "Beschreibung hinzufügen",
+        "description": "Gruppen erscheinen in dieser Reihenfolge auf der Seite. Ziehe sie, oder einen Monitor in eine andere Gruppe.",
+        "emptyDescription": "Monitore werden in Gruppen angezeigt, zum Beispiel eine für deine Website und eine für deine API.",
+        "emptyTitle": "Noch keine Gruppen",
+        "minOne": "Füge mindestens eine Gruppe mit Monitoren hinzu.",
+        "name": "Name der Gruppe",
+        "namePlaceholder": "Name der Gruppe, zum Beispiel Website",
+        "unnamed": "Gruppe ohne Namen"
       },
-      "image": "Bild ablegen",
+      "identity": {
+        "description": "Was Besucher zuerst sehen und wo sie die Seite finden.",
+        "namePlaceholder": "Beispiel Status",
+        "slug": "Adresse",
+        "slugFixed": "Die Adresse kann nicht geändert werden, damit bestehende Links weiter funktionieren.",
+        "slugHint": "Kleinbuchstaben, Zahlen und Bindestriche. Sie kann später nicht geändert werden.",
+        "title": "Name und Adresse"
+      },
+      "image": "Logo",
+      "memberHint": "Nur Team-Admins können diese Statusseite ändern.",
       "monitors": {
-        "add": "{{general.monitor}} hinzufügen …",
-        "empty": "Noch keine {{general.monitors}} hinzugefügt.",
-        "hide": "Monitore in Gruppen ausblenden",
+        "add": "Monitor hinzufügen",
+        "empty": "Noch keine Monitore in dieser Gruppe.",
         "search": {
           "noFound": "Keine {{general.monitors}} gefunden.",
           "noLeft": "Keine {{general.monitors}} übrig."
-        },
-        "show": "Monitore in Gruppen anzeigen"
+        }
       },
-      "slugInUse": "Slug bereits vergeben"
+      "moveItem": "{{name}} verschieben: ziehen oder Pfeiltasten verwenden",
+      "open": "Seite öffnen",
+      "previewHint": "Zeigt den gespeicherten Stand.",
+      "saved": "{{name}} gespeichert.",
+      "slugInUse": "Diese Adresse ist schon vergeben",
+      "submit": "Statusseite erstellen",
+      "texts": {
+        "description": "Optionale Texte rund um die Liste der Monitore.",
+        "descriptionHint": "Über den Monitoren, zum Beispiel worum es auf der Seite geht.",
+        "footerHint": "Am Ende der Seite, zum Beispiel Kontaktdaten.",
+        "title": "Texte"
+      }
     },
     "list": {
+      "deleteSuccess": "Statusseite gelöscht.",
       "empty": {
         "createStatusPage": "Neue {{general.statusPage}}",
         "description": "Du hast noch keine {{general.statusPages}} erstellt. Lege jetzt deine erste an.",
         "openMonitors": "Zurück zu {{general.monitors}}",
         "title": "Noch keine {{general.statusPages}}."
-      }
+      },
+      "restoreSuccess": "{{name}} wiederhergestellt."
     },
     "public": {
       "issues": "Einige Dienste haben Probleme.",
@@ -776,14 +1023,26 @@
     }
   },
   "tag": {
+    "color": "Farbe",
+    "colors": {
+      "BLUE": "Blau",
+      "GREEN": "Grün",
+      "PINK": "Rosa",
+      "RED": "Rot",
+      "YELLOW": "Gelb"
+    },
     "selector": {
-      "add": "Hinzufügen …",
+      "add": "Tag hinzufügen",
+      "addNew": "Drücke Enter, um diesen Tag zu erstellen.",
+      "color": "Farbe von {{name}} ändern",
       "list": "{{general.tags}}-Liste",
       "remove": "{{name}} entfernen",
-      "selected": "Ausgewählte {{general.tags}}"
+      "removed": "{{name}} entfernt",
+      "selected": "Tag suchen oder erstellen"
     }
   },
   "team": {
+    "apiTokensDescription": "Lass Skripte und Pipelines mit den Daten von {{name}} arbeiten.",
     "counts": {
       "down": "Offline-{{general.monitors}}",
       "maintenance": "{{general.monitors}} in Wartung",
@@ -792,29 +1051,118 @@
     },
     "create": {
       "create": "Neues {{general.team}}",
-      "description": "Du brauchst nur einen {{general.name}}, um loszulegen"
+      "created": "Team {{name}} erstellt.",
+      "description": "Ein Team teilt sich Monitore, Benachrichtigungsmethoden und Statusseiten. Danach kannst du andere einladen.",
+      "submit": "Team erstellen"
+    },
+    "delete": {
+      "confirm": "Team {{name}} löschen?",
+      "confirmDescription": "Seine Monitore stoppen und seine Statusseiten gehen für alle offline.",
+      "confirmUnnamed": "Dieses Team löschen?",
+      "deleted": "Team {{name}} gelöscht.",
+      "deletedUnnamed": "Team gelöscht.",
+      "description": "Monitore stoppen sofort und Statusseiten gehen offline. Später kann nur ein System-Admin das Team wiederherstellen.",
+      "restored": "Team {{name}} wiederhergestellt.",
+      "title": "Team löschen"
     },
     "edit": {
-      "description": "Verwalte deine Team-Einstellungen und -Konfiguration",
-      "edit": "Team-Einstellungen",
+      "description": "Alles, was für das ganze Team {{name}} gilt.",
       "openInvites": "{{general.open}}e {{general.invites}}"
     },
+    "identity": {
+      "description": "So erscheint das Team in der Seitenleiste und in Einladungen.",
+      "placeholder": "Plattform-Team",
+      "title": "Name und Bild"
+    },
     "invite": "Neues Mitglied {{general.invite}}n",
+    "inviteDialog": {
+      "add": "Weitere hinzufügen",
+      "description": "Sie erhalten eine E-Mail mit einem Link zum Beitreten. Dafür brauchen sie ein Konto auf dieser Instanz.",
+      "error": {
+        "alreadyInTeam": "Diese Person ist bereits Mitglied.",
+        "mailNotFound": "Niemand auf dieser Instanz verwendet diese Adresse.",
+        "personalTeam": "In ein persönliches Team kann niemand eingeladen werden.",
+        "rateLimitExceeded": "Diese Person wurde zu oft eingeladen. Versuche es in ein paar Tagen erneut.",
+        "unknownError": "Die Einladung konnte nicht gesendet werden. Bitte versuche es erneut."
+      },
+      "roles": "Admins können im Team alles ändern. Mitglieder können es ansehen.",
+      "sent": "Einladung an {{email}} gesendet."
+    },
+    "invitesDescription": "Sie treten dem Team bei, sobald sie den Link in ihrer E-Mail öffnen.",
+    "invitesEmpty": "Alle Eingeladenen sind bereits beigetreten.",
+    "memberHint": "Nur Team-Admins können diese Einstellungen ändern.",
+    "members": {
+      "creator": "Hat das Team erstellt",
+      "description": "Admins können im Team alles ändern. Mitglieder können es ansehen.",
+      "error": "Das Mitglied konnte nicht geändert werden. Bitte versuche es erneut.",
+      "pageDescription": "Wer in {{name}} mitarbeitet und wer eingeladen ist.",
+      "remove": "Entfernen",
+      "removeConfirm": "{{name}} aus dem Team entfernen?",
+      "removeConfirmDescription": "Der Zugriff endet sofort und die API-Tokens der Person für dieses Team funktionieren nicht mehr.",
+      "removeName": "{{name}} aus dem Team entfernen",
+      "removed": "{{name}} wurde aus dem Team entfernt.",
+      "roleChanged": "Rolle geändert.",
+      "roleOf": "Rolle von {{name}}",
+      "title": "Mitglieder",
+      "unavailable": "Keine Mitglieder zu verwalten",
+      "unavailableMember": "Nur Team-Admins können sehen und ändern, wer zum Team gehört.",
+      "unavailablePersonal": "Ein persönliches Team gehört nur einer Person.",
+      "you": "Du"
+    },
     "monitors": "{{monitorCount}} Monitor(s)",
+    "saveError": "Das Team konnte nicht geändert werden. Bitte versuche es erneut.",
+    "saved": "Team-Einstellungen gespeichert.",
     "search": "{{general.teams}} {{general.search}}en …",
+    "select": "{{name}} auswählen",
+    "selectAll": "Alle Teams auswählen",
+    "send": "Senden",
     "settings": {
       "invitedAt": "Eingeladen",
       "invitedBy": "Eingeladen von",
       "joinedAt": "Beigetreten",
       "noInvites": "Keine offenen Einladungen",
       "settings": "{{general.team}}-{{general.settings}}"
-    }
+    },
+    "timezoneDescription": "Gilt für Datum und Uhrzeit in den Benachrichtigungen dieses Teams."
   },
   "user": {
+    "access": {
+      "description": "So erhält der Benutzer ein Passwort.",
+      "invite": "Einladung per E-Mail senden",
+      "inviteHint": "Enthält ein Einmalpasswort. Der Benutzer ersetzt es bei der ersten Anmeldung.",
+      "keep": "Aktuelles Passwort behalten",
+      "keepHint": "Für den Benutzer ändert sich nichts.",
+      "password": "Passwort festlegen",
+      "passwordHint": "Es wird keine E-Mail gesendet, du gibst das Passwort selbst weiter.",
+      "reinvite": "Neue Einladung per E-Mail senden",
+      "reinviteHint": "Ersetzt das aktuelle Passwort durch ein Einmalpasswort und aktiviert das Konto.",
+      "title": "Anmeldung"
+    },
+    "create": {
+      "create": "Benutzer erstellen",
+      "created": "Benutzer {{name}} erstellt.",
+      "description": "Jeder Benutzer erhält ein persönliches Team. Danach kannst du ihn zu anderen Teams hinzufügen.",
+      "invite": "Einladung senden",
+      "invited": "Einladung an {{name}} gesendet."
+    },
     "edit": {
-      "forcePasswordChange": "Beim nächsten Login Passwort-Änderung erzwingen.",
-      "sendInviteEmail": "Einladungs-{{general.email}} senden",
-      "updatePassword": "Passwort aktualisieren"
-    }
+      "description": "Konto von {{email}}",
+      "forcePasswordChange": "Nach einem neuen Passwort fragen",
+      "forcePasswordChangeHint": "Der Benutzer muss bei der nächsten Anmeldung ein neues Passwort wählen.",
+      "saved": "{{name}} gespeichert."
+    },
+    "emailTaken": "Diese E-Mail-Adresse wird bereits verwendet.",
+    "permissions": {
+      "activated": "Kann sich anmelden",
+      "activatedHint": "Schalte dies aus, um das Konto zu sperren. Es wird nichts gelöscht.",
+      "adminHint": "Kann die Instanzeinstellungen, alle Benutzer und alle Teams ändern.",
+      "description": "Was der Benutzer auf dieser Instanz darf.",
+      "own": "Das ist dein eigenes Konto, deshalb kannst du dir diese Rechte nicht entziehen."
+    },
+    "person": {
+      "description": "Die E-Mail-Adresse dient auch zur Anmeldung.",
+      "title": "Person"
+    },
+    "saveError": "Der Benutzer konnte nicht gespeichert werden. Bitte versuche es erneut."
   }
 }

@@ -52,7 +52,7 @@ services:
       poweruptime-rabbitmq:
         condition: service_healthy
     environment:
-      POWERUPTIME_HOST: localhost:4300
+      POWERUPTIME_HOST: localhost:${UI_REVIEW_PORT:-4300}
       DATABASE_HOST: poweruptime-db
       DATABASE_PASSWORD: poweruptime
       RABBIT_HOST: poweruptime-rabbitmq
@@ -75,8 +75,8 @@ services:
       poweruptime-backend:
         condition: service_healthy
     environment:
-      POWERUPTIME_HOST: localhost:4300
+      POWERUPTIME_HOST: localhost:${UI_REVIEW_PORT:-4300}
     healthcheck:
       interval: 3s
     ports:
-      - '127.0.0.1:4300:4200'
+      - '127.0.0.1:${UI_REVIEW_PORT:-4300}:4200'

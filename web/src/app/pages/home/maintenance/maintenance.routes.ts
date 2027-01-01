@@ -5,6 +5,7 @@ import {MaintenanceStore} from './maintenance.store';
 export const ROUTES: Routes = [
   {
     path: 'new',
+    data: {breadcrumb: 'maintenance.new'},
     providers: [MaintenanceStore],
     loadComponent: () => import('./maintenance-edit.page').then((c) => c.MaintenanceEditPage),
   },

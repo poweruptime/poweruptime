@@ -3,7 +3,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Injector,
   Input,
+  afterNextRender,
   inject,
   output,
   signal,
@@ -27,10 +29,15 @@ export abstract class AbstractModelEditFormComponent<
   lumber = loggerOf('AModelEditForm');
 
   fb = inject(FormBuilder);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   readonly submitCreate = output<CreateDTOType>();
 
   readonly submitUpdate = output<UpdateDTOType>();
+
+  /** Leave the page, or show the saved values again */
+  readonly discard = output();
 
   isCreating = signal(true);
   protected readonly disableInputFocus: boolean = false;
@@ -68,12 +75,29 @@ export abstract class AbstractModelEditFormComponent<
   }
 
   submit(): void {
+    if (this.form.invalid) {
+      this.showErrors();
+      return;
+    }
+
     const formValue = this.overrideRawValue(this.form.getRawValue());
     if (this.isCreating()) {
       this.submitCreate.emit(formValue as CreateDTOType);
       return;
     }
     this.submitUpdate.emit(formValue as UpdateDTOType);
+  }
+
+  /** Explains everything that is missing and shows the first one */
+  protected showErrors(): void {
+    this.form.markAllAsTouched();
+    afterNextRender(
+      () =>
+        this.host
+          .querySelector('hlm-field-error:not([hidden])')
+          ?.parentElement?.scrollIntoView({block: 'center'}),
+      {injector: this.injector},
+    );
   }
 
   reset(): void {

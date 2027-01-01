@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, inject} from '@angular/core';
 
 import {TranslocoPipe} from '@jsverse/transloco';
 import {HlmBreadcrumbImports} from '@spartan-ng/helm/breadcrumb';
@@ -12,29 +12,41 @@ import {VersionCheckBadge} from './version-check-badge';
 
 @Component({
   template: `
-    <header class="flex h-16 shrink-0 items-center justify-between gap-2">
-      <div class="flex items-center gap-2 px-4">
+    <header class="flex h-16 shrink-0 items-center justify-between gap-4">
+      <div class="flex min-w-0 items-center gap-2 sm:px-2">
+        <!-- The directive adds the icon and the text -->
+        <!-- eslint-disable-next-line @angular-eslint/template/elements-content -->
         <button
           id="sidebar-trigger"
           [attr.data-sidebar-open]="isSidebarOpen()"
+          [srOnlyText]="'nav.toggle' | transloco"
           type="button"
-          hlmSidebarTrigger>
-          <span class="sr-only">{{ 'nav.toggle' | transloco }}</span>
-        </button>
+          hlmSidebarTrigger></button>
         @let _breadcrumbs = breadcrumbs();
 
         @if (_breadcrumbs.length > 0) {
-          <hlm-separator class="mr-2 data-[orientation=vertical]:h-4" orientation="vertical" />
-          <nav hlmBreadcrumb>
-            <ol hlmBreadcrumbList>
-              @for (breadcrumb of _breadcrumbs; track breadcrumb.label) {
-                <li class="hidden sm:block" hlmBreadcrumbItem>
-                  <a [link]="breadcrumb.url" hlmBreadcrumbLink>
-                    {{ breadcrumb.label | transloco }}
-                  </a>
+          <hlm-separator
+            class="me-2 data-vertical:h-4 data-vertical:self-center"
+            orientation="vertical" />
+          <nav class="min-w-0" [aria-label]="'nav.breadcrumbs' | transloco" hlmBreadcrumb>
+            <ol class="flex-nowrap" hlmBreadcrumbList>
+              @for (breadcrumb of _breadcrumbs; track breadcrumb.url) {
+                <!-- Phones only have space for the current page and the one above it -->
+                @let isHidden = $index < _breadcrumbs.length - 2;
+                <li
+                  class="min-w-0"
+                  [class.max-sm:hidden]="isHidden"
+                  [class.shrink-0]="breadcrumb.label && !$last"
+                  hlmBreadcrumbItem>
+                  @let text = breadcrumb.label ? (breadcrumb.label | transloco) : breadcrumb.text;
+                  @if ($last) {
+                    <span class="truncate" hlmBreadcrumbPage>{{ text }}</span>
+                  } @else {
+                    <a class="truncate" [link]="breadcrumb.url" hlmBreadcrumbLink>{{ text }}</a>
+                  }
                 </li>
                 @if (!$last) {
-                  <li class="hidden sm:block" hlmBreadcrumbSeparator></li>
+                  <li class="shrink-0" [class.max-sm:hidden]="isHidden" hlmBreadcrumbSeparator></li>
                 }
               }
             </ol>
@@ -42,7 +54,7 @@ import {VersionCheckBadge} from './version-check-badge';
         }
       </div>
 
-      <div class="flex items-center gap-2 px-4">
+      <div class="flex shrink-0 items-center gap-2 sm:px-2">
         @if (changelogStore.newVersionChangelogAvailable()) {
           <pu-changelog-badge />
         } @else {
@@ -72,5 +84,8 @@ export class SiteHeader {
 
   protected readonly breadcrumbs = inject(BreadcrumbService).breadcrumbs;
   protected readonly profileRole = inject(ProfileStore).role;
-  protected readonly isSidebarOpen = inject(HlmSidebarService).openMobile;
+  private readonly sidebar = inject(HlmSidebarService);
+  protected readonly isSidebarOpen = computed(() =>
+    this.sidebar.isMobile() ? this.sidebar.openMobile() : this.sidebar.open(),
+  );
 }

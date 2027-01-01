@@ -145,10 +145,19 @@
     }
   },
   "form": {
+    "allSaved": "All changes saved",
+    "discard": "Discard changes",
+    "leave": {
+      "confirm": "Leave",
+      "description": "Your changes on this page will be lost.",
+      "title": "Leave without saving?"
+    },
     "passwordShow": {
       "hide": "Hide {{general.password}} text",
       "show": "Show {{general.password}} text"
     },
+    "sections": "Sections of this form",
+    "unsaved": "Unsaved changes",
     "validation": {
       "domain": "Enter a valid domain",
       "email": "Enter a valid {{general.emailAddress}}",
@@ -168,10 +177,11 @@
   "general": {
     "about": "About",
     "activated": "Activated",
+    "add": "Add",
+    "addItem": "Add {{name}}",
     "admin": "Admin",
     "all": "All",
     "backupCode": "Backup Code",
-    "backupCodes": "{{general.backupCode}}s",
     "body": "Request Body",
     "cancel": "Cancel",
     "checkResult": "Check result",
@@ -179,7 +189,6 @@
     "checks": "Checks",
     "clear": "Clear",
     "close": "Close",
-    "configuration": "Configuration",
     "confirm": "Confirm",
     "confirmDelete": "Confirm deletion?",
     "confirmRestore": {
@@ -190,14 +199,14 @@
     "copied": "Copied!",
     "copy": "Copy",
     "createdAt": "Created At",
+    "currentTime": "Current time",
     "data": "Data",
     "date": "Date",
+    "days": "Days",
     "default": "Default",
     "delete": "Delete",
-    "deleteSelection": "{{general.delete}} Selection",
     "deleted": "Deleted",
     "description": "Description",
-    "disable": "Disable",
     "domainName": "Domain Name",
     "domainNames": "Domain Names",
     "done": "Done",
@@ -205,7 +214,6 @@
     "edit": "Edit",
     "email": "E-Mail",
     "emailAddress": "E-Mail address",
-    "enable": "Enable",
     "end": "End",
     "error": "Error",
     "footer": "Footer",
@@ -214,6 +222,17 @@
     "help": "Help",
     "host": "Host",
     "hours": "Hours",
+    "image": {
+      "error": "The picture could not be uploaded.",
+      "hint": "Or drop it here. Up to 5 MB.",
+      "noImage": "This file is not an image.",
+      "picture": "Picture",
+      "preview": "Preview of the picture",
+      "remove": "Remove",
+      "replace": "Replace",
+      "tooBig": "The picture must not be larger than 5 MB.",
+      "upload": "Upload picture"
+    },
     "info": "Info",
     "instance": "Instance",
     "invite": "Invite",
@@ -232,7 +251,6 @@
     "monitor": "Monitor",
     "monitors": "Monitors",
     "name": "Name",
-    "noDataAvailable": "No data available.",
     "noResults": "No results",
     "noResultsHint": "Nothing matches your filters.",
     "notActivated": "Not activated",
@@ -240,10 +258,20 @@
     "notificationMethod": "Notification method",
     "notificationMethods": "Notification methods",
     "notifications": "Notifications",
+    "off": "Off",
+    "on": "On",
     "open": "Open",
     "openMenu": "Open menu",
     "options": "Options",
     "overview": "Overview",
+    "paginator": {
+      "first": "First page",
+      "last": "Last page",
+      "next": "Next page",
+      "of": "of",
+      "previous": "Previous page",
+      "rows": "Rows per page"
+    },
     "password": "Password",
     "pause": "Pause",
     "permissions": "Permissions",
@@ -256,14 +284,18 @@
     "public": "Public",
     "recycleBin": "Recycle Bin",
     "redirecting": "Redirecting...",
+    "removeItem": "Remove {{name}}",
     "reset": "Reset",
     "resetFilters": "Reset filters",
     "restore": "Restore",
     "restoreSuccess": "Successfully restored item(s).",
     "role": "Role",
+    "roles": {
+      "ADMIN": "Admin",
+      "MEMBER": "Member"
+    },
     "save": "Save Changes",
     "search": "Search",
-    "secret": "Secret",
     "security": "Security",
     "send": "Send",
     "server": "Server",
@@ -277,12 +309,17 @@
     "status": "Status",
     "statusPage": "Status Page",
     "statusPages": "Status Pages",
+    "suggestions": "Suggestions:",
     "systemAdmin": "System {{general.admin}}",
     "tags": "Tags",
     "team": "Team",
     "teams": "Teams",
-    "template": "Template",
     "theme": "Theme",
+    "themes": {
+      "dark": "Dark",
+      "light": "Light",
+      "system": "System"
+    },
     "time": "Time",
     "timezone": "Timezone",
     "title": "Title",
@@ -290,58 +327,92 @@
     "tooManyRequests": "Too many requests. Please try again in a few minutes.",
     "totalDuration": "Total Duration",
     "type": "Type",
+    "undo": "Undo",
     "url": "URL",
     "user": "User",
     "username": "Username",
     "users": "Users"
   },
   "instanceSettings": {
-    "editUser": "Edit {{name}}",
+    "description": "Applies to everyone who uses this instance.",
+    "generalDescription": "Time zone and sign-in defaults for the whole instance.",
     "info": "{{general.instance}} {{general.info}}",
-    "inviteUser": "{{general.invite}} {{general.user}}",
+    "inviteUser": "New user",
     "permissions": {
       "allowUsersToCreateApiTokens": "Allow users to create API tokens",
       "allowUsersToCreateApiTokensHint": "System admins can always create them. Existing tokens keep working if you turn this off.",
-      "allowUsersToCreateTeams": "Allow users to create teams"
+      "allowUsersToCreateTeams": "Allow users to create teams",
+      "allowUsersToCreateTeamsHint": "System admins can always create teams.",
+      "description": "What users without admin rights are allowed to do."
     },
     "retention": {
-      "checkResult": "Check retention",
-      "logs": "Logs retention",
-      "title": "Data Retention"
+      "checkResult": "Keep check results for",
+      "checkResultHint": "Uptime and ping charts reach back this far.",
+      "description": "Older data is deleted automatically to save disk space.",
+      "logs": "Keep logs for",
+      "logsHint": "Logs explain why a single check failed.",
+      "title": "Data retention"
     },
-    "showNewVersionDialog": "Show new version changelog badge after update",
+    "showNewVersionDialog": "Announce new versions",
+    "showNewVersionDialogHint": "After an update, everyone sees a badge with a link to the changelog.",
     "sponsorship": {
+      "description": "poweruptime is free. Sponsors keep it going.",
+      "enable": "Look up your sponsorship",
+      "enableHint": "Your server asks a third-party service for the GitHub sponsor status. That service can see and log the public IP address of your server.",
       "failed": "GitHub Sponsorship check failed.",
       "githubHandle": "GitHub Username",
-      "showBadge": "Show Supporter Badge",
+      "showBadge": "Show supporter badge",
+      "showBadgeHint": "Everyone on this instance sees a small crown next to their profile.",
       "success": "GitHub Sponsorship detected. Thank you very much!",
-      "warning": {
-        "1": "Before you enable the “Sponsorship” feature, please read the following:",
-        "2": "What happens when you enable it",
-        "3": "Your server will contact a third-party API to retrieve your GitHub Sponsors status.",
-        "4": "In doing so, the third-party service will see and may log your server’s public IP address."
-      }
+      "thanks": "Thank you for your support"
     },
-    "trustOAuthProviderMFA": "Disable {{mfa.mfa}} check for OAuth providers",
+    "system": {
+      "arch": "Architecture",
+      "description": "How this server is configured. These values come from its environment and can't be changed here.",
+      "features": "Features and limits",
+      "host": "Host",
+      "java": "Java",
+      "logLevel": "Log level",
+      "mail": "Email",
+      "mailEnabled": "Sending emails",
+      "mailHost": "Mail host",
+      "mailPort": "Mail port",
+      "oauth": "OAuth providers",
+      "oauthEmpty": "No provider is configured. Everyone signs in with a password.",
+      "oauthGuide": "Setup guide",
+      "os": "Operating system",
+      "osVersion": "OS version",
+      "push": "Push notifications",
+      "rateLimit": "Rate limit",
+      "rateLimitDuration": "Rate limit window",
+      "rateLimitTries": "Requests per window",
+      "runtime": "System",
+      "server": "Server",
+      "serverTime": "Server time",
+      "startedAt": "Started",
+      "swagger": "API documentation",
+      "tempNotifications": "Temporary notifications"
+    },
+    "trustOAuthProviderMFA": "Trust the MFA of OAuth providers",
+    "trustOAuthProviderMFAHint": "Skips our own second factor when someone signs in with an OAuth provider.",
     "versionCheck": {
       "adminMail": {
-        "everyone": "Send to all Admins",
-        "title": "Mail Notifications",
+        "everyone": "Send to all system admins",
+        "everyoneHint": "Turn this off to choose the recipients yourself.",
+        "hint": "Sends one email when an update is available.",
+        "title": "Notify by email",
         "to": {
-          "enter": "Enter{{general.emailAddress}}",
-          "label": "Mail Recipients",
-          "new": "New {{general.emailAddress}}",
-          "remove": "Remove {{emailAddress}}"
+          "label": "Recipients"
         }
       },
-      "currentVersion": "Current version",
-      "title": "Version Check",
-      "warning": {
-        "1": "Before you enable the “Version Check” feature, please read the following:",
-        "2": "What happens when you enable it",
-        "3": "Your server will contact a third-party API to retrieve the latest version.",
-        "4": "In doing so, the third-party service will see and may log your server’s public IP address."
-      }
+      "available": "Version {{version}} is available",
+      "checkNow": "Check now",
+      "description": "Find out when a new version of poweruptime is released.",
+      "enable": "Check for new versions",
+      "enableHint": "Your server asks a third-party service for the latest version. That service can see and log the public IP address of your server.",
+      "title": "Version check",
+      "upToDate": "You are using the latest version",
+      "updateWith": "Update it with"
     }
   },
   "maintenance": {
@@ -413,6 +484,7 @@
     "monitorsSearch": "Search monitors",
     "monitorsSelectAll": "Select all",
     "monitorsSelected": "{{count}} of {{total}} selected",
+    "new": "New maintenance",
     "noDetails": {
       "description": "Someone planned a whole maintenance and didn't write a single word about it. Bold move.",
       "title": "No details provided :("
@@ -468,36 +540,34 @@
   },
   "mfa": {
     "backupCodes": {
-      "description": "Save these codes in a secure location"
+      "description": "They are only shown now. Each code works once if you lose access to your authenticator app.",
+      "done": "I saved them",
+      "title": "Save your backup codes"
     },
     "confirm": {
-      "confirm": "{{general.confirm}} and enable",
-      "description": "Scan the QR code with your authenticator app",
-      "label": "Enter verification code"
+      "confirm": "Turn on",
+      "description": "Open your authenticator app and add a new account.",
+      "hint": "Your app shows a new code every 30 seconds.",
+      "label": "Enter verification code",
+      "manual": "Or enter this key by hand:",
+      "scan": "Scan the QR code",
+      "wrong": "This code is wrong or expired. Try the next one."
     },
-    "description": "Add an extra layer of security to your account",
+    "description": "Asks for a code from your phone in addition to your password.",
     "dialog": {
       "backupCode": "Backup code",
       "title": "Multi-factor code",
       "useBackupCode": "Use {{mfa.dialog.backupCode}}"
     },
     "disabled": {
-      "description": "Enable 2FA to secure your account with an authenticator app. You'll need to scan a QR code with your preferred authentication app.",
-      "setup": "Setup {{mfa.mfa}}",
-      "title": "{{mfa.mfa}} disabled."
+      "description": "Anyone who knows your password can sign in. Protect your account with an authenticator app.",
+      "setup": "Set up"
     },
     "enabled": {
-      "disable": "{{general.disable}} {{mfa.mfa}}",
-      "info": {
-        "1": {
-          "description": "Your account is protected with 2FA",
-          "title": "{{mfa.mfa}} {{general.enabled}}"
-        },
-        "2": {
-          "description": "{{general.backupCodes}} already viewed",
-          "title": "{{general.backupCodes}} saved"
-        }
-      }
+      "confirm": "Turn off multi-factor authentication?",
+      "confirmDescription": "Your password alone is then enough to sign in. Your backup codes stop working.",
+      "description": "Your account is protected by your authenticator app.",
+      "disable": "Turn off"
     },
     "mfa": "Multi-factor authentication"
   },
@@ -510,6 +580,12 @@
       "SSL_CERTIFICATE": "SSL Certificate"
     },
     "cloneSuccess": "Successfully cloned the {{general.monitor}}",
+    "delete": {
+      "confirm": "Delete this monitor?",
+      "confirmDescription": "Checks stop right away. You can restore it from the recycle bin.",
+      "deleted": "Monitor deleted.",
+      "restored": "Monitor {{name}} restored."
+    },
     "details": {
       "allChecks": "All {{general.checks}}",
       "automatic": "Automatic",
@@ -555,43 +631,98 @@
     },
     "edit": {
       "create": "New {{general.monitor}}",
+      "createDescription": "Choose what to watch. Everything else has sensible defaults.",
+      "created": "Monitor {{name}} created.",
+      "delete": {
+        "description": "Checks stop right away and the monitor disappears from status pages. You can restore it from the recycle bin.",
+        "title": "Delete monitor"
+      },
+      "descriptionPlaceholder": "What is it for, and who takes care of it?",
       "dns": {
-        "matches": {
-          "enter": "Enter match",
-          "label": "Matches",
-          "new": "New match",
-          "remove": "remove {{match}}"
-        },
-        "server": "DNS-{{general.server}}"
+        "host": "Domain",
+        "matches": "Expected records",
+        "matchesHint": "All of them have to be in the answer. Without any, it is enough that a record exists.",
+        "server": "DNS server",
+        "serverHint": "The server that is asked.",
+        "type": "Record type"
       },
+      "error": "The monitor could not be saved. Please try again.",
+      "failedChecks": "failed checks",
       "http": {
-        "allowedStatusCodeRanges": {
-          "enter": "Enter status code range",
-          "inputRegexError": "Please follow the pattern: 'XXX - YYY'",
-          "inputStartBiggerThenEndError": "The second status code has to be higher than the first one",
-          "new": "e.g. 200 - 299",
-          "rangeIncorrectError": "Status codes have to be in the range of 100 - 599",
-          "remove": "Remove status code range",
-          "title": "Allowed Status Code Range"
+        "basicAuth": "Sign in with a username and password",
+        "basicAuthHint": "Uses HTTP basic authentication.",
+        "certificate": {
+          "description": "How we treat the TLS certificate of the server.",
+          "title": "Certificate"
         },
-        "authType": "Auth-Type",
-        "certificateExpiry": "Certificate Expiry Notification",
-        "ignoreTLS": "Ignore TLS",
+        "certificateExpiry": "Check the expiry date",
+        "certificateExpiryHint": "The monitor counts as down when the certificate is about to expire.",
+        "ignoreTLS": "Accept invalid certificates",
+        "ignoreTLSHint": "For self-signed certificates. Not recommended for public websites.",
         "maxRedirects": {
-          "hint": "Leave blank to disable redirect.",
-          "label": "Max-Redirects"
+          "hint": "At most this many. Empty means that redirects are not followed.",
+          "label": "Follow redirects"
         },
-        "searchTerm": "{{general.search}} term"
+        "request": {
+          "description": "What we send to the server.",
+          "title": "Request"
+        },
+        "response": {
+          "description": "The monitor is down when the answer differs.",
+          "title": "Expected answer"
+        },
+        "searchTerm": "Text in the answer",
+        "searchTermHint": "The answer has to contain this text. Upper and lower case matter.",
+        "statusCodes": {
+          "order": "The second status code must not be lower than the first one.",
+          "pattern": "Write a range like 200 - 299.",
+          "range": "Status codes are between 100 and 599.",
+          "title": "Accepted status codes"
+        }
       },
-      "interval": "Interval in {{unit}}",
+      "interval": "Check every",
+      "intervalUnit": "Unit of the interval",
+      "memberHint": "Only team admins can change this monitor.",
+      "namePlaceholder": "Company website",
+      "notifications": {
+        "description": "Who is told when the status changes.",
+        "none": "Nobody is notified about this monitor."
+      },
+      "organize": {
+        "description": "Helps you to find the monitor again.",
+        "title": "Tags and description"
+      },
       "pushUrl": "Push {{general.url}}",
-      "resendAfter": "Resend notifications after",
+      "pushUrlHint": "Call this address at least once per interval. If the call is missing, the monitor counts as down.",
+      "resendAfter": "Remind again every",
+      "resendAfterHint": "While the monitor stays down. Empty means only once.",
       "retries": "Retries",
-      "selectTypeToContinue": "Please select a type to continue",
-      "ssl": {
-        "validDaysLeft": "Minimum valid days"
+      "retriesHint": "How often we try again before the monitor counts as down. Empty means once.",
+      "saved": "Monitor saved.",
+      "schedule": {
+        "description": "How often we look, and when something counts as down.",
+        "title": "Checks"
       },
-      "upsideDown": "Upside down"
+      "ssl": {
+        "validDaysLeft": "Warn this long before it expires",
+        "validDaysLeftHint": "Empty means that it only warns once it has expired."
+      },
+      "submit": "Create monitor",
+      "target": {
+        "title": "Target"
+      },
+      "type": {
+        "description": "You can change this later.",
+        "title": "What do you want to monitor?"
+      },
+      "units": {
+        "days": "days",
+        "hours": "hours",
+        "minutes": "minutes",
+        "seconds": "seconds"
+      },
+      "upsideDown": "Invert the result",
+      "upsideDownHint": "Reports a problem when the target can be reached, for example for ports that must stay closed."
     },
     "list": {
       "empty": {
@@ -606,8 +737,7 @@
     "selector": {
       "add": "Add...",
       "list": "{{general.monitors}} list",
-      "remove": "remove {{name}}",
-      "selected": "Selected {{general.monitors}}"
+      "remove": "remove {{name}}"
     },
     "status": {
       "down": "Down",
@@ -615,17 +745,33 @@
       "paused": "Paused",
       "pending": "Pending",
       "up": "Up"
+    },
+    "typeHint": {
+      "DNS": "Looks up a domain and compares the records.",
+      "HTTP": "Requests a website or an API and checks the answer.",
+      "PING": "Checks whether a port of a server can be reached.",
+      "PUSH": "Waits for a signal from your script or cron job.",
+      "SSL_CERTIFICATE": "Warns you before a certificate expires."
     }
   },
   "nav": {
+    "allMonitors": "All monitors",
+    "allTeams": "All teams",
+    "breadcrumbs": "Breadcrumbs",
     "dashboard": "Dashboard",
+    "description": "Pages of poweruptime",
+    "feedback": "Feedback",
+    "forgetTeam": "Remove {{name}} from recent teams",
     "instanceSettings": "Instance {{general.settings}}",
-    "personalDashboard": "Personal {{nav.dashboard}}",
+    "recentTeams": "Recent teams",
     "teamSelect": {
       "personal": "Personal Account",
       "select": "Select a {{general.team}}"
     },
-    "toggle": "Toggle side nav"
+    "title": "Navigation",
+    "toggle": "Toggle side nav",
+    "updateAvailable": "Update available:",
+    "updated": "Updated to {{version}}, see what's new"
   },
   "notFound": {
     "back": "Go back",
@@ -653,40 +799,61 @@
         "url": "Apprise {{general.url}}",
         "urlHelp": "Find more information [link:webhookHelpUrl]here[/link]."
       },
-      "body": "Body template",
+      "body": "Text",
       "create": "New {{general.notificationMethod}}",
+      "createDescription": "Monitors use it to tell you when something goes down or recovers.",
+      "created": "{{name}} created.",
+      "delete": {
+        "confirm": "Delete {{name}}?",
+        "confirmDescription": "Monitors stop sending messages this way. You can restore it from the recycle bin.",
+        "description": "Monitors that use it stop sending messages this way. You can restore it from the recycle bin.",
+        "title": "Delete notification method"
+      },
+      "destination": {
+        "title": "Destination"
+      },
       "discord": {
         "displayName": "Display name",
         "url": "Discord Webhook {{general.url}}",
         "urlHelp": "Find more information [link:webhookHelpUrl]here[/link]. Alternatively, you can get this by going to Server Settings -> Integrations -> View Webhooks -> New Webhook"
       },
-      "edit": "Edit {{name}}",
+      "displayNameHint": "Shown as the sender of the message.",
       "email": {
-        "bcc": {
-          "enter": "Enter BCC {{general.emailAddress}}",
-          "new": "New BCC {{general.emailAddress}}",
-          "remove": "Remove BCC {{emailAddress}}"
-        },
-        "cc": {
-          "enter": "Enter CC {{general.emailAddress}}",
-          "new": "New CC {{general.emailAddress}}",
-          "remove": "Remove CC {{emailAddress}}"
-        },
-        "ignoreTLSErrors": "Ignore TLS errors",
-        "to": {
-          "enter": "Enter {{general.emailAddress}}",
-          "new": "New {{general.emailAddress}}",
-          "remove": "Remove {{emailAddress}}"
-        }
+        "encryption": "Encryption",
+        "ignoreTLSErrors": "Accept invalid certificates",
+        "ignoreTLSErrorsHint": "For mail servers with a self-signed certificate.",
+        "recipients": "Recipients",
+        "server": "Mail server",
+        "serverHint": "The SMTP server that sends the emails. Leave the username empty if it needs no sign-in."
       },
-      "selectTypeToContinue": "Please select a type to continue",
+      "error": "The notification method could not be saved. Please try again.",
+      "memberHint": "Only team admins can change this notification method.",
+      "monitors": {
+        "description": "Which monitors use this notification method.",
+        "label": "Used by"
+      },
+      "namePlaceholder": "On-call team",
+      "saveAndTest": "Save and send a test",
+      "saved": "{{name}} saved.",
+      "savedAndTested": "{{name}} saved. A test message is on its way.",
       "slack": {
         "displayName": "Author name",
         "url": "Slack Webhook {{general.url}}",
         "urlHelp": "Find more information [link:webhookHelpUrl]here[/link]."
       },
-      "titleTemplate": "Title template",
-      "useByDefault": "Use by default"
+      "submit": "Create",
+      "template": {
+        "description": "Type ! to insert a variable, for example !monitorName.",
+        "preview": "Preview with sample values",
+        "reset": "Reset to default",
+        "title": "Message"
+      },
+      "titleTemplate": "Title",
+      "type": {
+        "title": "How do you want to be notified?"
+      },
+      "useByDefault": "Preselect for new monitors",
+      "useByDefaultHint": "You can still remove it from each monitor."
     },
     "list": {
       "cloneSuccess": "Successfully cloned the {{general.notificationMethod}}.",
@@ -706,30 +873,66 @@
     "selector": {
       "add": "Add...",
       "list": "{{general.notificationMethods}} list",
+      "noMatches": "No matches for “{{search}}”.",
       "remove": "remove {{name}}",
-      "selected": "Selected {{general.notificationMethods}}"
+      "typeToSearch": "Type to search."
     },
     "sender": {
       "APPRISE": "Apprise",
       "DISCORD": "Discord",
       "EMAIL": "{{general.email}}",
       "SLACK": "Slack"
+    },
+    "senderHint": {
+      "APPRISE": "Reaches many other services such as Telegram, Teams or ntfy.",
+      "DISCORD": "Posts into a channel of your Discord server.",
+      "EMAIL": "Sends an email through your own mail server.",
+      "SLACK": "Posts into a channel of your Slack workspace."
     }
   },
   "profile": {
+    "account": {
+      "description": "Only a system admin can change your name.",
+      "title": "Account"
+    },
+    "apiTokensDescription": "Let scripts and pipelines act on your behalf.",
+    "appearance": {
+      "description": "Applies to this browser only and is saved immediately.",
+      "title": "Appearance"
+    },
+    "description": "Your account on this instance.",
     "devThings": "Dev things",
     "email": {
-      "current": "Current {{general.emailAddress}}",
+      "changedRecently": "You can only change your email address once in 3 days.",
+      "description": "Currently {{email}}. We send a link to the new address to confirm it.",
       "new": "New {{general.emailAddress}}",
-      "requestChange": "Request {{general.emailAddress}} change"
+      "passwordHint": "Confirms that it is you.",
+      "rateLimit": "Too many attempts. Try again in 3 hours.",
+      "requestChange": "Change email address",
+      "requested": "We sent a confirmation link to your new address.",
+      "same": "This is already your email address."
     },
     "password": {
       "currentPassword": "Current {{general.password}}",
-      "update": "Update {{general.password}}"
+      "description": "Use at least 6 characters that you don't use anywhere else.",
+      "incorrect": "The current password is wrong.",
+      "update": "Update {{general.password}}",
+      "updated": "Password updated."
     },
+    "securityDescription": "How you prove that it is really you who signs in.",
     "sessions": {
-      "lastUsed": "Last used"
+      "confirm": "Sign out the selected devices?",
+      "confirmDescription": "They have to sign in again. This may include the device you are using now.",
+      "description": "Sign out devices that you don't use anymore or don't recognize.",
+      "device": "Device",
+      "lastUsed": "Last used",
+      "removeError": "Could not sign out all devices.",
+      "removed": "Signed out.",
+      "select": "Select session {{name}}",
+      "selectAll": "Select all sessions",
+      "signOutSelection": "Sign out selected"
     },
+    "sessionsDescription": "Where you are signed in right now.",
     "settings": "{{general.profile}} {{general.settings}}"
   },
   "recycleBin": {
@@ -743,37 +946,72 @@
   "statusPage": {
     "edit": {
       "create": "New {{general.statusPage}}",
+      "createDescription": "Shows everyone how your services are doing, without signing in.",
+      "created": "{{name}} created.",
+      "delete": {
+        "confirm": "Delete {{name}}?",
+        "confirmDescription": "Visitors can't open it anymore. You can restore it from the recycle bin.",
+        "description": "The page is no longer reachable. Your monitors stay, and you can restore the page from the recycle bin.",
+        "title": "Delete status page"
+      },
+      "deleted": "{{name}} deleted.",
       "domainNames": {
-        "enter": "Enter {{general.domainName}}",
+        "description": "Opens the status page directly under your own domain. Point the domain to this poweruptime server.",
         "inUse": "Following domain names are already taken: \"{{domainNames}}\"",
-        "new": "New {{general.domainName}}",
-        "remove": "Remove {{domainName}}"
+        "title": "Own domain"
       },
-      "edit": "Edit {{name}}",
+      "error": "The status page could not be saved. Please try again.",
       "group": {
-        "add": "Add {{general.group}}",
-        "minOne": "Add at least one {{general.group}}."
+        "add": "Add group",
+        "addDescription": "Add description",
+        "description": "Groups appear on the page in this order. Drag them, or a monitor into another group.",
+        "emptyDescription": "Monitors are shown in groups, for example one for your website and one for your API.",
+        "emptyTitle": "No groups yet",
+        "minOne": "Add at least one group with monitors.",
+        "name": "Name of the group",
+        "namePlaceholder": "Name of the group, for example Website",
+        "unnamed": "Group without a name"
       },
-      "image": "Drop a image",
+      "identity": {
+        "description": "What visitors see first and where they find the page.",
+        "namePlaceholder": "Example status",
+        "slug": "Address",
+        "slugFixed": "The address can't be changed, so that existing links keep working.",
+        "slugHint": "Lowercase letters, numbers and dashes. It can't be changed later.",
+        "title": "Name and address"
+      },
+      "image": "Logo",
+      "memberHint": "Only team admins can change this status page.",
       "monitors": {
-        "add": "Add {{general.monitor}}...",
-        "empty": "No {{general.monitors}} added yet.",
-        "hide": "Hide monitors in groups",
+        "add": "Add monitor",
+        "empty": "No monitors in this group yet.",
         "search": {
           "noFound": "No {{general.monitors}} found.",
           "noLeft": "No {{general.monitors}} left."
-        },
-        "show": "Show {{general.monitors}} in groups"
+        }
       },
-      "slugInUse": "Slug already taken"
+      "moveItem": "Move {{name}}: drag it or use the arrow keys",
+      "open": "Open page",
+      "previewHint": "Shows the saved version.",
+      "saved": "{{name}} saved.",
+      "slugInUse": "This address is already taken",
+      "submit": "Create status page",
+      "texts": {
+        "description": "Optional texts around the list of monitors.",
+        "descriptionHint": "Above the monitors, for example what the page is about.",
+        "footerHint": "At the end of the page, for example contact details.",
+        "title": "Texts"
+      }
     },
     "list": {
+      "deleteSuccess": "Status page deleted.",
       "empty": {
         "createStatusPage": "New {{general.statusPage}}",
         "description": "You haven't created any {{general.statusPages}} yet. Get started by adding your first one.",
         "openMonitors": "Back to {{general.monitors}}",
         "title": "No {{general.statusPages}} yet."
-      }
+      },
+      "restoreSuccess": "{{name}} restored."
     },
     "public": {
       "issues": "Some services experience issues.",
@@ -782,14 +1020,26 @@
     }
   },
   "tag": {
+    "color": "Color",
+    "colors": {
+      "BLUE": "Blue",
+      "GREEN": "Green",
+      "PINK": "Pink",
+      "RED": "Red",
+      "YELLOW": "Yellow"
+    },
     "selector": {
-      "add": "Add...",
+      "add": "Add tag",
+      "addNew": "Press Enter to create this tag.",
+      "color": "Change the color of {{name}}",
       "list": "{{general.tags}} list",
-      "remove": "remove {{name}}",
-      "selected": "Selected {{general.tags}}"
+      "remove": "Remove {{name}}",
+      "removed": "{{name}} removed",
+      "selected": "Find or create a tag"
     }
   },
   "team": {
+    "apiTokensDescription": "Let scripts and pipelines work with the data of {{name}}.",
     "counts": {
       "down": "Down {{general.monitors}}",
       "maintenance": "{{general.monitors}} in maintenance",
@@ -798,16 +1048,70 @@
     },
     "create": {
       "create": "New {{general.team}}",
-      "description": "You only need a {{general.name}} to start"
+      "created": "Team {{name}} created.",
+      "description": "A team shares monitors, notification methods and status pages. You can invite others afterwards.",
+      "submit": "Create team"
+    },
+    "delete": {
+      "confirm": "Delete the team {{name}}?",
+      "confirmDescription": "Its monitors stop and its status pages go offline for everyone.",
+      "confirmUnnamed": "Delete this team?",
+      "deleted": "Team {{name}} deleted.",
+      "deletedUnnamed": "Team deleted.",
+      "description": "Monitors stop right away and status pages go offline. Only a system admin can restore the team later.",
+      "restored": "Team {{name}} restored.",
+      "title": "Delete team"
     },
     "edit": {
-      "description": "Manage your team preferences and configuration",
-      "edit": "Team Settings",
+      "description": "Everything that applies to the whole team {{name}}.",
       "openInvites": "{{general.open}} {{general.invites}}"
     },
+    "identity": {
+      "description": "How the team appears in the sidebar and in invitations.",
+      "placeholder": "Platform team",
+      "title": "Name and picture"
+    },
     "invite": "{{general.invite}} a new member",
+    "inviteDialog": {
+      "add": "Add another",
+      "description": "They get an email with a link to join. They need an account on this instance.",
+      "error": {
+        "alreadyInTeam": "This person is already a member.",
+        "mailNotFound": "Nobody on this instance uses this address.",
+        "personalTeam": "Nobody can be invited to a personal team.",
+        "rateLimitExceeded": "This person was invited too often. Try again in a few days.",
+        "unknownError": "The invitation could not be sent. Please try again."
+      },
+      "roles": "Admins can change everything in the team. Members can look at it.",
+      "sent": "Invitation sent to {{email}}."
+    },
+    "invitesDescription": "They join the team when they open the link in their email.",
+    "invitesEmpty": "Everyone you invited has already joined.",
+    "memberHint": "Only team admins can change these settings.",
+    "members": {
+      "creator": "Created the team",
+      "description": "Admins can change everything in the team. Members can look at it.",
+      "error": "The member could not be changed. Please try again.",
+      "pageDescription": "Who works in {{name}} and who is invited.",
+      "remove": "Remove",
+      "removeConfirm": "Remove {{name}} from the team?",
+      "removeConfirmDescription": "They lose access right away and their API tokens for this team stop working.",
+      "removeName": "Remove {{name}} from the team",
+      "removed": "{{name}} was removed from the team.",
+      "roleChanged": "Role changed.",
+      "roleOf": "Role of {{name}}",
+      "title": "Members",
+      "unavailable": "No members to manage",
+      "unavailableMember": "Only team admins can see and change who belongs to the team.",
+      "unavailablePersonal": "A personal team belongs to one person only.",
+      "you": "You"
+    },
     "monitors": "{{monitorCount}} Monitor(s)",
+    "saveError": "The team could not be changed. Please try again.",
+    "saved": "Team settings saved.",
     "search": "{{general.search}} {{general.teams}}...",
+    "select": "Select {{name}}",
+    "selectAll": "Select all teams",
     "send": "{{general.send}} {{general.invite}}",
     "settings": {
       "invitedAt": "Invited",
@@ -815,13 +1119,47 @@
       "joinedAt": "Joined",
       "noInvites": "No open invites",
       "settings": "{{general.team}} settings"
-    }
+    },
+    "timezoneDescription": "Dates and times in the notifications of this team use it."
   },
   "user": {
+    "access": {
+      "description": "How the user gets a password.",
+      "invite": "Send an invitation by email",
+      "inviteHint": "Contains a one-time password. The user replaces it at the first sign-in.",
+      "keep": "Keep the current password",
+      "keepHint": "Nothing changes for the user.",
+      "password": "Set a password",
+      "passwordHint": "No email is sent, you pass on the password yourself.",
+      "reinvite": "Send a new invitation by email",
+      "reinviteHint": "Replaces the current password with a one-time password and activates the account.",
+      "title": "Sign-in"
+    },
+    "create": {
+      "create": "Create user",
+      "created": "User {{name}} created.",
+      "description": "Every user gets a personal team. You can add them to other teams afterwards.",
+      "invite": "Send invitation",
+      "invited": "Invitation sent to {{name}}."
+    },
     "edit": {
-      "forcePasswordChange": "Force password change on next login",
-      "sendInviteEmail": "Send invite {{general.email}}",
-      "updatePassword": "Update password"
-    }
+      "description": "Account of {{email}}",
+      "forcePasswordChange": "Ask for a new password",
+      "forcePasswordChangeHint": "The user has to choose a new password at the next sign-in.",
+      "saved": "{{name}} saved."
+    },
+    "emailTaken": "Someone already uses this email address.",
+    "permissions": {
+      "activated": "Can sign in",
+      "activatedHint": "Turn this off to lock the account. Nothing is deleted.",
+      "adminHint": "Can change the instance settings, all users and all teams.",
+      "description": "What the user may do on this instance.",
+      "own": "This is your own account, so you can't take these away from yourself."
+    },
+    "person": {
+      "description": "The email address is also used to sign in.",
+      "title": "Person"
+    },
+    "saveError": "The user could not be saved. Please try again."
   }
 }

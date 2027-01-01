@@ -21,7 +21,11 @@ import {NavUser} from './nav-user';
 @Component({
   template: `
     <div hlmSidebarWrapper>
-      <hlm-sidebar variant="inset">
+      <hlm-sidebar
+        [srOnlySheetTitle]="'nav.title' | transloco"
+        [srOnlySheetDescription]="'nav.description' | transloco"
+        collapsible="icon"
+        variant="inset">
         <hlm-sidebar-header>
           <ul hlmSidebarMenu>
             <li hlmSidebarMenuItem>
@@ -29,6 +33,7 @@ import {NavUser} from './nav-user';
               @let selectedTeam = selectedTeamStore.selectedTeam();
               <pu-team-select [teamId]="_teamId" (teamIdChange)="navigateToTeamDashboard($event)">
                 <button
+                  [tooltip]="selectedTeam?.name ?? ('nav.teamSelect.select' | transloco)"
                   type="button"
                   hlmSidebarMenuButton
                   closeMobileSidebarOnClick="false"
@@ -64,6 +69,12 @@ import {NavUser} from './nav-user';
                     @if (_teamId) {
                       @if (selectedTeamStore.selectedTeam(); as selectedTeam) {
                         <span class="truncate font-medium">{{ selectedTeam.name }}</span>
+                        <span class="text-muted-foreground truncate text-xs">
+                          {{
+                            (selectedTeam.role === 'ADMIN' ? 'general.admin' : 'general.member')
+                              | transloco
+                          }}
+                        </span>
                       } @else {
                         <span class="truncate text-xs">{{ 'general.loading' | transloco }}</span>
                       }
@@ -82,16 +93,17 @@ import {NavUser} from './nav-user';
         </hlm-sidebar-header>
 
         <hlm-sidebar-content>
+          @if (selectedTeamStore.selectedTeam(); as selectedTeam) {
+            <nav-project-detail [teamId]="selectedTeam.id" />
+          }
           <nav-main />
           <nav-teams />
-          @if (selectedTeamStore.selectedTeam(); as selectedTeam) {
-            <nav-project-detail [selectedTeam]="selectedTeam" />
-          }
           <nav-secondary class="mt-auto" />
         </hlm-sidebar-content>
         <hlm-sidebar-footer>
           <pu-nav-user />
         </hlm-sidebar-footer>
+        <button [aria-label]="'nav.toggle' | transloco" type="button" hlmSidebarRail></button>
       </hlm-sidebar>
       <ng-content />
     </div>

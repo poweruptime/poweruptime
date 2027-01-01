@@ -15,6 +15,7 @@ export interface Choice {
 @Component({
   template: `
     <hlm-radio-group
+      [attr.aria-labelledby]="labelledby()"
       [class]="twoColumns() ? 'sm:grid-cols-2' : ''"
       [disabled]="isDisabled()"
       [value]="value()"
@@ -23,12 +24,21 @@ export interface Choice {
       @for (choice of choices(); track choice.value) {
         <label class="hover:bg-muted/50 cursor-pointer" [for]="id + choice.value" hlmFieldLabel>
           <hlm-field orientation="horizontal">
-            <hlm-radio class="mt-px" [inputId]="id + choice.value" [value]="choice.value">
+            <hlm-radio
+              class="mt-px"
+              [aria-describedby]="id + choice.value + '-hint'"
+              [aria-labelledby]="id + choice.value + '-title'"
+              [inputId]="id + choice.value"
+              [value]="choice.value">
               <hlm-radio-indicator indicator />
             </hlm-radio>
             <hlm-field-content>
-              <span hlmFieldTitle>{{ choice.label | transloco }}</span>
-              <p hlmFieldDescription>{{ choice.hint | transloco }}</p>
+              <span [id]="id + choice.value + '-title'" hlmFieldTitle>
+                {{ choice.label | transloco }}
+              </span>
+              <p [id]="id + choice.value + '-hint'" hlmFieldDescription>
+                {{ choice.hint | transloco }}
+              </p>
             </hlm-field-content>
           </hlm-field>
         </label>
@@ -47,6 +57,8 @@ export class ChoiceCards implements ControlValueAccessor {
 
   readonly choices = input.required<readonly Choice[]>();
   readonly twoColumns = input(false);
+  /** Id of the element that asks the question */
+  readonly labelledby = input<string>();
 
   protected readonly id = `choice-${ChoiceCards.nextId++}-`;
   protected readonly value = signal('');

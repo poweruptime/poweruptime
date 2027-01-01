@@ -1,5 +1,8 @@
 import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
 
+import {TranslocoPipe} from '@jsverse/transloco';
+import {HlmSkeletonImports} from '@spartan-ng/helm/skeleton';
+
 import {BackendType} from '@app/api';
 import {
   InstanceSettingsGeneralForm,
@@ -8,6 +11,7 @@ import {
   InstanceSettingsSponsorshipForm,
   InstanceSettingsVersionCheckForm,
 } from '@app/components/instance-settings';
+import {PageHeader} from '@app/components/settings';
 import {
   InstanceAvailableTimezonesStore,
   InstanceSettingsStore,
@@ -17,24 +21,15 @@ import {
 
 @Component({
   template: `
-    @if (instanceSettingsStore.settings(); as settings) {
-      <div class="mb-8">
-        <h1 class="text-foreground text-3xl font-bold tracking-tight">Settings</h1>
-        <p class="text-muted-foreground mt-2">
-          Manage your application preferences and configuration
-        </p>
-      </div>
-
-      <div class="grid gap-6 lg:grid-cols-2">
+    <pu-page-header
+      [title]="'nav.instanceSettings' | transloco"
+      [description]="'instanceSettings.description' | transloco" />
+    <div class="grid gap-6">
+      @if (instanceSettingsStore.settings(); as settings) {
         <pu-instance-settings-general-form
           [availableTimezones]="instanceAvailableTimezonesStore.availableTimezones()"
           [settings]="settings"
           (submitCreate)="submitGeneralForm($event)" />
-
-        <pu-instance-settings-version-check-form
-          [isLoading]="instanceSettingsVersionCheckStore.isPending()"
-          [settings]="settings"
-          (submitSettings)="submitVersionCheck($event)" />
 
         <pu-instance-settings-permissions-form
           [settings]="settings"
@@ -44,16 +39,30 @@ import {
           [settings]="settings"
           (submitCreate)="submitRetentionForm($event)" />
 
+        <pu-instance-settings-version-check-form
+          class="scroll-mt-4"
+          id="version-check"
+          [isLoading]="instanceSettingsVersionCheckStore.isPending()"
+          [settings]="settings"
+          (submitSettings)="submitVersionCheck($event)" />
+
         <pu-instance-settings-sponsorship-form
           [isLoading]="instanceSettingsSupportStore.isPending()"
           [settings]="settings"
           (submitCreate)="submitSponsorshipForm($event)" />
-      </div>
-    }
+      } @else {
+        <hlm-skeleton class="h-72 w-full rounded-xl" />
+        <hlm-skeleton class="h-56 w-full rounded-xl" />
+        <hlm-skeleton class="h-56 w-full rounded-xl" />
+      }
+    </div>
   `,
   selector: 'pu-instance-settings-overview-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TranslocoPipe,
+    PageHeader,
+    HlmSkeletonImports,
     InstanceSettingsGeneralForm,
     InstanceSettingsRetentionForm,
     InstanceSettingsPermissionsForm,

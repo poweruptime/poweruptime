@@ -1,6 +1,5 @@
 import {ChangeDetectionStrategy, Component, computed, inject} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
-import {ReactiveFormsModule} from '@angular/forms';
 
 import {TranslocoPipe} from '@jsverse/transloco';
 import {HlmFieldImports} from '@spartan-ng/helm/field';
@@ -12,36 +11,35 @@ import {MonitorEditFormDataService} from './monitor-edit-form-data.service';
 
 @Component({
   template: `
-    <div class="flex flex-col gap-4" [formGroup]="pushDataFormGroup">
-      <hlm-field class="col-span-8">
-        <label hlmFieldLabel for="url">{{ 'monitor.edit.pushUrl' | transloco }}</label>
-        <div hlmInputGroup>
-          <input id="url" [value]="pushUrl()" hlmInputGroupInput readonly type="url" />
-          <div hlmInputGroupAddon align="inline-end">
-            <pu-copy-icon-button [content]="pushUrl()" />
-          </div>
+    <hlm-field>
+      <label for="pushUrl" hlmFieldLabel>{{ 'monitor.edit.pushUrl' | transloco }}</label>
+      <div hlmInputGroup>
+        <input
+          class="font-mono text-xs"
+          id="pushUrl"
+          [value]="pushUrl()"
+          hlmInputGroupInput
+          readonly
+          type="url" />
+        <div hlmInputGroupAddon align="inline-end">
+          <pu-copy-icon-button [content]="pushUrl()" />
         </div>
-      </hlm-field>
-    </div>
+      </div>
+      <p hlmFieldDescription>{{ 'monitor.edit.pushUrlHint' | transloco }}</p>
+    </hlm-field>
   `,
   selector: 'pu-monitor-edit-form-push-data',
-  imports: [
-    CopyIconButton,
-    ReactiveFormsModule,
-    TranslocoPipe,
-    HlmInputGroupImports,
-    HlmFieldImports,
-  ],
+  imports: [CopyIconButton, TranslocoPipe, HlmInputGroupImports, HlmFieldImports],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MonitorEditFormPushData {
-  pushDataFormGroup = inject(MonitorEditFormDataService).pushDataFormGroup;
-
-  pushId = toSignal(this.pushDataFormGroup.controls['pushId'].valueChanges, {
-    initialValue: this.pushDataFormGroup.controls['pushId'].value,
+  private readonly pushIdControl = inject(MonitorEditFormDataService).pushDataFormGroup.controls
+    .pushId;
+  private readonly pushId = toSignal(this.pushIdControl.valueChanges, {
+    initialValue: this.pushIdControl.value,
   });
 
-  pushUrl = computed(
+  protected readonly pushUrl = computed(
     () =>
       `https://${window.location.host}/api/v1/public/push/${this.pushId()}?status=UP&title=OK&message=&pingMs=`,
   );

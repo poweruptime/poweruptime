@@ -1,33 +1,34 @@
 import {ChangeDetectionStrategy, Component, computed, inject, input} from '@angular/core';
 
 import {TranslocoPipe} from '@jsverse/transloco';
-import {HlmCardImports} from '@spartan-ng/helm/card';
 
+import {TableEmpty} from '@app/components';
+import {SettingsCard} from '@app/components/settings';
 import {TeamInvitesStore} from '@app/services';
 
 import {TeamInviteTable} from './team-invite-table';
-import {TeamInvitesEmpty} from './team-invites-empty.component';
 
 @Component({
   template: `
-    <section class="flex flex-col gap-6" hlmCard>
+    <pu-settings-card
+      [title]="'team.edit.openInvites' | transloco"
+      [description]="'team.invitesDescription' | transloco"
+      icon="lucideMail">
+      <!-- The table sets the sorting of the store, so it stays even if there is nothing to show -->
+      <div [class.hidden]="teamInvitesStore.isEmpty()"><pu-team-invite-table /></div>
       @if (teamInvitesStore.isEmpty()) {
-        <div hlmCardContent>
-          <pu-team-invites-empty [teamId]="teamId()" />
-        </div>
-      } @else {
-        <div hlmCardHeader>
-          <h3 hlmCardTitle>{{ 'team.edit.openInvites' | transloco }}</h3>
-        </div>
-        <div hlmCardContent>
-          <pu-team-invite-table />
-        </div>
+        <!-- t(team.settings.noInvites, team.invitesEmpty) i(lucideMailCheck) -->
+        <pu-table-empty
+          class="mt-0"
+          description="team.invitesEmpty"
+          icon="lucideMailCheck"
+          title="team.settings.noInvites" />
       }
-    </section>
+    </pu-settings-card>
   `,
   selector: 'pu-team-invite-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, HlmCardImports, TeamInviteTable, TeamInvitesEmpty],
+  imports: [TranslocoPipe, SettingsCard, TableEmpty, TeamInviteTable],
 })
 export class TeamInviteList {
   protected readonly teamInvitesStore = inject(TeamInvitesStore);

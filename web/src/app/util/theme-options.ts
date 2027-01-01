@@ -1,6 +1,7 @@
 import {Theme} from 'dfx-theme';
 
 /**
+ * t(general.themes.system, general.themes.light, general.themes.dark)
  * i(bootstrapLaptop)
  * i(bootstrapSunFill)
  * i(bootstrapMoonStarsFill)
@@ -8,17 +9,14 @@ import {Theme} from 'dfx-theme';
 export const themeOptions = [
   {
     value: 'system',
-    viewValue: 'System/Default',
     icon: 'bootstrapLaptop',
   },
   {
     value: 'light',
-    viewValue: 'Light',
     icon: 'bootstrapSunFill',
   },
   {
     value: 'dark',
-    viewValue: 'Dark',
     icon: 'bootstrapMoonStarsFill',
   },
-] satisfies {value: Theme; viewValue: string; icon: string}[];
+] satisfies {value: Theme; icon: string}[];

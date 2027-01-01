@@ -1,4 +1,5 @@
 import {inject} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {FormControl, NonNullableFormBuilder, Validators} from '@angular/forms';
 
 import {createInjectable} from 'ngxtension/create-injectable';
@@ -105,6 +106,20 @@ export const MonitorEditFormDataService = createInjectable(
         [Validators.maxLength(Database.MAX_BASIC_AUTH_LENGTH)],
       ],
     });
+
+    // The server can't sign in with one of them only
+    httpDataFormGroup.controls.authType.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((authType) => {
+        for (const control of [
+          httpDataFormGroup.controls.basicAuthDataUsername,
+          httpDataFormGroup.controls.basicAuthDataPassword,
+        ]) {
+          if (authType) control.addValidators(Validators.required);
+          else control.removeValidators(Validators.required);
+          control.updateValueAndValidity();
+        }
+      });
 
     const pingDataFormGroup = fb.group({
       ...baseCheckerProperties,

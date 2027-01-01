@@ -2,7 +2,6 @@ export * from './check-result';
 export * from './monitor-card-list';
 export * from './uptime-timeline';
 export * from './edit-form/monitor-edit-form';
-export * from './edit-form/monitor-edit-form-placeholder';
 export * from './monitor-list';
 export * from './monitor-status';
 export * from './monitors-empty';

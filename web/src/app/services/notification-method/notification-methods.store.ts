@@ -90,7 +90,7 @@ export const NotificationMethodsStore = signalStore(
 
                   toast.success(translate('notificationMethod.list.deleteSuccess'), {
                     action: {
-                      label: 'Undo',
+                      label: translate('general.undo'),
                       onClick: () =>
                         api
                           .delete('/v1/notification-method/{id}/undo', {params: {path: {id}}})

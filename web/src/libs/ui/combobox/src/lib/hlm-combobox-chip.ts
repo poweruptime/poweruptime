@@ -21,7 +21,7 @@ import {HlmComboboxChipRemove} from './hlm-combobox-chip-remove';
     <ng-content />
 
     @if (showRemove()) {
-      <button hlmComboboxChipRemove>
+      <button [attr.aria-label]="removeLabel()" hlmComboboxChipRemove>
         <ng-icon name="lucideX" />
       </button>
     }
@@ -29,6 +29,9 @@ import {HlmComboboxChipRemove} from './hlm-combobox-chip-remove';
 })
 export class HlmComboboxChip {
   public readonly showRemove = input<boolean, BooleanInput>(true, {transform: booleanAttribute});
+
+  /** What screen readers say for the button that removes the chip */
+  public readonly removeLabel = input<string>();
 
   constructor() {
     classes(

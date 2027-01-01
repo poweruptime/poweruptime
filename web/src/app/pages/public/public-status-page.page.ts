@@ -12,7 +12,7 @@ import {
 
 import {GlobalMetadata, NgxMetaService} from '@davidlj95/ngx-meta/core';
 import {OpenGraphMetadata} from '@davidlj95/ngx-meta/open-graph';
-import {TranslocoPipe} from '@jsverse/transloco';
+import {TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
 import {HlmCardImports} from '@spartan-ng/helm/card';
 
@@ -39,7 +39,11 @@ import {PublicStatusPageStore} from '@app/services';
                 height="75"
                 priority />
             }
-            <h1 class="text-4xl font-bold">{{ statusPage.name }}</h1>
+            @if (_preview) {
+              <h2 class="text-4xl font-bold">{{ statusPage.name }}</h2>
+            } @else {
+              <h1 class="text-4xl font-bold">{{ statusPage.name }}</h1>
+            }
           </div>
 
           <section hlmCard>
@@ -204,6 +208,7 @@ import {PublicStatusPageStore} from '@app/services';
 })
 export class PublicStatusPagePage {
   private readonly ngxMetaService = inject(NgxMetaService);
+  private readonly translocoService = inject(TranslocoService);
   private readonly document = inject(DOCUMENT);
   private readonly host = this.document.location.host;
   private readonly origin = this.document.location.origin;
@@ -225,7 +230,8 @@ export class PublicStatusPagePage {
     effect(() => {
       const statusPage = this.publicStatusPageStore.statusPage();
 
-      if (!statusPage) {
+      // The preview is part of another page
+      if (!statusPage || this.preview()) {
         return;
       }
 
@@ -238,6 +244,8 @@ export class PublicStatusPagePage {
       }[status];
 
       this.ngxMetaService.set({
+        // It removes the language of the page otherwise
+        locale: this.translocoService.getActiveLang(),
         title: `${statusPage.name} - poweruptime`,
         description,
         openGraph: {

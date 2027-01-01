@@ -39,7 +39,7 @@ test('seed', async ({request}) => {
   let oldPassword: string | null = null;
   await expect(async () => {
     const mails = await request.get(`${BASE_URL}/api/v1/public/temp-notification`);
-    const link = (await mails.text()).match(/http:\/\/localhost:4300\/auth\/login\?[^"\\\s]+/)?.[0];
+    const link = (await mails.text()).match(/http:\/\/localhost:\d+\/auth\/login\?[^"\\\s]+/)?.[0];
     oldPassword = new URL(link!.replaceAll('&amp;', '&')).searchParams.get('onetimePassword');
     expect(oldPassword).toBeTruthy();
   }).toPass({timeout: 15_000});

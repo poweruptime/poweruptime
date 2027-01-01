@@ -22,7 +22,13 @@ import {
   withProps,
   withState,
 } from '@ngrx/signals';
-import {removeAllEntities, setEntities, setEntity, withEntities} from '@ngrx/signals/entities';
+import {
+  removeAllEntities,
+  removeEntity,
+  setEntities,
+  setEntity,
+  withEntities,
+} from '@ngrx/signals/entities';
 import {rxMethod} from '@ngrx/signals/rxjs-interop';
 import {toast} from '@spartan-ng/brain/sonner';
 import {injectLocalStorage} from 'ngxtension/inject-local-storage';
@@ -63,6 +69,14 @@ export const SelectedTeamStore = signalStore(
         patchState(store, {selectedTeam: team});
       }
       patchState(store, setEntity<BackendType['TeamResponse']>(team));
+      store.onceSelectedTeams.update((it) => it.map((it) => (it.id === team.id ? team : it)));
+    },
+    /** For deleted teams */
+    forgetTeam(id: string) {
+      store.onceSelectedTeams.update((it) => it.filter((it) => it.id !== id));
+      patchState(store, removeEntity(id));
+      if (store.storageSelectedTeamId() === id) store.storageSelectedTeamId.set(undefined);
+      if (store.selectedTeam()?.id === id) patchState(store, {selectedTeam: undefined});
     },
     nextPage(): void {
       if (!store.loadedAll()) {

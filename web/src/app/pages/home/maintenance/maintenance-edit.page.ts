@@ -35,11 +35,12 @@ import {HlmToggleGroupImports} from '@spartan-ng/helm/toggle-group';
 
 import {BackendType, Database, injectAPI} from '@app/api';
 import {ShadowRender, TimezoneInput} from '@app/components';
+import {Choice, ChoiceCards} from '@app/components/choice-cards';
 import {Editor} from '@app/components/editor';
 import {InstanceAvailableTimezonesStore, SelectedTeamStore} from '@app/services';
+import {injectBreadcrumbName} from '@app/services/breadcrumb.service';
 
 import {allPages} from './all-pages';
-import {Choice, ChoiceCards} from './choice-cards';
 import {DateTimeInput} from './date-time-input';
 import {MaintenanceBadge} from './maintenance-badge';
 import {MaintenanceOverview} from './maintenance-overview';
@@ -70,10 +71,6 @@ const DURATIONS = [30, 60, 120, 240, 480];
 
     <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
       <header class="mb-6">
-        <a class="-ms-2.5 mb-2" hlmBtn size="sm" variant="ghost" routerLink="../">
-          <ng-icon class="text-[length:--spacing(4)]" name="bootstrapArrowLeft" />
-          {{ 'general.maintenance' | transloco }}
-        </a>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex min-w-0 flex-wrap items-center gap-3">
             <h1 class="text-3xl font-bold tracking-tight wrap-anywhere">
@@ -688,6 +685,8 @@ export class MaintenanceEditPage implements OnInit {
   );
 
   constructor() {
+    injectBreadcrumbName(() => this.maintenanceStore.maintenance()?.title);
+
     this.zones.load();
     this.maintenanceStore.loadById(this.maintenanceId);
     effect((onCleanup) => {

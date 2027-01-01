@@ -1,8 +1,10 @@
 import {pipe, switchMap, tap} from 'rxjs';
 
+import {translate} from '@jsverse/transloco';
 import {tapResponse} from '@ngrx/operators';
 import {patchState, signalStore, withHooks, withMethods, withState} from '@ngrx/signals';
 import {rxMethod} from '@ngrx/signals/rxjs-interop';
+import {toast} from '@spartan-ng/brain/sonner';
 
 import {BackendType, injectAPI} from '@app/api';
 import {setError, setFulfilled, setPending, withRequestStatus} from '@app/services/store-features';
@@ -12,17 +14,21 @@ type MFAEditStoreState = 'DISABLED' | 'ENABLED' | 'CONFIRM';
 export const MFAEditStore = signalStore(
   withRequestStatus(),
   withState<{
-    state: MFAEditStoreState;
+    /** Unknown until it is loaded */
+    state: MFAEditStoreState | undefined;
     base32Secret: string | undefined;
     backupCodes: string[] | undefined;
   }>({
-    state: 'DISABLED',
+    state: undefined,
     base32Secret: undefined,
     backupCodes: undefined,
   }),
   withMethods((store, api = injectAPI()) => ({
     setDone() {
       patchState(store, {backupCodes: undefined});
+    },
+    cancelSetup() {
+      patchState(store, {state: 'DISABLED' as const, base32Secret: undefined});
     },
     load: rxMethod<void>(
       pipe(
@@ -66,7 +72,10 @@ export const MFAEditStore = signalStore(
                   state: 'ENABLED' as const,
                   base32Secret: undefined,
                 }),
-              error: (error) => patchState(store, setError(error)),
+              error: (error) => {
+                patchState(store, setError(error));
+                toast.error(translate('mfa.confirm.wrong'));
+              },
             }),
           ),
         ),

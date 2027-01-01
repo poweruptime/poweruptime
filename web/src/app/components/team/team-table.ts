@@ -46,12 +46,14 @@ import {BackendImagePipe} from '../../pipes';
             <ng-container hlmColumnDef="select">
               <th *hlmHeaderCellDef hlm-header-cell>
                 <hlm-checkbox
+                  [aria-label]="'team.selectAll' | transloco"
                   [checked]="teamsStore.isAllSelected()"
                   [indeterminate]="teamsStore.hasValue() && !teamsStore.isAllSelected()"
                   (checkedChange)="teamsStore.toggleAll()" />
               </th>
               <td *hlmCellDef="let row" hlm-cell>
                 <hlm-checkbox
+                  [aria-label]="'team.select' | transloco: {name: row.name}"
                   [checked]="teamsStore.isSelected(row)"
                   (checkedChange)="teamsStore.toggle(row)"
                   stopPropagation />

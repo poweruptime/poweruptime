@@ -1,108 +1,57 @@
 import {ChangeDetectionStrategy, Component, computed, inject} from '@angular/core';
-import {RouterLink, RouterLinkActive} from '@angular/router';
+import {RouterLink} from '@angular/router';
 
 import {TranslocoPipe} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
-import {HlmButtonImports} from '@spartan-ng/helm/button';
-import {HlmDropdownMenuImports} from '@spartan-ng/helm/dropdown-menu';
-import {HlmSidebarImports, HlmSidebarService} from '@spartan-ng/helm/sidebar';
-import {HlmTooltipImports} from '@spartan-ng/helm/tooltip';
+import {HlmSidebarImports} from '@spartan-ng/helm/sidebar';
 
+import {Pattern} from '@app/directives';
 import {SelectedTeamStore} from '@app/services';
 
+import {injectMonitorsPath} from './nav-main';
+
+/** Goes back to the teams that were opened before. The pages of the current one are above. */
 @Component({
   template: `
-    @let teams = selectedTeamStore.onceSelectedTeamsCut();
-    @if (teams.length > 0) {
-      <hlm-sidebar-group>
-        <div hlmSidebarGroupLabel>{{ 'general.teams' | transloco }}</div>
+    @if (teams().length > 0) {
+      <hlm-sidebar-group class="group-data-[collapsible=icon]:hidden">
+        <div hlmSidebarGroupLabel>{{ 'nav.recentTeams' | transloco }}</div>
         <ul hlmSidebarMenu>
-          @for (team of teams; track team.id) {
+          @for (team of teams(); track team.id) {
             <li hlmSidebarMenuItem>
-              <a
-                #rla="routerLinkActive"
-                [isActive]="rla.isActive"
-                routerLink="/t/{{ team.id }}/{{ sidebarService.isMobile() ? 'mm' : 'm' }}"
-                routerLinkActive
-                hlmSidebarMenuButton>
-                <span class="max-w-48 truncate">
-                  {{ team.name }}
-                </span>
+              <a [routerLink]="['/t', team.id, monitorsPath()]" hlmSidebarMenuButton>
+                <span
+                  class="size-4 shrink-0 rounded-sm"
+                  [pu-pattern]="team.id"
+                  aria-hidden="true"></span>
+                <span class="truncate">{{ team.name }}</span>
               </a>
               <button
-                [hlmDropdownMenuTrigger]="menu"
-                [hlmDropdownMenuTriggerData]="{$implicit: {team}}"
-                [side]="_menuSide()"
-                [align]="_menuAlign()"
+                [attr.aria-label]="'nav.forgetTeam' | transloco: {name: team.name}"
+                (click)="selectedTeamStore.removeSelectedTeam(team.id)"
                 type="button"
                 hlmSidebarMenuAction
                 showOnHover>
-                <ng-icon name="lucideEllipsis" />
-                <span class="sr-only">More</span>
+                <ng-icon name="lucideX" />
               </button>
             </li>
           }
         </ul>
       </hlm-sidebar-group>
     }
-
-    <ng-template #menu let-ctx>
-      <hlm-dropdown-menu class="w-48">
-        <hlm-dropdown-menu-group>
-          <hlm-dropdown-menu-label class="flex items-center justify-between">
-            <span>{{ ctx.team.name }}</span>
-            <button
-              (click)="selectedTeamStore.removeSelectedTeam(ctx.team.id)"
-              hlmBtn
-              hlmTooltip="Unpin Team"
-              type="button"
-              variant="ghost"
-              size="icon-sm">
-              <ng-icon name="lucidePinOff" />
-            </button>
-          </hlm-dropdown-menu-label>
-        </hlm-dropdown-menu-group>
-        <hlm-dropdown-menu-separator />
-        <a routerLink="/t/{{ ctx.team.id }}/notification-methods" hlmDropdownMenuItem>
-          <ng-icon name="bootstrapBell" />
-          {{ 'general.notificationMethods' | transloco }}
-        </a>
-        <a routerLink="/t/{{ ctx.team.id }}/status-pages" hlmDropdownMenuItem>
-          <ng-icon name="bootstrapChatLeftQuote" />
-          {{ 'general.statusPages' | transloco }}
-        </a>
-        <a routerLink="/t/{{ ctx.team.id }}/recycle-bin" hlmDropdownMenuItem>
-          <ng-icon name="bootstrapTrash3" />
-          {{ 'general.recycleBin' | transloco }}
-        </a>
-        <a routerLink="/t/{{ ctx.team.id }}/edit" hlmDropdownMenuItem>
-          <ng-icon name="bootstrapGearWide" />
-          {{ 'general.settings' | transloco }}
-        </a>
-      </hlm-dropdown-menu>
-    </ng-template>
   `,
   selector: 'nav-teams',
-  imports: [
-    HlmSidebarImports,
-    NgIcon,
-    RouterLink,
-    HlmDropdownMenuImports,
-    TranslocoPipe,
-    RouterLinkActive,
-    HlmButtonImports,
-    HlmTooltipImports,
-  ],
+  imports: [HlmSidebarImports, NgIcon, RouterLink, TranslocoPipe, Pattern],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NavTeams {
-  protected readonly sidebarService = inject(HlmSidebarService);
+  protected readonly monitorsPath = injectMonitorsPath();
   protected readonly selectedTeamStore = inject(SelectedTeamStore);
 
-  protected readonly _menuSide = computed(() =>
-    this.sidebarService.isMobile() ? 'bottom' : 'right',
-  );
-  protected readonly _menuAlign = computed(() =>
-    this.sidebarService.isMobile() ? 'end' : 'start',
+  protected readonly teams = computed(() =>
+    this.selectedTeamStore
+      .onceSelectedTeams()
+      .filter((it) => it.id !== this.selectedTeamStore.selectedTeamId())
+      .slice(0, 5),
   );
 }

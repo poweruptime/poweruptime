@@ -2,68 +2,51 @@ import {ChangeDetectionStrategy, Component, input} from '@angular/core';
 import {ReactiveFormsModule, Validators} from '@angular/forms';
 
 import {TranslocoPipe} from '@jsverse/transloco';
-import {NgIcon} from '@ng-icons/core';
-import {HlmCardImports} from '@spartan-ng/helm/card';
-import {HlmLabelImports} from '@spartan-ng/helm/label';
+import {HlmFieldImports} from '@spartan-ng/helm/field';
 import {HlmSwitchImports} from '@spartan-ng/helm/switch';
 
 import {BackendType} from '@app/api';
-import {AbstractModelEditFormComponent, SaveButton, injectIsValid} from '@app/form';
+import {CardSaveFooter, SettingRow, SettingsCard} from '@app/components/settings';
+import {AbstractModelEditFormComponent, injectFormChanges} from '@app/form';
 
+// i(bootstrapShield)
 @Component({
   template: `
-    <form
-      class="flex h-full justify-between"
-      id="permissions-form"
-      #formRef
-      [formGroup]="form"
-      (ngSubmit)="submit()"
-      hlmCard>
-      <div class="flex flex-col gap-6">
-        <div hlmCardHeader>
-          <div class="flex items-center gap-2">
-            <ng-icon class="text-[length:--spacing(4)]" name="bootstrapShield" />
-            <h3 hlmCardTitle>{{ 'general.permissions' | transloco }}</h3>
-          </div>
-          <p hlmCardDescription>Control user access and capabilities</p>
+    <form id="permissions-form" #formRef [formGroup]="form" (ngSubmit)="submit()">
+      <pu-settings-card
+        [title]="'general.permissions' | transloco"
+        [description]="'instanceSettings.permissions.description' | transloco"
+        icon="bootstrapShield">
+        <div hlmFieldGroup>
+          <pu-setting-row
+            [label]="'instanceSettings.permissions.allowUsersToCreateTeams' | transloco"
+            [hint]="'instanceSettings.permissions.allowUsersToCreateTeamsHint' | transloco"
+            for="isUserAllowedToCreateTeams">
+            <hlm-switch
+              inputId="isUserAllowedToCreateTeams"
+              formControlName="isUserAllowedToCreateTeams" />
+          </pu-setting-row>
+          <pu-setting-row
+            [label]="'instanceSettings.permissions.allowUsersToCreateApiTokens' | transloco"
+            [hint]="'instanceSettings.permissions.allowUsersToCreateApiTokensHint' | transloco"
+            for="isUserAllowedToCreateApiTokens">
+            <hlm-switch
+              inputId="isUserAllowedToCreateApiTokens"
+              formControlName="isUserAllowedToCreateApiTokens" />
+          </pu-setting-row>
         </div>
-        <div class="space-y-6" hlmCardContent>
-          <div class="flex items-center justify-between space-x-2">
-            <label class="flex items-center" hlmLabel for="isUserAllowedToCreateTeams">
-              <hlm-switch
-                class="mr-2"
-                inputId="isUserAllowedToCreateTeams"
-                formControlName="isUserAllowedToCreateTeams" />
-              {{ 'instanceSettings.permissions.allowUsersToCreateTeams' | transloco }}
-            </label>
-          </div>
-          <div class="grid gap-2">
-            <label class="flex items-center" hlmLabel for="isUserAllowedToCreateApiTokens">
-              <hlm-switch
-                class="mr-2"
-                inputId="isUserAllowedToCreateApiTokens"
-                formControlName="isUserAllowedToCreateApiTokens" />
-              {{ 'instanceSettings.permissions.allowUsersToCreateApiTokens' | transloco }}
-            </label>
-            <p class="text-muted-foreground text-sm">
-              {{ 'instanceSettings.permissions.allowUsersToCreateApiTokensHint' | transloco }}
-            </p>
-          </div>
-        </div>
-      </div>
-      <div hlmCardFooter>
-        <pu-save-button [valid]="isValid()" form="permissions-form" />
-      </div>
+        <pu-card-save-footer [changed]="changes.isChanged()" ngProjectAs="[footer]" />
+      </pu-settings-card>
     </form>
   `,
   selector: 'pu-instance-settings-permissions-form',
   imports: [
     ReactiveFormsModule,
-    SaveButton,
     TranslocoPipe,
-    HlmCardImports,
-    NgIcon,
-    HlmLabelImports,
+    SettingsCard,
+    SettingRow,
+    CardSaveFooter,
+    HlmFieldImports,
     HlmSwitchImports,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -78,11 +61,11 @@ export class InstanceSettingsPermissionsForm extends AbstractModelEditFormCompon
     isUserAllowedToCreateApiTokens: [false, [Validators.required]],
   });
 
-  readonly isValid = injectIsValid(this.form);
+  protected readonly changes = injectFormChanges(this.form);
 
   settings = input.required({
     transform: (it: BackendType['InstanceSettingsResponse']) => {
-      this.form.patchValue(it);
+      this.changes.sync(it);
       return it;
     },
   });

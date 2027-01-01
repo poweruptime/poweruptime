@@ -1,7 +1,7 @@
 import {inject} from '@angular/core';
 import {Component} from '@angular/core';
 
-import {filter} from 'rxjs';
+import {filter, map} from 'rxjs';
 
 import {TranslocoPipe} from '@jsverse/transloco';
 import {BrnDialogClose, BrnDialogRef, injectBrnDialogContext} from '@spartan-ng/brain/dialog';
@@ -13,6 +13,8 @@ interface ConfirmDialogContext {
   title: string;
   description?: string;
   btnVariant?: ButtonVariants['variant'];
+  /** What the button does, `Confirm` otherwise */
+  confirmText?: string;
 }
 
 @Component({
@@ -29,7 +31,7 @@ interface ConfirmDialogContext {
         {{ 'general.cancel' | transloco }}
       </button>
       <button [variant]="btnVariant" (click)="confirm()" type="button" hlmBtn focus>
-        {{ 'general.confirm' | transloco }}
+        {{ confirmText ?? ('general.confirm' | transloco) }}
       </button>
     </hlm-dialog-footer>
   `,
@@ -45,6 +47,7 @@ class ConfirmDialog {
 
   protected readonly title = this._dialogContext.title;
   protected readonly description = this._dialogContext.description;
+  protected readonly confirmText = this._dialogContext.confirmText;
   protected readonly btnVariant = this._dialogContext.btnVariant ?? 'default';
 
   public confirm() {
@@ -69,14 +72,32 @@ export function injectConfirmDialog$() {
 export function injectConfirmDeleteDialog$() {
   const dialog = inject(HlmDialogService);
 
-  return (title: string, description?: string) =>
+  return (title: string, description?: string, confirmText?: string) =>
     dialog
       .open(ConfirmDialog, {
         context: {
           title,
           description,
           btnVariant: 'destructive',
+          confirmText,
         } satisfies ConfirmDialogContext,
       })
       .closed$.pipe(filter((it): it is true => it === true));
+}
+
+/** Also tells when the dialog was cancelled */
+export function injectConfirmChoice$() {
+  const dialog = inject(HlmDialogService);
+
+  return (title: string, description?: string, confirmText?: string) =>
+    dialog
+      .open(ConfirmDialog, {
+        context: {
+          title,
+          description,
+          btnVariant: 'destructive',
+          confirmText,
+        } satisfies ConfirmDialogContext,
+      })
+      .closed$.pipe(map((it) => it === true));
 }

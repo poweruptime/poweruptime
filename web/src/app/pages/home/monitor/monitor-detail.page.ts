@@ -17,6 +17,7 @@ import {MonitorDetail} from '@app/components/monitor/detail';
 import {IsTeamAdmin} from '@app/directives';
 import {DurationPipe, MonitorCheckerDataValueLabelPipe} from '@app/pipes';
 import {MonitorActionStore, MonitorDetailStore} from '@app/services';
+import {injectBreadcrumbName} from '@app/services/breadcrumb.service';
 
 import {MonitorEditPage} from './monitor-edit.page';
 
@@ -178,7 +179,8 @@ import {MonitorEditPage} from './monitor-edit.page';
         </section>
       </div>
       <div hlmTabsContent="settings">
-        <pu-monitor-edit-page isEditing />
+        <!-- The navigation of the form sticks below the header -->
+        <pu-monitor-edit-page class="block [--sticky-top:9rem]" isEditing />
       </div>
     </hlm-tabs>
   `,
@@ -234,5 +236,6 @@ export class MonitorDetailPage {
 
   constructor() {
     this.monitorDetailStore.loadMonitorById(this.monitorId);
+    injectBreadcrumbName(() => this.monitorDetailStore.monitor()?.name);
   }
 }

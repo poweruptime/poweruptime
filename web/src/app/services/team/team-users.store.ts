@@ -1,12 +1,12 @@
 import {inject} from '@angular/core';
 import {FormArray} from '@angular/forms';
 
-import {filter, forkJoin, map, pipe, switchMap, tap} from 'rxjs';
+import {filter, forkJoin, mergeMap, pipe, switchMap, tap} from 'rxjs';
 
 import {translate} from '@jsverse/transloco';
 import {mapResponse, tapResponse} from '@ngrx/operators';
 import {patchState, signalStore, withMethods} from '@ngrx/signals';
-import {removeEntities, setAllEntities, withEntities} from '@ngrx/signals/entities';
+import {removeEntity, setAllEntities, updateEntity, withEntities} from '@ngrx/signals/entities';
 import {rxMethod} from '@ngrx/signals/rxjs-interop';
 import {BrnDialogRef} from '@spartan-ng/brain/dialog';
 import {toast} from '@spartan-ng/brain/sonner';
@@ -15,14 +15,12 @@ import {BackendType, injectAPI} from '@app/api';
 import {injectConfirmDeleteDialog$} from '@app/components';
 import {
   PaginationDto,
-  resetSelection,
   setError,
   setFulfilled,
   setPending,
   setTotalElements,
   withPaginatedTable,
   withRequestStatus,
-  withSelection,
 } from '@app/services/store-features';
 
 import {TeamInvitesStore} from './team-invites.store';
@@ -32,10 +30,9 @@ export const TeamUsersStore = signalStore(
   withRequestStatus(),
   withEntities<BackendType['TeamUserResponse']>(),
   withPaginatedTable<BackendType['TeamUserResponse']>({
-    columnsToDisplay: ['select', 'id.user.name', 'invitedBy.name', 'createdAt'],
+    columnsToDisplay: ['id.user.name', 'role', 'invitedBy.name', 'createdAt', 'actions'],
     defaultSortBy: 'id.user.name',
   }),
-  withSelection<BackendType['TeamUserResponse']>({find: (it) => it.user.id}),
   withMethods(
     (
       store,
@@ -103,28 +100,22 @@ export const TeamUsersStore = signalStore(
                   .pipe(
                     mapResponse({
                       next: () => {
-                        toast.success(`Successfully invited ${member.email}.`);
+                        toast.success(translate('team.inviteDialog.sent', {email: member.email}));
                         return true;
                       },
                       error: (error: any) => {
-                        console.log(error?.error);
-
-                        if (error?.error?.codeName === 'NOT_FOUND') {
-                          membersForm.controls[index]!.setErrors({mailNotFound: true});
-                          toast.error(`${member.email} not found`);
-                        } else if (error?.error?.code === 429) {
-                          membersForm.controls[index]!.setErrors({rateLimitExeceeded: true});
-                          toast.error(`Invite rate limit exceeded for ${member.email}`);
-                        } else if (error?.error?.codeName === 'PERSONAL_TEAM') {
-                          membersForm.controls[index]!.setErrors({personalTeam: true});
-                          toast.error(`You can't invite other users to your personal team`);
-                        } else if (error?.error?.codeName === 'ALREADY_IN_TEAM') {
-                          membersForm.controls[index]!.setErrors({alreadyInTeam: true});
-                          toast.error(`${member.email} is already in the team`);
-                        } else {
-                          membersForm.controls[index]!.setErrors({unknownError: true});
-                          toast.error(`Inviting ${member.email} went wrong`);
-                        }
+                        const {code, codeName} = error?.error ?? {};
+                        const reason =
+                          codeName === 'NOT_FOUND'
+                            ? 'mailNotFound'
+                            : code === 429
+                              ? 'rateLimitExceeded'
+                              : codeName === 'PERSONAL_TEAM'
+                                ? 'personalTeam'
+                                : codeName === 'ALREADY_IN_TEAM'
+                                  ? 'alreadyInTeam'
+                                  : 'unknownError';
+                        membersForm.controls[index]!.setErrors({[reason]: true});
 
                         return false;
                       },
@@ -136,14 +127,13 @@ export const TeamUsersStore = signalStore(
                 next: (statuses) => {
                   patchState(store, setFulfilled());
 
-                  statuses.forEach((status, index) => {
-                    if (status) {
-                      membersForm.removeAt(index, {emitEvent: true});
-                    }
-                  });
-
-                  if (statuses.every((it) => !!it)) {
+                  if (statuses.every((it) => it)) {
                     dialogRef.close();
+                  } else {
+                    // From the end, because removing one moves all behind it
+                    for (let index = statuses.length - 1; index >= 0; index--) {
+                      if (statuses[index]) membersForm.removeAt(index);
+                    }
                   }
 
                   teamInvitesStore.load({
@@ -157,34 +147,65 @@ export const TeamUsersStore = signalStore(
           ),
         ),
       ),
-      removeSelection: rxMethod<string>(
-        switchMap((teamId) =>
-          confirmDialog$(translate('general.confirmDelete')).pipe(
+      setRole: rxMethod<{teamId: string} & BackendType['UpdateTeamUserDto']>(
+        pipe(
+          tap(() => patchState(store, setPending())),
+          mergeMap(({teamId, ...body}) =>
+            api.put('/v1/team/{teamId}/user', {params: {path: {teamId}}, body}).pipe(
+              tapResponse({
+                next: ({role}) => {
+                  patchState(
+                    store,
+                    updateEntity(
+                      {id: body.userId, changes: {role}},
+                      {selectId: (it) => it.user.id},
+                    ),
+                    setFulfilled(),
+                  );
+                  toast.success(translate('team.members.roleChanged'));
+                },
+                error: (error) => {
+                  // A new object, so that the select shows the old role again
+                  patchState(
+                    store,
+                    updateEntity({id: body.userId, changes: {}}, {selectId: (it) => it.user.id}),
+                    setError(error),
+                  );
+                  toast.error(translate('team.members.error'));
+                },
+              }),
+            ),
+          ),
+        ),
+      ),
+      remove: rxMethod<{teamId: string; userId: string; name: string}>(
+        switchMap(({teamId, userId, name}) =>
+          confirmDialog$(
+            translate('team.members.removeConfirm', {name}),
+            translate('team.members.removeConfirmDescription'),
+            translate('team.members.remove'),
+          ).pipe(
             tap(() => patchState(store, setPending())),
-            map(() => store.selection().map((it) => ({teamId, userId: it.user.id}))),
-            switchMap((paths) =>
-              forkJoin(
-                paths.map((path) =>
-                  api.delete('/v1/team/{teamId}/user/{userId}', {params: {path}}),
+            switchMap(() =>
+              api
+                .delete('/v1/team/{teamId}/user/{userId}', {params: {path: {teamId, userId}}})
+                .pipe(
+                  tapResponse({
+                    next: () => {
+                      patchState(
+                        store,
+                        removeEntity(userId),
+                        setTotalElements(store.totalElements() - 1),
+                        setFulfilled(),
+                      );
+                      toast.success(translate('team.members.removed', {name}));
+                    },
+                    error: (error) => {
+                      patchState(store, setError(error));
+                      toast.error(translate('team.members.error'));
+                    },
+                  }),
                 ),
-              ).pipe(
-                tapResponse({
-                  next: () => {
-                    patchState(
-                      store,
-                      setFulfilled(),
-                      removeEntities(paths.map((it) => it.userId)),
-                      resetSelection(),
-                    );
-
-                    toast.success(`Successfully removed user(s)`);
-                  },
-                  error: (error) => {
-                    toast.error(`Could not remove user(s)`);
-                    patchState(store, setError(error), setFulfilled());
-                  },
-                }),
-              ),
             ),
           ),
         ),

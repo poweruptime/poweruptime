@@ -13,6 +13,7 @@ export const ROUTES: Routes = [
     children: [
       {
         path: 'm',
+        data: {breadcrumb: 'nav.allMonitors'},
         loadComponent: () => import('./monitor/monitors.page').then((c) => c.MonitorsPage),
         canActivate: [isDesktopGuard],
         children: [
@@ -30,6 +31,7 @@ export const ROUTES: Routes = [
       },
       {
         path: 'mm',
+        data: {breadcrumb: 'nav.allMonitors'},
         canActivate: [isMobileGuard],
         providers: [MonitorsStore, MonitorsDashboardStore, TagsStore],
         children: [
@@ -58,6 +60,7 @@ export const ROUTES: Routes = [
       },
       {
         path: 'profile',
+        data: {breadcrumb: 'profile.settings'},
         loadChildren: () => import('./profile/profile.routes').then((r) => r.ROUTES),
       },
       {

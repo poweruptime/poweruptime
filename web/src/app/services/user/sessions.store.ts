@@ -20,7 +20,7 @@ import {
   withSelection,
 } from '@app/services/store-features';
 
-import {injectConfirmDialog$} from '../../components';
+import {injectConfirmDeleteDialog$} from '../../components';
 
 export const SessionsStore = signalStore(
   withRequestStatus(),
@@ -31,7 +31,7 @@ export const SessionsStore = signalStore(
     defaultSortDirection: 'desc',
   }),
   withSelection<BackendType['SessionResponse']>({}),
-  withMethods((store, api = injectAPI(), confirmDialog$ = injectConfirmDialog$()) => ({
+  withMethods((store, api = injectAPI(), confirmDialog$ = injectConfirmDeleteDialog$()) => ({
     load: rxMethod<{userId: string | undefined} & PaginationDto>(
       pipe(
         tap(() => patchState(store, setPending())),
@@ -64,7 +64,10 @@ export const SessionsStore = signalStore(
     ),
     deleteSelection: rxMethod<void>(
       switchMap(() =>
-        confirmDialog$(translate('general.confirmDelete')).pipe(
+        confirmDialog$(
+          translate('profile.sessions.confirm'),
+          translate('profile.sessions.confirmDescription'),
+        ).pipe(
           tap(() => patchState(store, setPending())),
           map(() => store.selection().map((it) => it.id)),
           switchMap((ids) =>
@@ -73,12 +76,12 @@ export const SessionsStore = signalStore(
             ).pipe(
               tapResponse({
                 next: () => {
-                  toast.success(`Successfully removed session(s)`);
+                  toast.success(translate('profile.sessions.removed'));
 
                   patchState(store, setFulfilled(), removeEntities(ids), resetSelection());
                 },
                 error: (error) => {
-                  toast.error(`Could not remove session(s)`);
+                  toast.error(translate('profile.sessions.removeError'));
                   patchState(store, setError(error), setFulfilled());
                 },
               }),

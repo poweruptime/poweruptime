@@ -1,7 +1,8 @@
 import {APIRequestContext, expect} from '@playwright/test';
 import {join} from 'node:path';
 
-export const BASE_URL = 'http://localhost:4300';
+/** Another port and `COMPOSE_PROJECT_NAME` run a second stack next to the first one */
+export const BASE_URL = `http://localhost:${process.env['UI_REVIEW_PORT'] ?? 4300}`;
 /** The ids of the seeded data */
 export const STATE_FILE = join(__dirname, 'output/state.json');
 export const ADMIN = {email: 'admin@acme.test', password: 'Passwort1234'};

@@ -92,7 +92,10 @@ export const appConfig: ApplicationConfig = {
       formatDate: (date: Date) => format(date, 'dd.M.yyyy', {locale: dateFnsLocale}),
     }),
     provideHlmSidebarConfig({
-      mobileBreakpoint: '1920px',
+      // Below it the sidebar is an overlay. Wider windows always show it, at least as a column of icons.
+      mobileBreakpoint: '767px',
+      defaultOpen: typeof window !== 'undefined' && window.innerWidth >= 1440,
+      sidebarCookieMaxAge: 60 * 60 * 24 * 365,
       closeMobileSidebarOnMenuButtonClick: true,
     }),
   ],

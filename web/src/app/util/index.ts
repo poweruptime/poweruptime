@@ -1,5 +1,4 @@
 export * from './array-param-parse';
-export * from './chip-input';
 export * from './environment';
 export * from './inject-label';
 export * from './nanoid';

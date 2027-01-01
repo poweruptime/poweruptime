@@ -1,69 +1,85 @@
-import {ChangeDetectionStrategy, Component, input} from '@angular/core';
+import {ChangeDetectionStrategy, Component, booleanAttribute, input} from '@angular/core';
 import {ReactiveFormsModule, Validators} from '@angular/forms';
+import {RouterLink} from '@angular/router';
 
 import {TranslocoPipe} from '@jsverse/transloco';
+import {HlmButtonImports} from '@spartan-ng/helm/button';
 import {HlmFieldImports} from '@spartan-ng/helm/field';
 import {HlmInputImports} from '@spartan-ng/helm/input';
-import {HlmLabelImports} from '@spartan-ng/helm/label';
+import {HlmSpinnerImports} from '@spartan-ng/helm/spinner';
 
 import {BackendType, Database} from '@app/api';
-import {AbstractModelEditFormComponent, SaveButton, injectIsValid} from '@app/form';
+import {CardSaveFooter, SettingsCard} from '@app/components/settings';
+import {
+  AbstractModelEditFormComponent,
+  FieldErrors,
+  injectFormChanges,
+  injectIsValid,
+} from '@app/form';
 
 import {ProfilePictureUpload} from '../../profile-picture-upload';
 
+/** Name and picture of a team, also used to create one */
 @Component({
   template: `
-    @let valid = isValid();
+    <form id="form" #formRef [formGroup]="form" (ngSubmit)="submit()">
+      <pu-settings-card
+        [title]="'team.identity.title' | transloco"
+        [description]="'team.identity.description' | transloco"
+        icon="bootstrapPeople">
+        <div class="max-w-md" hlmFieldGroup>
+          <pu-profile-picture-upload
+            [disabled]="readonly()"
+            [file]="team()?.image"
+            [label]="'general.image.picture' | transloco"
+            (fileId)="form.controls.imageId.setValue($event)" />
 
-    <form class="grid gap-4" id="form" #formRef [formGroup]="form" (ngSubmit)="submit()">
-      <div class="flex items-end gap-4">
-        <pu-profile-picture-upload
-          [file]="team()?.image"
-          [label]="'statusPage.edit.image' | transloco"
-          (fileId)="form.controls.imageId.setValue($event)" />
-
-        <hlm-field>
-          <label hlmFieldLabel for="name">
-            {{ 'general.name' | transloco }}
-          </label>
-          <input
-            id="name"
-            autocomplete="off"
-            hlmInput
-            formControlName="name"
-            type="text"
-            placeholder="Team #1" />
-          @let nameErrors = form.controls.name.errors;
-          @if (nameErrors?.['required']) {
-            <hlm-field-error>{{ 'form.validation.required' | transloco }}</hlm-field-error>
+          <hlm-field>
+            <label for="name" hlmFieldLabel>{{ 'general.name' | transloco }}</label>
+            <input
+              id="name"
+              [placeholder]="'team.identity.placeholder' | transloco"
+              autocomplete="off"
+              formControlName="name"
+              hlmInput
+              type="text" />
+            <pu-field-errors />
+          </hlm-field>
+        </div>
+        <ng-container ngProjectAs="[footer]">
+          @if (isCreating()) {
+            <div class="bg-muted/40 flex flex-wrap items-center gap-2 border-t px-6 py-3">
+              <button id="form-submit" [disabled]="isSaving()" hlmBtn type="submit">
+                @if (isSaving()) {
+                  <hlm-spinner />
+                }
+                {{ 'team.create.submit' | transloco }}
+              </button>
+              <a hlmBtn routerLink="/t" variant="ghost">{{ 'general.cancel' | transloco }}</a>
+            </div>
+          } @else if (!readonly()) {
+            <pu-card-save-footer
+              [changed]="changes.isChanged()"
+              [disabled]="!isValid() || isSaving()" />
           }
-          @if (nameErrors?.['minlength']; as minlength) {
-            <hlm-field-error>
-              {{ 'form.validation.minlength' | transloco: minlength }}
-            </hlm-field-error>
-          }
-          @if (nameErrors?.['maxlength']; as maxlength) {
-            <hlm-field-error>
-              {{ 'form.validation.maxlength' | transloco: maxlength }}
-            </hlm-field-error>
-          }
-        </hlm-field>
-      </div>
-
-      <pu-save-button [valid]="valid" />
+        </ng-container>
+      </pu-settings-card>
     </form>
   `,
   selector: 'pu-team-edit-form',
   imports: [
-    SaveButton,
     ReactiveFormsModule,
+    RouterLink,
     TranslocoPipe,
-    HlmInputImports,
-    HlmLabelImports,
+    FieldErrors,
+    SettingsCard,
+    CardSaveFooter,
     ProfilePictureUpload,
+    HlmButtonImports,
     HlmFieldImports,
+    HlmInputImports,
+    HlmSpinnerImports,
   ],
-  standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TeamEditForm extends AbstractModelEditFormComponent<
@@ -83,27 +99,21 @@ export class TeamEditForm extends AbstractModelEditFormComponent<
     imageId: [null as string | null],
   });
 
-  isValid = injectIsValid(this.form);
+  protected readonly isValid = injectIsValid(this.form);
+  protected readonly changes = injectFormChanges(this.form);
 
-  team = input(undefined, {
+  readonly isSaving = input(false, {transform: booleanAttribute});
+  readonly readonly = input(false, {
+    transform: (it: boolean) => {
+      this.formDisabled = it;
+      return it;
+    },
+  });
+
+  readonly team = input(undefined, {
     transform: (it: BackendType['TeamResponse'] | undefined) => {
       this.isCreating.set(!it);
-      if (!it) {
-        return undefined;
-      }
-
-      if (it.deleted) {
-        this.formDisabled = true;
-      }
-
-      this.form.patchValue(
-        {
-          ...it,
-          imageId: it.image?.fileId,
-        },
-        {emitEvent: true},
-      );
-
+      if (it) this.changes.sync({id: it.id, name: it.name, imageId: it.image?.fileId ?? null});
       return it;
     },
   });
