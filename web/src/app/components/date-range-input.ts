@@ -2,7 +2,7 @@ import {ChangeDetectionStrategy, Component, computed, input, model} from '@angul
 
 import {TranslocoPipe} from '@jsverse/transloco';
 import {HlmDatePickerImports} from '@spartan-ng/helm/date-picker';
-import {format} from 'date-fns';
+import {format, parseISO} from 'date-fns';
 
 import {toBackendDate} from '@app/services/util';
 
@@ -36,7 +36,7 @@ export class DateRangeInput {
   protected readonly range = computed<[Date, Date] | undefined>(() => {
     const start = this.start();
     const end = this.end();
-    return start && end ? [new Date(start), new Date(end)] : undefined;
+    return start && end ? [parseISO(start), parseISO(end)] : undefined;
   });
 
   protected readonly formatDates = (dates: [Date | null, Date | null]) =>

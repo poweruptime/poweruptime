@@ -1,4 +1,4 @@
-import {format} from 'date-fns';
+import {format, parseISO} from 'date-fns';
 
 import {BackendType} from '@app/api';
 
@@ -24,8 +24,11 @@ export const calculatePingChart = (checkResults: BackendType['CheckResultMinResp
   };
 };
 
+/** `yyyy-MM-dd` is a day in the time zone of the user, `new Date()` would read it as UTC */
+const toDate = (date: Date | string) => (typeof date === 'string' ? parseISO(date) : date);
+
 export function toBackendDate(dateString: Date | string): string {
-  return format(dateString, 'yyyy-MM-dd');
+  return format(toDate(dateString), 'yyyy-MM-dd');
 }
 
 export function toBackendDateTime(dateString: Date | string): string {
@@ -39,7 +42,7 @@ export function dateToDateTime(
   seconds = 0,
   milliseconds = 0,
 ): string {
-  const date = new Date(dateString);
+  const date = new Date(toDate(dateString));
 
   date.setHours(hours);
   date.setMinutes(minutes);

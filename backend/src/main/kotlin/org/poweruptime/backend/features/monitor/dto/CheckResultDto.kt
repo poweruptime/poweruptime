@@ -48,7 +48,9 @@ data class DayUptimeStatistics(val name: LocalDate, val series: List<DayUptimeSt
 
 data class DayUptimeStatistic(val date: LocalDate, val name: String, val value: String)
 
+/** [averagePingMs] is the average of all pings, not of the averages in [data]. It is null without any ping. */
 data class PingTimelineResponse(
+    val averagePingMs: Long? = null,
     val smallestValue: Long = 0,
     val highestValue: Long = 0,
     val data: List<PingTimelineDataEntryResponse> = listOf(),

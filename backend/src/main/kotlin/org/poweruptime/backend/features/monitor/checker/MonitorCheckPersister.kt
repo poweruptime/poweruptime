@@ -45,6 +45,7 @@ class MonitorCheckPersister(
                     it[CheckResult.maintenanceId] = maintenanceId
                     it[pickedUpAt] = outcome.pickedUpAt
                     it[title] = "Monitor ${outcome.status.name.uppercase()}"
+                    it[previousStatus] = outcome.previousStatus
                 }
             }
 

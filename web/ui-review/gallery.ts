@@ -18,7 +18,7 @@ export default class Gallery implements Reporter {
       (it) => `<figure>
         <a href="${it.file}.full.png"><img loading="lazy" src="${it.file}.fold.png" alt=""></a>
         <figcaption><b>${it.name}</b> ${it.kind}, ${it.device}, ${it.theme}<br>
-          ${it.screens.toFixed(1)} screens, ${it.cutOffX} px cut off, ${it.smallTargets} small targets,
+          ${it.screens.toFixed(1)} screens, page ${it.overflowX} px too wide, ${it.cutOffX} px cut off in scroll areas, ${it.smallTargets} small targets,
           axe: ${it.axe.map((v: {id: string; count: number}) => `${v.id} ×${v.count}`).join(', ') || 'none'}
         </figcaption></figure>`,
     );

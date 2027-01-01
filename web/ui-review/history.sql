@@ -2,6 +2,9 @@
 -- day for a year. `outages` are minutes ago. Everything is computed from the monitor's name, so each run looks alike.
 begin;
 
+-- A check that is saved meanwhile would refer to rows that are deleted below
+lock table check_result, check_result_log_entry, notification, sub_notification in share row exclusive mode;
+
 create temp table outages (name text, starts int, length int);
 insert into outages values
     ('Checkout API', 190, 14),

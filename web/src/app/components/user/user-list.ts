@@ -27,13 +27,17 @@ import {UserTable} from './user-table';
 
         <div class="flex items-center gap-3">
           <label hlmLabel for="activated">{{ 'general.status' | transloco }}</label>
-          <hlm-select [(value)]="activatedFilter" [itemToString]="activatedLabel()">
+          <hlm-select
+            [value]="activatedFilter() ?? 'all'"
+            [itemToString]="activatedLabel()"
+            (valueChange)="activatedFilter.set($event === 'all' ? null : $any($event))">
             <hlm-select-trigger class="min-w-40" buttonId="activated">
-              <hlm-select-value [placeholder]="'general.all' | transloco" />
+              <hlm-select-value />
             </hlm-select-trigger>
             <hlm-select-content *hlmSelectPortal>
               <hlm-select-group>
-                <hlm-select-item [value]="null">{{ 'general.all' | transloco }}</hlm-select-item>
+                <!-- The keyboard can not select null -->
+                <hlm-select-item value="all">{{ 'general.all' | transloco }}</hlm-select-item>
                 <hlm-select-item value="true">
                   {{ 'general.activated' | transloco }}
                 </hlm-select-item>
@@ -47,13 +51,16 @@ import {UserTable} from './user-table';
 
         <div class="flex items-center gap-3">
           <label hlmLabel for="role">{{ 'general.role' | transloco }}</label>
-          <hlm-select [(value)]="roleFilter" [itemToString]="roleLabel()">
+          <hlm-select
+            [value]="roleFilter() || 'all'"
+            [itemToString]="roleLabel()"
+            (valueChange)="roleFilter.set($event === 'all' ? null : $any($event))">
             <hlm-select-trigger class="min-w-32" buttonId="role">
-              <hlm-select-value [placeholder]="'general.all' | transloco" />
+              <hlm-select-value />
             </hlm-select-trigger>
             <hlm-select-content *hlmSelectPortal>
               <hlm-select-group>
-                <hlm-select-item [value]="null">{{ 'general.all' | transloco }}</hlm-select-item>
+                <hlm-select-item value="all">{{ 'general.all' | transloco }}</hlm-select-item>
                 <hlm-select-item value="USER">{{ 'general.user' | transloco }}</hlm-select-item>
                 <hlm-select-item value="ADMIN">{{ 'general.admin' | transloco }}</hlm-select-item>
               </hlm-select-group>
@@ -94,10 +101,14 @@ export class UserList {
   activatedFilter = linkedQueryParam<'true' | 'false'>('filter.activated');
 
   protected readonly roleLabel = injectLabel((role: string | null) =>
-    role === 'ADMIN' ? 'general.admin' : 'general.user',
+    role === 'ADMIN' ? 'general.admin' : role === 'USER' ? 'general.user' : 'general.all',
   );
   protected readonly activatedLabel = injectLabel((activated: string | null) =>
-    activated === 'true' ? 'general.activated' : 'general.notActivated',
+    activated === 'true'
+      ? 'general.activated'
+      : activated === 'false'
+        ? 'general.notActivated'
+        : 'general.all',
   );
 
   constructor() {

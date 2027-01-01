@@ -40,7 +40,7 @@ import {TeamCardMonitorCount} from './team-card-monitor-count';
             </div>
           </div>
         }
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex min-w-0 items-center justify-between gap-2">
           <h3 class="truncate" hlmCardTitle>{{ _team.name }}</h3>
           <!-- The negative margin puts the icon, not its button, in line with the counts below -->
           <div class="-me-2 flex shrink-0 items-center gap-1">
@@ -58,7 +58,7 @@ import {TeamCardMonitorCount} from './team-card-monitor-count';
             </a>
           </div>
         </div>
-        <pu-team-card-monitor-count [team]="_team" hlmCardDescription />
+        <pu-team-card-monitor-count class="min-w-0" [team]="_team" hlmCardDescription />
       </hlm-card-header>
     </a>
   `,

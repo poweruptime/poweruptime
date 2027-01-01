@@ -52,7 +52,15 @@ import {UptimeBars} from '../uptime-timeline';
       @if (isLoading() && results.length === 0) {
         <hlm-skeleton class="h-5 w-full" />
       } @else {
-        <pu-uptime-bars [checkResults]="results" />
+        <!-- On top of the link for its tooltips, so it has to be a link as well -->
+        <a
+          class="relative z-10"
+          [routerLink]="_monitor.id"
+          aria-hidden="true"
+          queryParamsHandling="merge"
+          tabindex="-1">
+          <pu-uptime-bars [checkResults]="results" />
+        </a>
       }
 
       <div
@@ -61,7 +69,8 @@ import {UptimeBars} from '../uptime-timeline';
         <!-- A long team name is cut off, otherwise a long tag -->
         <span class="whitespace-nowrap tabular-nums" [class]="showTeam() ? 'truncate' : 'shrink-0'">
           {{ _monitor.type | monitorCheckerDataValueLabel | transloco }}
-          @if (results[0]?.pingMs; as pingMs) {
+          @let pingMs = results[0]?.pingMs ?? null;
+          @if (pingMs !== null) {
             · {{ pingMs }} ms
           }
           @if (showTeam()) {
@@ -81,7 +90,9 @@ import {UptimeBars} from '../uptime-timeline';
             </a>
           }
           @if (_monitor.tags.length > maxTags()) {
-            <span [title]="hiddenTags()">+{{ _monitor.tags.length - maxTags() }}</span>
+            <span class="relative z-10" [title]="hiddenTags()">
+              +{{ _monitor.tags.length - maxTags() }}
+            </span>
           }
         </span>
       </div>

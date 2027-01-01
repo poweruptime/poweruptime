@@ -142,10 +142,10 @@ export class MonitorDetail {
 
   /** The duration grows with every new check */
   protected readonly currentOutage = computed(() => {
-    const now = this.infiniteCheckResultsStore.entities().length ? Date.now() : 0;
+    this.infiniteCheckResultsStore.entities();
     const outage = this.statusChangesStore.outages()[0];
     return this.monitorDetailStore.monitor()?.status === 'DOWN' && outage && !outage.end
-      ? {...outage, duration: now - outage.start}
+      ? {...outage, duration: Date.now() - outage.start}
       : undefined;
   });
 

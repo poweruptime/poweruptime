@@ -11,9 +11,9 @@ import {MonitorStatusText} from '@app/directives';
   template: `
     @let dashboard = team().dashboard;
 
-    <div class="flex justify-between gap-4">
+    <div class="flex flex-wrap justify-between gap-x-4 gap-y-0.5">
       <div>{{ 'team.monitors' | transloco: dashboard }}</div>
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-x-2">
         <span
           class="inline-flex items-center gap-1"
           [monitor-status-text]="'UP'"

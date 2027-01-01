@@ -40,6 +40,11 @@ import {StatusChangesStore} from '@app/services';
               <hlm-skeleton class="h-10 w-full" />
             }
           </div>
+        } @else if (statusChangesStore.isUnavailable()) {
+          <p class="text-muted-foreground flex items-center gap-2 py-2">
+            <ng-icon name="lucideCircleAlert" />
+            {{ 'general.error' | transloco }}
+          </p>
         } @else {
           <ul class="divide-y">
             @for (outage of statusChangesStore.outages().slice(0, 5); track outage.id) {

@@ -49,14 +49,16 @@ import {CheckResultsEmpty} from './check-results-empty';
           </label>
           <hlm-select
             class="max-sm:flex-1"
-            [(value)]="hasNotification"
-            [itemToString]="notificationLabel()">
+            [value]="hasNotification() ?? 'any'"
+            [itemToString]="notificationLabel()"
+            (valueChange)="hasNotification.set($event === 'any' ? null : ($event ?? null))">
             <hlm-select-trigger class="max-sm:w-full sm:min-w-40" buttonId="checksNotified">
-              <hlm-select-value [placeholder]="notificationLabel()(null)" />
+              <hlm-select-value />
             </hlm-select-trigger>
             <hlm-select-content *hlmSelectPortal>
               <hlm-select-group>
-                <hlm-select-item [value]="null">{{ notificationLabel()(null) }}</hlm-select-item>
+                <!-- The keyboard can not select null -->
+                <hlm-select-item value="any">{{ notificationLabel()('any') }}</hlm-select-item>
                 <hlm-select-item [value]="true">{{ notificationLabel()(true) }}</hlm-select-item>
                 <hlm-select-item [value]="false">{{ notificationLabel()(false) }}</hlm-select-item>
               </hlm-select-group>
@@ -122,8 +124,8 @@ export class CheckResultList {
   protected readonly duplicatesLabel = injectLabel((showDuplicates: boolean | null) =>
     showDuplicates ? 'checkResult.list.allChecks' : 'checkResult.list.onlyChanges',
   );
-  protected readonly notificationLabel = injectLabel((hasNotification: boolean | null) =>
-    hasNotification === null
+  protected readonly notificationLabel = injectLabel((hasNotification: boolean | 'any' | null) =>
+    hasNotification === null || hasNotification === 'any'
       ? 'checkResult.list.anyNotification'
       : hasNotification
         ? 'checkResult.list.withNotification'

@@ -40,7 +40,12 @@ export const PAGES: ReviewPage[] = [
   page('table', 'status-pages', '/t/:team/status-pages', 'td'),
   page('table', 'maintenance', '/t/:team/maintenance', 'td'),
   page('table', 'recycle-bin', '/t/:team/recycle-bin?tab=monitors', 'td'),
-  page('table', 'recycle-bin-empty', '/t/:team/recycle-bin?tab=statusPages', 'main'),
+  page(
+    'table',
+    'recycle-bin-empty',
+    '/t/:team/recycle-bin?tab=statusPages',
+    'text=Nothing deleted',
+  ),
   page('table', 'instance-users', '/settings/users', 'td'),
   page('table', 'instance-teams', '/settings/teams', 'td'),
 

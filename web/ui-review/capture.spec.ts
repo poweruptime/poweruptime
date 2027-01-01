@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import {expect, test} from '@playwright/test';
-import {readFileSync, writeFileSync} from 'node:fs';
+import {readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 
 import {BASE_URL, STATE_FILE, login} from './api';
@@ -14,6 +14,11 @@ for (const reviewed of PAGES) {
     const {theme, device} = testInfo.project.metadata as {theme: string; device: string};
     const viewport = testInfo.project.use.viewport!;
     const state: Record<string, string> = JSON.parse(readFileSync(STATE_FILE, 'utf8'));
+
+    const file = `${reviewed.name}.${device}.${theme}`;
+    const path = (suffix: string) => join(__dirname, 'output', `${file}${suffix}`);
+    // Otherwise the gallery would show an earlier capture if this one fails
+    rmSync(path('.json'), {force: true});
 
     const tokens = reviewed.anonymous ? undefined : await login(request);
     const storage = {
@@ -48,8 +53,6 @@ for (const reviewed of PAGES) {
     // Deferred blocks and charts follow after the first data
     await page.waitForTimeout(1500);
 
-    const file = `${reviewed.name}.${device}.${theme}`;
-    const path = (suffix: string) => join(__dirname, 'output', `${file}${suffix}`);
     await page.screenshot({path: path('.fold.png')});
 
     const layout = await page.evaluate(() => {

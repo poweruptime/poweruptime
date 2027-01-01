@@ -1,6 +1,6 @@
 import {computed, inject} from '@angular/core';
 
-import {filter, merge, pipe, switchMap, tap, timer} from 'rxjs';
+import {filter, forkJoin, map, merge, pipe, shareReplay, switchMap, tap, timer} from 'rxjs';
 
 import {tapResponse} from '@ngrx/operators';
 import {patchState, signalStore, withComputed, withMethods, withState} from '@ngrx/signals';
@@ -35,7 +35,9 @@ export const StatusChangesStore = signalStore(
     completeSince: 0,
   }),
   withRequestStatus(),
-  withComputed(({changes}) => ({
+  withComputed(({changes, error}) => ({
+    /** Without this, a failed request would look like a monitor that was never down */
+    isUnavailable: computed(() => !!error() && changes().length === 0),
     outages: computed(() =>
       changes().flatMap((change, index): Outage[] => {
         if (change.status !== 'DOWN') {
@@ -56,8 +58,22 @@ export const StatusChangesStore = signalStore(
     load: rxMethod<string>(
       pipe(
         tap(() => patchState(store, setPending(), {changes: [], completeSince: 0})),
-        switchMap((monitorId) =>
-          merge(
+        switchMap((monitorId) => {
+          // Old checks are deleted after a while. Only the first check of a monitor has no check before it
+          const retainedSince$ = api
+            .get('/v1/check-result', {
+              params: {query: {monitorId, page: 0, size: 1, sort: ['createdAt_asc']}},
+            })
+            .pipe(
+              map(({data: [oldest]}) =>
+                (oldest?.previousStatus ?? 'PENDING') === 'PENDING'
+                  ? 0
+                  : Date.parse(oldest.createdAt),
+              ),
+              shareReplay(1),
+            );
+
+          return merge(
             timer(0, REFRESH_INTERVAL_MS),
             pushService.connected$,
             pushService.checkResults$.pipe(
@@ -65,32 +81,33 @@ export const StatusChangesStore = signalStore(
             ),
           ).pipe(
             switchMap(() =>
-              api
-                .get('/v1/check-result', {
+              forkJoin([
+                api.get('/v1/check-result', {
                   params: {
                     query: {
                       ...{monitorId, onlyChanges: true},
                       ...{page: 0, size: SIZE, sort: ['createdAt_desc']},
                     },
                   },
-                })
-                .pipe(
-                  tapResponse({
-                    next: (response) =>
-                      patchState(store, setFulfilled(), {
-                        // A running check does not say anything yet
-                        changes: response.data.filter((it) => it.status !== 'PENDING'),
-                        completeSince:
-                          response.numberOfItems > SIZE
-                            ? Date.parse(response.data[SIZE - 1].createdAt)
-                            : 0,
-                      }),
-                    error: (error) => patchState(store, setError(error)),
-                  }),
-                ),
+                }),
+                retainedSince$,
+              ]).pipe(
+                tapResponse({
+                  next: ([response, retainedSince]) =>
+                    patchState(store, setFulfilled(), {
+                      // A running check does not say anything yet
+                      changes: response.data.filter((it) => it.status !== 'PENDING'),
+                      completeSince:
+                        response.numberOfItems > SIZE
+                          ? Date.parse(response.data[SIZE - 1].createdAt)
+                          : retainedSince,
+                    }),
+                  error: (error) => patchState(store, setError(error)),
+                }),
+              ),
             ),
-          ),
-        ),
+          );
+        }),
       ),
     ),
   })),

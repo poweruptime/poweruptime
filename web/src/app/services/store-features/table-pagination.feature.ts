@@ -132,7 +132,11 @@ export function withPaginatedTable<EntityType>({
       ),
       /** Nothing at all, not only an empty page */
       hasNoResults: computed(
-        () => store.requestStatus() === 'fulfilled' && store.totalElements() === 0,
+        () =>
+          store.requestStatus() === 'fulfilled' &&
+          store.totalElements() === 0 &&
+          // Live updates add rows without changing the total
+          Object.values(store.entityMap()).length === 0,
       ),
       pageable: computed(
         () =>

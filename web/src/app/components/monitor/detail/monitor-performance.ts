@@ -8,7 +8,7 @@ import {HlmLabelImports} from '@spartan-ng/helm/label';
 import {HlmSelectImports} from '@spartan-ng/helm/select';
 import {HlmSkeletonImports} from '@spartan-ng/helm/skeleton';
 import {HlmToggleGroupImports} from '@spartan-ng/helm/toggle-group';
-import {addDays, endOfDay, isToday, startOfDay} from 'date-fns';
+import {addDays, endOfDay, isToday, parseISO, startOfDay} from 'date-fns';
 import {linkedQueryParam, paramToNumber} from 'ngxtension/linked-query-param';
 
 import {BackendType} from '@app/api';
@@ -76,8 +76,8 @@ const MAX_POINTS = 150;
         <pu-stat [label]="'monitor.details.averagePing' | transloco">
           @if (checkResultsPingStore.isPending()) {
             <hlm-skeleton class="inline-block h-6 w-20" />
-          } @else if (averagePing(); as averagePing) {
-            {{ averagePing }} ms
+          } @else if (averagePing() !== undefined) {
+            {{ averagePing() }} ms
           } @else {
             –
           }
@@ -88,6 +88,8 @@ const MAX_POINTS = 150;
           @let _outages = outages();
           @if (statusChangesStore.isPending()) {
             <hlm-skeleton class="inline-block h-6 w-10" />
+          } @else if (statusChangesStore.isUnavailable()) {
+            –
           } @else {
             {{ _outages.count }}{{ _outages.complete ? '' : '+' }}
           }
@@ -119,14 +121,18 @@ const MAX_POINTS = 150;
         <label class="sr-only" hlmLabel for="pingPrecision">
           {{ 'monitor.details.precision' | transloco }}
         </label>
-        <hlm-select [(value)]="precision" [itemToString]="precisionLabel">
+        <hlm-select
+          [value]="precision() ?? 'auto'"
+          [itemToString]="precisionLabel"
+          (valueChange)="precision.set($event === 'auto' ? null : ($event ?? null))">
           <hlm-select-trigger buttonId="pingPrecision" size="sm">
-            <hlm-select-value [placeholder]="precisionLabel(effectivePrecision())" />
+            <hlm-select-value />
           </hlm-select-trigger>
           <hlm-select-content *hlmSelectPortal>
             <hlm-select-group>
               <hlm-select-label>{{ 'monitor.details.precision' | transloco }}</hlm-select-label>
-              <hlm-select-item [value]="null">
+              <!-- The keyboard can not select null -->
+              <hlm-select-item value="auto">
                 {{ 'monitor.details.automatic' | transloco }}
               </hlm-select-item>
               @for (it of precisions(); track it) {
@@ -226,9 +232,9 @@ export class MonitorPerformance {
     if (!start && !end) {
       return undefined;
     }
-    const last = end ? new Date(end) : new Date();
+    const last = end ? parseISO(end) : new Date();
     return {
-      start: startOfDay(start ? new Date(start) : last),
+      start: startOfDay(start ? parseISO(start) : last),
       end: isToday(last) ? new Date() : endOfDay(last),
     };
   });
@@ -255,8 +261,10 @@ export class MonitorPerformance {
       ? selected
       : (PRECISIONS.find((it) => this.minutes() / it <= MAX_POINTS) ?? PRECISIONS.at(-1)!);
   });
-  protected readonly precisionLabel = (minutes: number | null) =>
-    minutes ? new DurationPipe().transform(minutes * MINUTE_MS) : '';
+  protected readonly precisionLabel = (minutes: number | 'auto' | null) =>
+    new DurationPipe().transform(
+      (typeof minutes === 'number' ? minutes : this.effectivePrecision()) * MINUTE_MS,
+    );
 
   protected readonly uptime = computed(() =>
     this.customRange() ? undefined : this.statistics()?.uptime[this.range().uptime],
@@ -269,20 +277,16 @@ export class MonitorPerformance {
       : this.statistics()?.ping[uptime];
   });
   protected readonly averagePing = computed(() => {
-    const ping = this.ping();
-    if (ping) {
-      return ping.averagePingMs;
-    }
-    const values = (this.checkResultsPingStore.data()?.data ?? [])
-      .map((it) => it.value ?? null)
-      .filter((it) => it !== null);
-    return values.length > 0
-      ? Math.round(values.reduce((sum, it) => sum + it, 0) / values.length)
+    // After an error the store still has the data of the previous range
+    const timeline = this.checkResultsPingStore.isFulfilled()
+      ? this.checkResultsPingStore.data()
       : undefined;
+    return this.ping()?.averagePingMs ?? timeline?.averagePingMs ?? undefined;
   });
 
   protected readonly outages = computed(() => {
-    const start = this.window().start.getTime();
+    // The statuses are reloaded every minute, a range that ends now moves on with them
+    const start = this.customRange()?.start.getTime() ?? Date.now() - this.range().hours * HOUR_MS;
     // A range that ends now includes an outage that began after the page was opened
     const end = this.customRange()?.end.getTime() ?? Infinity;
     const outages = this.statusChangesStore

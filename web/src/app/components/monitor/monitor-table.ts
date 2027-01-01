@@ -36,7 +36,8 @@ import {UptimeBars} from './uptime-timeline';
                   }
                   <span class="text-muted-foreground truncate text-xs tabular-nums">
                     {{ element.type | monitorCheckerDataValueLabel | transloco }}
-                    @if (results[0]?.pingMs; as pingMs) {
+                    @let pingMs = results[0]?.pingMs ?? null;
+                    @if (pingMs !== null) {
                       · {{ pingMs }} ms
                     }
                     @if (!teamId()) {
