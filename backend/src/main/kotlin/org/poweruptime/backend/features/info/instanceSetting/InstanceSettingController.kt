@@ -48,6 +48,8 @@ class InstanceSettingController(
         isUserAllowedToCreateApiTokens = instanceSettingService.getUserAllowedToCreateApiTokens(),
         checkResultRetentionPeriodInDays = instanceSettingService.getCheckResultRetentionPeriodInDays(),
         checkResultLogRetentionPeriodInDays = instanceSettingService.getCheckResultLogRetentionPeriodInDays(),
+        checkResultFailedLogRetentionPeriodInDays =
+        instanceSettingService.getCheckResultFailedLogRetentionPeriodInDays(),
         showSupportBadge = instanceSettingService.getShowSupportBadge(),
         versionCheckEnabled = instanceSettingService.getVersionCheckEnabled(),
         versionCheckAdminMailEnabled = instanceSettingService.getVersionCheckAdminMailEnabled(),
@@ -186,6 +188,9 @@ class InstanceSettingController(
     fun setRetention(@RequestBody @Valid dto: SettingRetentionDto): InstanceSettingsResponse {
         instanceSettingService.setCheckResultRetentionPeriodInDays(dto.checkResultRetentionPeriodInDays)
         instanceSettingService.setCheckResultLogRetentionPeriodInDays(dto.checkResultLogRetentionPeriodInDays)
+        instanceSettingService.setCheckResultFailedLogRetentionPeriodInDays(
+            dto.checkResultFailedLogRetentionPeriodInDays,
+        )
 
         return getSettings()
     }

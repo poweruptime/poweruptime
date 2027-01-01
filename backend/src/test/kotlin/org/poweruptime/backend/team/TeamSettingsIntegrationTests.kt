@@ -52,7 +52,8 @@ class TeamSettingsIntegrationTests(
                     contentType(MediaType.APPLICATION_JSON)
                     jsonPath("$.timezone") { value("UTC") }
                     jsonPath("$.checkResultRetentionPeriodInDays") { value(365) }
-                    jsonPath("$.checkResultLogRetentionPeriodInDays") { value(182) }
+                    jsonPath("$.checkResultLogRetentionPeriodInDays") { value(30) }
+                    jsonPath("$.checkResultFailedLogRetentionPeriodInDays") { value(90) }
                 }
             }
         }
@@ -67,7 +68,8 @@ class TeamSettingsIntegrationTests(
                     contentType(MediaType.APPLICATION_JSON)
                     jsonPath("$.timezone") { value("UTC") }
                     jsonPath("$.checkResultRetentionPeriodInDays") { value(365) }
-                    jsonPath("$.checkResultLogRetentionPeriodInDays") { value(182) }
+                    jsonPath("$.checkResultLogRetentionPeriodInDays") { value(30) }
+                    jsonPath("$.checkResultFailedLogRetentionPeriodInDays") { value(90) }
                 }
             }
         }

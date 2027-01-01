@@ -40,6 +40,10 @@ object CheckResult : ULongIdTable("check_result"), HasPublicId, HasModifiers {
     val pingMs = long("ping").nullable()
     val title = varchar("title", Database.MAX_TITLE_LENGTH).nullable()
     val message = varchar("message", Database.MAX_MESSAGE_LENGTH).nullable()
+
+    init {
+        index("check_result_monitor_id_picked_up_at", false, monitorId, pickedUpAt)
+    }
 }
 
 data class CheckResultRecord(

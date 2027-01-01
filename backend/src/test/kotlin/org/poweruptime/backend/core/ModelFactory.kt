@@ -303,10 +303,12 @@ object ModelFactory {
 
     fun getInstanceSettingRetentionDto(
         checkResultRetentionPeriodInDays: Int = 365,
-        checkResultLogRetentionPeriodInDays: Int = 182,
+        checkResultLogRetentionPeriodInDays: Int = 30,
+        checkResultFailedLogRetentionPeriodInDays: Int = 90,
     ): SettingRetentionDto = SettingRetentionDto(
         checkResultRetentionPeriodInDays = checkResultRetentionPeriodInDays,
         checkResultLogRetentionPeriodInDays = checkResultLogRetentionPeriodInDays,
+        checkResultFailedLogRetentionPeriodInDays = checkResultFailedLogRetentionPeriodInDays,
     )
 
     fun getInstanceSettingVersionCheckDto(

@@ -1,6 +1,6 @@
 package org.poweruptime.backend.features.monitor.domain
 
-import org.jetbrains.exposed.v1.core.LessEqOp
+import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.alias
 import org.jetbrains.exposed.v1.core.and
@@ -8,14 +8,12 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.inSubQuery
-import org.jetbrains.exposed.v1.core.intLiteral
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.leftJoin
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.neq
-import org.jetbrains.exposed.v1.core.rowNumber
 import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.select
@@ -140,7 +138,7 @@ suspend fun CheckResult.findAll(
 fun CheckResult.findLastByMonitorId(monitorId: ULong, limit: Int): List<CheckResultRecord> = selectAll()
     .where {
         CheckResult.monitorId eq monitorId and (pickedUpAt.isNotNull())
-    }.orderBy(createdAt, SortOrder.DESC)
+    }.orderBy(pickedUpAt, SortOrder.DESC)
     .limit(limit)
     .map {
         rowToCheckResultRecord(it)
@@ -153,35 +151,33 @@ fun CheckResult.findPreviousCheck(monitorId: ULong, checkResultId: ULong): Check
             (CheckResult.id neq checkResultId) and
             pickedUpAt.isNotNull() and
             (maintenanceNotice eq false)
-    }.orderBy(createdAt, SortOrder.DESC)
+    }.orderBy(pickedUpAt, SortOrder.DESC)
     .limit(1)
     .firstOrNull()
     ?.let {
         rowToCheckResultRecord(it)
     }
 
+/**
+ * Finds the latest [limit] processed checks of each monitor, newest first.
+ * The lateral join reads only these rows from the index, not the whole history of each monitor.
+ */
 fun CheckResult.findLastByMonitorIds(monitorIds: List<ULong>, limit: Int): List<CheckResultRecord> {
-    val rn = rowNumber()
-        .over()
-        .partitionBy(monitorId)
-        .orderBy(createdAt, SortOrder.DESC)
-        .alias("rn")
+    val latest = selectAll()
+        .where { (Monitor.id eq monitorId) and pickedUpAt.isNotNull() }
+        .orderBy(pickedUpAt, SortOrder.DESC)
+        .limit(limit)
+        .alias("latest")
 
-    val ranked = select(columns + rn)
-        .where {
-            (monitorId inList monitorIds) and
-                (pickedUpAt.isNotNull())
-        }.alias("ranked")
-
-    return ranked
-        .select(ranked.columns)
-        .where {
-            LessEqOp(ranked[rn], intLiteral(limit))
-        }.orderBy(
-            ranked[monitorId] to SortOrder.ASC,
-            ranked[createdAt] to SortOrder.DESC,
+    return Monitor
+        .join(latest, JoinType.CROSS, lateral = true)
+        .select(latest.columns)
+        .where { Monitor.id inList monitorIds }
+        .orderBy(
+            latest[monitorId] to SortOrder.ASC,
+            latest[pickedUpAt] to SortOrder.DESC,
         ).map {
-            rowToCheckResultRecord(it, ranked)
+            rowToCheckResultRecord(it, latest)
         }
 }
 

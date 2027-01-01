@@ -33,6 +33,16 @@ class InstanceSettingService {
         value.toString(),
     )
 
+    fun getCheckResultFailedLogRetentionPeriodInDays(): Int = getValueByKey(
+        SettingKey.CHECK_RESULT_FAILED_LOG_RETENTION_PERIOD_IN_DAYS,
+    ).toInt()
+
+    @Transactional
+    fun setCheckResultFailedLogRetentionPeriodInDays(value: Int) = setValueByKey(
+        SettingKey.CHECK_RESULT_FAILED_LOG_RETENTION_PERIOD_IN_DAYS,
+        value.toString(),
+    )
+
     @Transactional
     fun getServerSetupTime(): Instant {
         val raw = getValueByKey(SettingKey.SERVER_SETUP_TIME).let { stored ->

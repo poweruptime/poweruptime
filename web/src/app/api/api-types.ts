@@ -2074,12 +2074,16 @@ export interface components {
       checkResultRetentionPeriodInDays: number;
       /** Format: int32 */
       checkResultLogRetentionPeriodInDays: number;
+      /** Format: int32 */
+      checkResultFailedLogRetentionPeriodInDays: number;
     };
     SettingRetentionDto: {
       /** Format: int32 */
       checkResultRetentionPeriodInDays: number;
       /** Format: int32 */
       checkResultLogRetentionPeriodInDays: number;
+      /** Format: int32 */
+      checkResultFailedLogRetentionPeriodInDays: number;
     };
     StatusPageGroupDto: {
       name?: string;
@@ -2522,6 +2526,8 @@ export interface components {
       checkResultRetentionPeriodInDays: number;
       /** Format: int32 */
       checkResultLogRetentionPeriodInDays: number;
+      /** Format: int32 */
+      checkResultFailedLogRetentionPeriodInDays: number;
       versionCheckEnabled: boolean;
       versionCheckAdminMailEnabled: boolean;
       versionCheckAdminMailTo?: string[];

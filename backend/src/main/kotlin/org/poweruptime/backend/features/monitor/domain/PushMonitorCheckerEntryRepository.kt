@@ -5,6 +5,7 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.poweruptime.backend.features.monitor.checkers.push.PushMonitorCheckerEntry
 import org.poweruptime.backend.features.monitor.checkers.push.PushMonitorCheckerEntryRecord
 import org.poweruptime.backend.features.monitor.checkers.push.rowToPushMonitorCheckerEntryRecord
@@ -16,15 +17,17 @@ interface IPushMonitorCheckerEntryRepository {
 
 class PushMonitorCheckerEntryRepository : IPushMonitorCheckerEntryRepository {
     override fun getLatestByPushIdAndBetweenNowAndThen(pushId: String, then: Instant): PushMonitorCheckerEntryRecord? =
-        PushMonitorCheckerEntry
-            .selectAll()
-            .where {
-                (PushMonitorCheckerEntry.publicId eq pushId) and
-                    (PushMonitorCheckerEntry.createdAt greaterEq then)
-            }.orderBy(PushMonitorCheckerEntry.createdAt, SortOrder.DESC)
-            .limit(1)
-            .firstOrNull()
-            ?.let {
-                PushMonitorCheckerEntry.rowToPushMonitorCheckerEntryRecord(it)
-            }
+        transaction {
+            PushMonitorCheckerEntry
+                .selectAll()
+                .where {
+                    (PushMonitorCheckerEntry.publicId eq pushId) and
+                        (PushMonitorCheckerEntry.createdAt greaterEq then)
+                }.orderBy(PushMonitorCheckerEntry.createdAt, SortOrder.DESC)
+                .limit(1)
+                .firstOrNull()
+                ?.let {
+                    PushMonitorCheckerEntry.rowToPushMonitorCheckerEntryRecord(it)
+                }
+        }
 }
