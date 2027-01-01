@@ -7,3 +7,5 @@ Edit monitors, notification methods, status pages, users and teams without getti
 The profile, team and instance settings are split into pages with their own navigation. Team admins can change the role of a member without removing and inviting them again. Status pages show the monitors of each group with their status, and groups and monitors can also be moved with the keyboard.
 
 The sidebar stays visible on normal screens and can be collapsed to icons. A path at the top of each page shows where you are and leads back.
+
+Choose monitors and notification methods from one kind of list everywhere. It shows the type, tags and status of a monitor, searches and filters all of them, loads more while you scroll, and can select all matches or show only what is selected. Status pages add several monitors at once.

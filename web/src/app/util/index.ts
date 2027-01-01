@@ -1,3 +1,4 @@
+export * from './all-pages';
 export * from './array-param-parse';
 export * from './environment';
 export * from './inject-label';

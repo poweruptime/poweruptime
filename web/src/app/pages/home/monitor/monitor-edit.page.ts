@@ -21,7 +21,6 @@ import {
   MonitorActionStore,
   MonitorDetailStore,
   MonitorEditStore,
-  NotificationMethodsStore,
   SelectedTeamStore,
   TagsStore,
 } from '@app/services';
@@ -40,12 +39,9 @@ import {
         <!-- A new form for another monitor and for every saved or discarded change -->
         @for (state of [formState()]; track state) {
           <pu-monitor-edit-form
-            [(searchNotificationMethod)]="searchNotificationMethod"
             [(searchTag)]="searchTag"
-            [allNotificationMethods]="notificationMethodsStore.entities()"
             [allTags]="tagsStore.entities()"
             [defaultNotificationMethods]="[]"
-            [isNotificationMethodsSearchPending]="notificationMethodsStore.isPending()"
             [isSaving]="monitorEditStore.isPending()"
             [isTagsSearchPending]="tagsStore.isPending()"
             [monitor]="monitorDetailStore.monitor()"
@@ -67,12 +63,9 @@ import {
           [title]="'monitor.edit.create' | transloco"
           [description]="'monitor.edit.createDescription' | transloco" />
         <pu-monitor-edit-form
-          [(searchNotificationMethod)]="searchNotificationMethod"
           [(searchTag)]="searchTag"
-          [allNotificationMethods]="notificationMethodsStore.entities()"
           [allTags]="tagsStore.entities()"
           [defaultNotificationMethods]="defaultNotificationMethodsStore.entities()"
-          [isNotificationMethodsSearchPending]="notificationMethodsStore.isPending()"
           [isSaving]="monitorEditStore.isPending()"
           [isTagsSearchPending]="tagsStore.isPending()"
           [monitor]="undefined"
@@ -86,7 +79,6 @@ import {
   providers: [
     MonitorActionStore,
     MonitorEditStore,
-    NotificationMethodsStore,
     DefaultSelectedNotificationMethodsStore,
     TagsStore,
   ],
@@ -106,7 +98,6 @@ export class MonitorEditPage {
   protected readonly monitorActionStore = inject(MonitorActionStore);
   protected readonly monitorEditStore = inject(MonitorEditStore);
   protected readonly monitorDetailStore = inject(MonitorDetailStore);
-  protected readonly notificationMethodsStore = inject(NotificationMethodsStore);
   protected readonly defaultNotificationMethodsStore = inject(
     DefaultSelectedNotificationMethodsStore,
   );
@@ -114,7 +105,6 @@ export class MonitorEditPage {
 
   readonly isEditing = input(false, {transform: booleanAttribute});
 
-  protected readonly searchNotificationMethod = signal('');
   protected readonly searchTag = signal('');
 
   protected readonly monitorId = computed(() => this.monitorDetailStore.monitor()?.id);
@@ -135,16 +125,6 @@ export class MonitorEditPage {
         size: 200,
         sort: ['name_asc'],
         useByDefault: true,
-      })),
-    );
-
-    this.notificationMethodsStore.load(
-      computed(() => ({
-        teamId: this.selectedTeamStore.selectedTeamId(),
-        search: this.searchNotificationMethod(),
-        page: 0,
-        size: 40,
-        sort: ['name_asc'],
       })),
     );
 

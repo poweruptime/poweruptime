@@ -33,7 +33,7 @@ import {AbstractModelEditFormComponent, FieldErrors, injectFormChanges} from '@a
 import {NANO_ID_SMALL_LENGTH, injectLabel, nanoid} from '@app/util';
 
 import {TagSelector} from '../../tag-selector';
-import {NotificationMethodSelector} from '../notification-method-selector';
+import {NotificationMethodPicker} from '../notification-method-picker';
 import {MonitorEditFormData} from './monitor-edit-form-data';
 import {MonitorEditFormDataService} from './monitor-edit-form-data.service';
 import {MonitorEditFormHttpSections} from './monitor-edit-form-http-sections';
@@ -184,13 +184,10 @@ const types = (['HTTP', 'PING', 'SSL_CERTIFICATE', 'DNS', 'PUSH'] satisfies Moni
           }
           <div hlmFieldGroup>
             <div class="grid gap-3">
-              <label for="notificationMethods" hlmFieldLabel>
-                {{ 'general.notificationMethods' | transloco }}
-              </label>
-              <pu-notification-method-selector
-                [(searchNotificationMethod)]="searchNotificationMethod"
-                [notificationMethods]="allNotificationMethods()"
-                [isPending]="isNotificationMethodsSearchPending()"
+              <span hlmFieldTitle>{{ 'general.notificationMethods' | transloco }}</span>
+              <pu-notification-method-picker
+                [label]="'general.notificationMethods' | transloco"
+                [teamId]="selectedTeamId()"
                 formControlName="notificationMethods" />
               @if (selectedMethods().length === 0) {
                 <p class="text-muted-foreground flex items-center gap-2 text-sm">
@@ -291,7 +288,7 @@ const types = (['HTTP', 'PING', 'SSL_CERTIFICATE', 'DNS', 'PUSH'] satisfies Moni
     FormSection,
     MonitorEditFormData,
     MonitorEditFormHttpSections,
-    NotificationMethodSelector,
+    NotificationMethodPicker,
     SaveBar,
     SettingRow,
     TagSelector,
@@ -410,10 +407,6 @@ export class MonitorEditForm extends AbstractModelEditFormComponent<
       return it;
     },
   });
-
-  readonly allNotificationMethods = input.required<BackendType['NotificationMethodResponse'][]>();
-  readonly isNotificationMethodsSearchPending = input.required<boolean>();
-  searchNotificationMethod = model('');
 
   readonly defaultNotificationMethods = input.required({
     transform: (it: BackendType['NotificationMethodResponse'][]) => {

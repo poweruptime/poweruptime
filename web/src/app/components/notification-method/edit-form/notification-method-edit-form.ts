@@ -5,7 +5,6 @@ import {
   effect,
   inject,
   input,
-  model,
   output,
 } from '@angular/core';
 import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
@@ -29,7 +28,7 @@ import {AbstractModelEditFormComponent, FieldErrors, injectFormChanges} from '@a
 import {NotificationMethodTemplateStore} from '@app/services';
 import {injectLabel} from '@app/util';
 
-import {MonitorSelector} from '../monitor-selector';
+import {MonitorPicker} from '../../monitor/monitor-picker';
 import {NotificationMethodEditFormData} from './notification-method-edit-form-data';
 import {NotificationMethodEditFormDataService} from './notification-method-edit-form-data.service';
 import {NotificationMethodEditTemplate} from './notification-method-edit-template';
@@ -105,13 +104,12 @@ const types = (['EMAIL', 'SLACK', 'DISCORD', 'APPRISE'] satisfies NotificationMe
           icon="bootstrapActivity">
           <div hlmFieldGroup>
             <div class="grid gap-3">
-              <label for="monitors" hlmFieldLabel>
+              <span hlmFieldTitle>
                 {{ 'notificationMethod.edit.monitors.label' | transloco }}
-              </label>
-              <pu-monitor-selector
-                [(searchMonitor)]="searchMonitors"
-                [monitors]="allMonitors()"
-                [isPending]="isMonitorsSearchPending()"
+              </span>
+              <pu-monitor-picker
+                [label]="'notificationMethod.edit.monitors.label' | transloco"
+                [teamId]="selectedTeamId()"
                 formControlName="monitors" />
             </div>
             <pu-setting-row
@@ -202,7 +200,7 @@ const types = (['EMAIL', 'SLACK', 'DISCORD', 'APPRISE'] satisfies NotificationMe
     FieldErrors,
     FormLayout,
     FormSection,
-    MonitorSelector,
+    MonitorPicker,
     NotificationMethodEditFormData,
     NotificationMethodEditTemplate,
     SaveBar,
@@ -275,10 +273,6 @@ export class NotificationMethodEditForm extends AbstractModelEditFormComponent<
       return it;
     },
   });
-
-  readonly allMonitors = input.required<BackendType['MonitorMinResponse'][]>();
-  readonly isMonitorsSearchPending = input.required<boolean>();
-  searchMonitors = model('');
 
   constructor() {
     super();

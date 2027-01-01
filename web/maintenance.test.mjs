@@ -3,7 +3,6 @@ import {firstValueFrom, of} from 'rxjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import {allPages} from './src/app/pages/home/maintenance/all-pages.ts';
 import {
   endAfter,
   formatMinutes,
@@ -15,6 +14,7 @@ import {
   toInstant,
   toInstantOrKeep,
 } from './src/app/pages/home/maintenance/maintenance-time.ts';
+import {allPages} from './src/app/util/all-pages.ts';
 
 test('Vienna wall times use the selected zone in winter and summer', () => {
   for (const [local, instant] of [

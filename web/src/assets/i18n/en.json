@@ -478,12 +478,7 @@
     "internalDescription": "Internal notes · Team only",
     "memberHint": "Only team admins can change this maintenance.",
     "monitors": "Affected monitors",
-    "monitorsNoMatch": "No monitors match your search.",
-    "monitorsNone": "This team has no monitors yet.",
     "monitorsRequired": "Select at least one monitor.",
-    "monitorsSearch": "Search monitors",
-    "monitorsSelectAll": "Select all",
-    "monitorsSelected": "{{count}} of {{total}} selected",
     "new": "New maintenance",
     "noDetails": {
       "description": "Someone planned a whole maintenance and didn't write a single word about it. Bold move.",
@@ -734,10 +729,8 @@
     },
     "new": "New {{general.monitor}}",
     "oneDayUptime": "One-day uptime",
-    "selector": {
-      "add": "Add...",
-      "list": "{{general.monitors}} list",
-      "remove": "remove {{name}}"
+    "picker": {
+      "empty": "This team has no monitors yet."
     },
     "status": {
       "down": "Down",
@@ -870,12 +863,11 @@
       },
       "restoreSuccess": "Successfully restored {{name}}."
     },
-    "selector": {
-      "add": "Add...",
-      "list": "{{general.notificationMethods}} list",
-      "noMatches": "No matches for “{{search}}”.",
-      "remove": "remove {{name}}",
-      "typeToSearch": "Type to search."
+    "picker": {
+      "empty": "This team has no notification methods yet.",
+      "unused": "Not used yet",
+      "usedByMany": "Used by {{count}} monitors",
+      "usedByOne": "Used by 1 monitor"
     },
     "sender": {
       "APPRISE": "Apprise",
@@ -889,6 +881,17 @@
       "EMAIL": "Sends an email through your own mail server.",
       "SLACK": "Posts into a channel of your Slack workspace."
     }
+  },
+  "picker": {
+    "error": "Could not load the list.",
+    "noMatches": "Nothing matches your search and filters.",
+    "nothingSelected": "Nothing selected.",
+    "removeAll": "Remove all",
+    "retry": "Try again",
+    "selectAll": "Select all {{count}}",
+    "selectMatches": "Select all {{count}} matches",
+    "selected": "{{count}} selected",
+    "view": "What the list shows"
   },
   "profile": {
     "account": {
@@ -984,6 +987,8 @@
       "memberHint": "Only team admins can change this status page.",
       "monitors": {
         "add": "Add monitor",
+        "addCount": "Add {{count}}",
+        "allUsed": "Every monitor of the team is already on this page.",
         "empty": "No monitors in this group yet.",
         "search": {
           "noFound": "No {{general.monitors}} found.",

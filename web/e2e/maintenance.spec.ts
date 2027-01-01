@@ -1,19 +1,21 @@
 import {Page, expect, test} from '@playwright/test';
 
-/** Creates two monitors and returns what is needed for more requests */
-async function prepare(page: Page, name: string) {
+/** Creates two monitors, and others if needed, and returns what is needed for more requests */
+async function prepare(page: Page, name: string, others = 0) {
   const teams = page.waitForResponse((it) => new URL(it.url()).pathname === '/api/v1/team');
   await page.goto('/t');
   const response = await teams;
   const teamId = (await response.json()).data[0].id;
   const authorization = (await response.request().allHeaders())['authorization']!;
   const monitorIds: string[] = [];
-  for (const suffix of ['A', 'B']) {
+  const names = [`${name} A`, `${name} B`];
+  for (let i = 0; i < others; i++) names.push(`Other ${Date.now()} ${i}`);
+  for (const monitorName of names) {
     const created = await page.request.post('/api/v1/monitor', {
       headers: {authorization},
       data: {
         teamId,
-        name: `${name} ${suffix}`,
+        name: monitorName,
         testIntervalSeconds: 3600,
         upsideDown: false,
         data: {_type: 'PING', ip: '127.0.0.1', port: 80},
@@ -22,7 +24,7 @@ async function prepare(page: Page, name: string) {
       },
     });
     expect(created.ok()).toBe(true);
-    monitorIds.push((await created.json()).id);
+    if (monitorIds.length < 2) monitorIds.push((await created.json()).id);
   }
   /** Relative to now in minutes, without a start it starts immediately */
   const create = async (title: string, startsIn?: number, more = {}) => {
@@ -56,7 +58,8 @@ async function openFromList(page: Page, teamId: string, name: string) {
 
 test('schedules, edits and starts maintenance', async ({page}, testInfo) => {
   const name = `E2E ${testInfo.project.name} ${Date.now()}`;
-  const {teamId} = await prepare(page, name);
+  // Only long lists have a search
+  const {teamId} = await prepare(page, name, 8);
   await page.goto(`/t/${teamId}/maintenance/new`);
 
   // Saving an incomplete form explains what is missing
@@ -69,9 +72,13 @@ test('schedules, edits and starts maintenance', async ({page}, testInfo) => {
   await page.getByText('Public', {exact: true}).click();
 
   // Only the monitors that match the search are selected
-  await page.fill('#monitors-search', name);
-  await page.getByLabel('Select all').click();
-  await expect(page.getByText(/2 of \d+ selected/)).toBeVisible();
+  const monitors = page.locator('pu-monitor-picker');
+  await monitors.getByRole('textbox', {name: 'Search'}).fill(name);
+  await expect(monitors.getByRole('option')).toHaveCount(2);
+  await monitors.getByLabel('Select all 2 matches').click();
+  await monitors.getByRole('textbox', {name: 'Search'}).fill('');
+  await monitors.getByRole('button', {name: '2 selected'}).click();
+  await expect(monitors.getByRole('option', {name})).toHaveCount(2);
 
   await page.getByRole('button', {name: '2 hr'}).click();
   await expect(page.locator('#maintenance-summary')).toContainText('2 hours');
@@ -166,7 +173,7 @@ test('extends active maintenance', async ({page}, testInfo) => {
   await page.fill('#title', name);
   await page.getByLabel('Start now').click();
   await page.getByRole('button', {name: '30 min', exact: true}).click();
-  await page.getByLabel(`${name} A`).click();
+  await page.getByRole('option', {name: `${name} A`}).click();
   await page.getByRole('button', {name: 'Start maintenance'}).click();
 
   await openFromList(page, teamId, name);

@@ -476,12 +476,7 @@
     "internalDescription": "Interne Notizen · Nur für das Team",
     "memberHint": "Nur Team-Admins können diese Wartung ändern.",
     "monitors": "Betroffene Monitore",
-    "monitorsNoMatch": "Kein Monitor passt zu deiner Suche.",
-    "monitorsNone": "Dieses Team hat noch keine Monitore.",
     "monitorsRequired": "Wähle mindestens einen Monitor aus.",
-    "monitorsSearch": "Monitore suchen",
-    "monitorsSelectAll": "Alle auswählen",
-    "monitorsSelected": "{{count}} von {{total}} ausgewählt",
     "new": "Neue Wartung",
     "noDetails": {
       "description": "Da hat jemand eine ganze Wartung geplant und kein einziges Wort dazu geschrieben. Mutig.",
@@ -734,10 +729,8 @@
     },
     "new": "Neuer {{general.monitor}}",
     "oneDayUptime": "Eintagesverfügbarkeit",
-    "selector": {
-      "add": "Hinzufügen …",
-      "list": "{{general.monitors}}-Liste",
-      "remove": "{{name}} entfernen"
+    "picker": {
+      "empty": "Dieses Team hat noch keine Monitore."
     },
     "status": {
       "down": "Offline",
@@ -873,12 +866,11 @@
       },
       "restoreSuccess": "{{name}} erfolgreich wiederhergestellt."
     },
-    "selector": {
-      "add": "Hinzufügen …",
-      "list": "{{general.notificationMethods}}-Liste",
-      "noMatches": "Keine Treffer für „{{search}}“.",
-      "remove": "{{name}} entfernen",
-      "typeToSearch": "Tippe, um zu suchen."
+    "picker": {
+      "empty": "Dieses Team hat noch keine Benachrichtigungsmethoden.",
+      "unused": "Noch nicht verwendet",
+      "usedByMany": "Bei {{count}} Monitoren",
+      "usedByOne": "Bei 1 Monitor"
     },
     "sender": {
       "APPRISE": "Apprise",
@@ -892,6 +884,17 @@
       "EMAIL": "Sendet eine E-Mail über deinen eigenen Mailserver.",
       "SLACK": "Schreibt in einen Kanal deines Slack-Workspace."
     }
+  },
+  "picker": {
+    "error": "Die Liste konnte nicht geladen werden.",
+    "noMatches": "Nichts passt zu deiner Suche und deinen Filtern.",
+    "nothingSelected": "Nichts ausgewählt.",
+    "removeAll": "Alle entfernen",
+    "retry": "Erneut versuchen",
+    "selectAll": "Alle {{count}} auswählen",
+    "selectMatches": "Alle {{count}} Treffer auswählen",
+    "selected": "{{count}} ausgewählt",
+    "view": "Was die Liste zeigt"
   },
   "profile": {
     "account": {
@@ -987,6 +990,8 @@
       "memberHint": "Nur Team-Admins können diese Statusseite ändern.",
       "monitors": {
         "add": "Monitor hinzufügen",
+        "addCount": "{{count}} hinzufügen",
+        "allUsed": "Alle Monitore des Teams sind schon auf dieser Seite.",
         "empty": "Noch keine Monitore in dieser Gruppe.",
         "search": {
           "noFound": "Keine {{general.monitors}} gefunden.",

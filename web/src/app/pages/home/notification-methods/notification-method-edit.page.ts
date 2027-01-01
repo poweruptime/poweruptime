@@ -10,7 +10,7 @@ import {HlmSkeletonImports} from '@spartan-ng/helm/skeleton';
 import {NotificationMethodEditForm} from '@app/components/notification-method';
 import {PageHeader} from '@app/components/settings';
 import {NotificationSenderDataValueLabelPipe} from '@app/pipes';
-import {MonitorsSearchStore, NotificationMethodEditStore, SelectedTeamStore} from '@app/services';
+import {NotificationMethodEditStore, SelectedTeamStore} from '@app/services';
 import {injectBreadcrumbName} from '@app/services/breadcrumb.service';
 
 @Component({
@@ -21,9 +21,6 @@ import {injectBreadcrumbName} from '@app/services/breadcrumb.service';
           [title]="'notificationMethod.edit.create' | transloco"
           [description]="'notificationMethod.edit.createDescription' | transloco" />
         <pu-notification-method-edit-form
-          [(searchMonitors)]="searchMonitor"
-          [allMonitors]="monitorsStore.entities()"
-          [isMonitorsSearchPending]="monitorsStore.isPending()"
           [isSaving]="store.isPending()"
           [notificationMethod]="undefined"
           [selectedTeamId]="selectedTeamStore.selectedTeamId()"
@@ -47,9 +44,6 @@ import {injectBreadcrumbName} from '@app/services/breadcrumb.service';
         <!-- A new form for every saved state, so that nothing of the old one is left -->
         @for (state of [saved()]; track state) {
           <pu-notification-method-edit-form
-            [(searchMonitors)]="searchMonitor"
-            [allMonitors]="monitorsStore.entities()"
-            [isMonitorsSearchPending]="monitorsStore.isPending()"
             [isSaving]="store.isPending()"
             [notificationMethod]="state.notificationMethod"
             [readonly]="isReadonly()"
@@ -68,7 +62,7 @@ import {injectBreadcrumbName} from '@app/services/breadcrumb.service';
     </div>
   `,
   selector: 'pu-notification-method-edit-page',
-  providers: [NotificationMethodEditStore, MonitorsSearchStore],
+  providers: [NotificationMethodEditStore],
   imports: [
     TranslocoPipe,
     NgIcon,
@@ -85,11 +79,9 @@ export class NotificationMethodEditPage {
   private readonly router = inject(Router);
   protected readonly selectedTeamStore = inject(SelectedTeamStore);
   protected readonly store = inject(NotificationMethodEditStore);
-  protected readonly monitorsStore = inject(MonitorsSearchStore);
 
   readonly notificationMethodId = input<string>();
 
-  protected readonly searchMonitor = signal('');
   protected readonly isReadonly = computed(
     () => this.selectedTeamStore.selectedTeam()?.role !== 'ADMIN',
   );
@@ -103,16 +95,6 @@ export class NotificationMethodEditPage {
     this.store.loadById(this.notificationMethodId);
     injectBreadcrumbName(() =>
       this.notificationMethodId() ? this.store.notificationMethod()?.name : undefined,
-    );
-
-    this.monitorsStore.load(
-      computed(() => ({
-        teamId: this.selectedTeamStore.selectedTeamId(),
-        search: this.searchMonitor(),
-        page: 0,
-        size: 40,
-        sort: ['name_asc'],
-      })),
     );
   }
 

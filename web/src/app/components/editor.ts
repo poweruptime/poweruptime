@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  effect,
   forwardRef,
   inject,
   input,
@@ -16,7 +15,12 @@ import {ThemeService} from 'dfx-theme';
 @Component({
   selector: 'pu-editor',
   template: `
-    <editor [(ngModel)]="value" [init]="init()" [disabled]="isDisabled()" licenseKey="gpl" />
+    <editor
+      [disabled]="isDisabled()"
+      [init]="init()"
+      [ngModel]="value()"
+      (ngModelChange)="change($event)"
+      licenseKey="gpl" />
   `,
   providers: [
     {provide: TINYMCE_SCRIPT_SRC, useValue: 'tinymce/tinymce.min.js'},
@@ -120,10 +124,10 @@ export class Editor implements ControlValueAccessor {
   isDisabled = signal(false);
   onChange?: (it: string | null) => void;
 
-  constructor() {
-    effect(() => {
-      this.onChange?.(this.value());
-    });
+  /** At once, because the editor may be replaced right after the last key */
+  protected change(it: string | null) {
+    this.value.set(it);
+    this.onChange?.(it);
   }
 
   writeValue(it: string): void {

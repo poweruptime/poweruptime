@@ -37,10 +37,11 @@ import {BackendType, Database, injectAPI} from '@app/api';
 import {ShadowRender, TimezoneInput} from '@app/components';
 import {Choice, ChoiceCards} from '@app/components/choice-cards';
 import {Editor} from '@app/components/editor';
+import {MonitorPicker} from '@app/components/monitor';
 import {InstanceAvailableTimezonesStore, SelectedTeamStore} from '@app/services';
 import {injectBreadcrumbName} from '@app/services/breadcrumb.service';
+import {allPages} from '@app/util';
 
-import {allPages} from './all-pages';
 import {DateTimeInput} from './date-time-input';
 import {MaintenanceBadge} from './maintenance-badge';
 import {MaintenanceOverview} from './maintenance-overview';
@@ -57,7 +58,6 @@ import {
 } from './maintenance-time';
 import {MaintenanceUpdates} from './maintenance-updates';
 import {MaintenanceStore} from './maintenance.store';
-import {MonitorPicker} from './monitor-picker';
 import {ReminderPicker} from './reminder-picker';
 
 type NotificationEvent = BackendType['MaintenanceResponse']['notificationEvents'][number];
@@ -367,8 +367,9 @@ const DURATIONS = [30, 60, 120, 240, 480];
                   <div class="grid gap-2" hlmCardContent>
                     <pu-monitor-picker
                       [invalid]="monitorsMissing()"
-                      [monitors]="monitors()"
-                      formControlName="monitorIds" />
+                      [label]="'maintenance.monitors' | transloco"
+                      [teamId]="selectedTeamStore.selectedTeamId()"
+                      formControlName="monitors" />
                     @if (monitorsMissing()) {
                       <hlm-field-error>
                         {{ 'maintenance.monitorsRequired' | transloco }}
@@ -446,7 +447,7 @@ const DURATIONS = [30, 60, 120, 240, 480];
             <div class="flex shrink-0 gap-2">
               <button
                 id="maintenance-submit"
-                [disabled]="maintenanceStore.saving() || isLoadingMonitors()"
+                [disabled]="maintenanceStore.saving() || isLoading()"
                 hlmBtn
                 type="submit">
                 @if (maintenanceStore.saving()) {
@@ -460,7 +461,7 @@ const DURATIONS = [30, 60, 120, 240, 480];
               <span class="font-medium" id="maintenance-summary">{{ summary() }}</span>
               @if (!active) {
                 <span class="text-muted-foreground">
-                  {{ 'maintenance.count' | transloco: {count: selectedMonitorIds().length} }}
+                  {{ 'maintenance.count' | transloco: {count: value().monitors.length} }}
                 </span>
               }
             </div>
@@ -522,8 +523,8 @@ export class MaintenanceEditPage implements OnInit {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
-  /** Undefined while they are loading */
-  protected readonly monitors = signal<BackendType['MonitorMinResponse'][] | undefined>(undefined);
+  /** Of the team, undefined while they are loading */
+  private readonly deletedMonitorIds = signal<ReadonlySet<string> | undefined>(undefined);
   private monitorsTeamId?: string;
 
   protected readonly visibilities: Choice[] = [
@@ -575,7 +576,7 @@ export class MaintenanceEditPage implements OnInit {
       this.formBuilder.control<BackendType['CreateMaintenanceDto']['visibility']>('INTERNAL'),
     alertBehavior:
       this.formBuilder.control<BackendType['CreateMaintenanceDto']['alertBehavior']>('SUPPRESS'),
-    monitorIds: this.formBuilder.control<string[]>([]),
+    monitors: this.formBuilder.control<BackendType['MonitorMinResponse'][]>([]),
     notificationEvents: this.formBuilder.control<NotificationEvent[]>(['STARTED', 'ENDED']),
     reminderOffsetsMinutes: this.formBuilder.control<number[]>([15]),
   });
@@ -605,16 +606,15 @@ export class MaintenanceEditPage implements OnInit {
       (maintenance.state !== 'ACTIVE' || !!maintenance.startedAt)
     );
   });
-  protected readonly isLoadingMonitors = computed(() => !this.isActive() && !this.monitors());
+  /** It can't be saved without the team and without knowing which monitors were deleted */
+  protected readonly isLoading = computed(
+    () =>
+      !this.selectedTeamStore.selectedTeamId() ||
+      (this.maintenanceStore.maintenance()?.state === 'UPCOMING' && !this.deletedMonitorIds()),
+  );
 
-  /** Leaves out monitors that were deleted since, because they can not be saved */
-  protected readonly selectedMonitorIds = computed(() => {
-    const monitors = this.monitors();
-    const ids = this.value().monitorIds;
-    return monitors ? ids.filter((id) => monitors.some((monitor) => monitor.id === id)) : ids;
-  });
   protected readonly monitorsMissing = computed(
-    () => this.submitted() && !this.isActive() && !this.selectedMonitorIds().length,
+    () => this.submitted() && !this.isActive() && !this.value().monitors.length,
   );
 
   /** Checks the schedule again, because the end can pass without a change to the form */
@@ -689,25 +689,35 @@ export class MaintenanceEditPage implements OnInit {
 
     this.zones.load();
     this.maintenanceStore.loadById(this.maintenanceId);
-    effect((onCleanup) => {
+    effect(() => {
       const teamId = this.selectedTeamStore.selectedTeamId();
-      this.monitors.set(undefined);
       // The list no longer shows monitors selected for the previous team.
       if (teamId && this.monitorsTeamId && teamId !== this.monitorsTeamId) {
-        this.form.controls.monitorIds.setValue([]);
+        this.form.controls.monitors.setValue([]);
       }
       this.monitorsTeamId = teamId ?? this.monitorsTeamId;
-      if (!teamId || !this.canEdit() || this.maintenanceStore.maintenance()?.state === 'ACTIVE')
+    });
+
+    // A maintenance keeps monitors that were deleted since, but can not be saved with them
+    effect((onCleanup) => {
+      const teamId = this.selectedTeamStore.selectedTeamId();
+      this.deletedMonitorIds.set(undefined);
+      if (!teamId || !this.canEdit() || this.maintenanceStore.maintenance()?.state !== 'UPCOMING')
         return;
       const subscription = allPages((page) =>
-        this.api.get('/v1/monitor', {
-          params: {query: {teamId, page, size: 100, sort: ['name_asc']}},
-        }),
+        this.api.get('/v1/monitor', {params: {query: {teamId, page, size: 100, deleted: true}}}),
       ).subscribe({
-        next: (monitors) => this.monitors.set(monitors),
+        next: (monitors) => this.deletedMonitorIds.set(new Set(monitors.map(({id}) => id))),
         error: () => toast.error(translate('maintenance.error')),
       });
       onCleanup(() => subscription.unsubscribe());
+    });
+    effect(() => {
+      const deleted = this.deletedMonitorIds();
+      const control = this.form.controls.monitors;
+      if (deleted && this.value().monitors.some(({id}) => deleted.has(id))) {
+        control.setValue(control.value.filter(({id}) => !deleted.has(id)));
+      }
     });
 
     effect(() => {
@@ -729,7 +739,7 @@ export class MaintenanceEditPage implements OnInit {
         computedEnd: '',
         visibility: maintenance.visibility,
         alertBehavior: maintenance.alertBehavior,
-        monitorIds: maintenance.monitors.map((monitor) => monitor.id),
+        monitors: maintenance.monitors,
         notificationEvents: maintenance.notificationEvents,
         reminderOffsetsMinutes: maintenance.reminderOffsetsMinutes,
       });
@@ -823,12 +833,12 @@ export class MaintenanceEditPage implements OnInit {
     const value = this.form.getRawValue();
     const id = this.maintenanceId();
     const teamId = this.selectedTeamStore.selectedTeamId();
-    if (!teamId || this.maintenanceStore.saving() || !this.canEdit() || this.isLoadingMonitors()) {
+    if (!teamId || this.maintenanceStore.saving() || !this.canEdit() || this.isLoading()) {
       return;
     }
     this.checkedAt.set(Date.now());
     const {startsAt, endsAt, startError, endError} = this.schedule();
-    const monitorIds = this.selectedMonitorIds();
+    const monitorIds = value.monitors.map(({id}) => id);
     if (this.form.invalid || startError || endError || (!this.isActive() && !monitorIds.length)) {
       this.showErrors();
       return;

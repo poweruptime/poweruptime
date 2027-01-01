@@ -4,7 +4,6 @@ import {
   booleanAttribute,
   computed,
   effect,
-  inject,
   input,
   output,
   signal,
@@ -43,7 +42,6 @@ import {Editor} from '@app/components/editor';
 import {ProfilePictureUpload} from '@app/components/profile-picture-upload';
 import {FormLayout, FormSection, SaveBar} from '@app/components/settings';
 import {AbstractModelEditFormComponent, FieldErrors, injectFormChanges} from '@app/form';
-import {MonitorsSearchStore} from '@app/services';
 
 import {
   GroupMonitor,
@@ -189,12 +187,11 @@ import {
                   </div>
                   <div class="grid grid-cols-1 gap-5 p-4">
                     <pu-status-page-edit-form-group-monitors
-                      [(monitorSearch)]="monitorSearch"
-                      [foundMonitors]="monitorsSearchStore.entities()"
                       [index]="$index"
                       [monitors]="monitors()"
+                      [teamId]="selectedTeamId()"
                       [usedIds]="usedIds()"
-                      (added)="addedMonitors.set([...addedMonitors(), $event])"
+                      (added)="addedMonitors.set([...addedMonitors(), ...$event])"
                       formControlName="monitorIds" />
 
                     @if (describedGroups().has(group)) {
@@ -323,7 +320,6 @@ import {
   `,
   selector: 'pu-status-page-edit-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [MonitorsSearchStore],
   imports: [
     ReactiveFormsModule,
     TranslocoPipe,
@@ -353,7 +349,6 @@ export class StatusPageEditForm extends AbstractModelEditFormComponent<
   BackendType['UpdateStatusPageDto']
 > {
   private readonly api = injectAPI();
-  protected readonly monitorsSearchStore = inject(MonitorsSearchStore);
 
   /** What belongs to this page is not taken. The validators need it before the input is set. */
   private saved: {slug?: string; domainNames: string[]} = {domainNames: []};
@@ -434,7 +429,6 @@ export class StatusPageEditForm extends AbstractModelEditFormComponent<
     },
   });
 
-  protected readonly monitorSearch = signal('');
   protected readonly addedMonitors = signal<GroupMonitor[]>([]);
   protected readonly monitors = computed<ReadonlyMap<string, GroupMonitor>>(
     () =>
@@ -482,15 +476,6 @@ export class StatusPageEditForm extends AbstractModelEditFormComponent<
     effect(() => {
       if (this.readonly() || this.statusPage()?.deleted) this.form.disable();
     });
-
-    this.monitorsSearchStore.load(
-      computed(() => ({
-        ...this.monitorsSearchStore.pageable(),
-        teamId: this.selectedTeamId(),
-        statuses: ['UP', 'DOWN', 'MAINTENANCE', 'PAUSED', 'PENDING'] as GroupMonitor['status'][],
-        search: this.monitorSearch(),
-      })),
-    );
   }
 
   override submit() {

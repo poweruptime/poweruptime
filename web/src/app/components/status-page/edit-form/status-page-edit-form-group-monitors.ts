@@ -1,13 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  forwardRef,
-  input,
-  model,
-  output,
-  signal,
-} from '@angular/core';
+import {ChangeDetectionStrategy, Component, forwardRef, input, output, signal} from '@angular/core';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from '@angular/forms';
 
 import {
@@ -21,10 +12,12 @@ import {
 import {TranslocoPipe} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
-import {HlmComboboxImports} from '@spartan-ng/helm/combobox';
+import {HlmPopoverImports} from '@spartan-ng/helm/popover';
 
 import {BackendType} from '@app/api';
 import {MonitorStatus} from '@app/components/monitor/monitor-status';
+
+import {StatusPageAddMonitors} from './status-page-add-monitors';
 
 export type GroupMonitor = BackendType['MonitorMinResponse'];
 
@@ -37,40 +30,32 @@ export type GroupMonitor = BackendType['MonitorMinResponse'];
         <span class="text-muted-foreground font-normal tabular-nums">{{ ids().length }}</span>
       </h4>
       @if (!isDisabled()) {
-        <label class="sr-only" [for]="'group-add-' + index()">
-          {{ 'statusPage.edit.monitors.add' | transloco }}
-        </label>
-        <hlm-combobox
-          [(search)]="monitorSearch"
-          [itemToString]="nameOf"
-          [value]="picked()"
-          (closed)="monitorSearch.set('')"
-          (valueChange)="add($event)"
-          autoFocus="first-tabbable">
-          <hlm-combobox-trigger [buttonId]="'group-add-' + index()">
+        <hlm-popover
+          [state]="popup()"
+          (stateChanged)="popup.set($event)"
+          align="end"
+          autoFocus="first-tabbable"
+          sideOffset="5">
+          <button
+            [id]="'group-add-' + index()"
+            hlmBtn
+            hlmPopoverTrigger
+            size="sm"
+            type="button"
+            variant="outline">
             <ng-icon class="text-[length:--spacing(4)]" name="bootstrapPlusLg" />
             {{ 'statusPage.edit.monitors.add' | transloco }}
-          </hlm-combobox-trigger>
-          <div class="min-w-64" *hlmComboboxPortal hlmComboboxContent>
-            <hlm-combobox-input
-              [placeholder]="'general.search' | transloco"
-              showTrigger="false"
-              mode="popup" />
-            <hlm-combobox-empty>
-              {{
-                (monitorSearch() === ''
-                  ? 'statusPage.edit.monitors.search.noLeft'
-                  : 'statusPage.edit.monitors.search.noFound'
-                ) | transloco
-              }}
-            </hlm-combobox-empty>
-            <div hlmComboboxList>
-              @for (monitor of selectable(); track monitor.id) {
-                <hlm-combobox-item [value]="monitor">{{ monitor.name }}</hlm-combobox-item>
-              }
-            </div>
-          </div>
-        </hlm-combobox>
+          </button>
+          <hlm-popover-content
+            class="w-[min(28rem,calc(100vw-2rem))] gap-0 overflow-hidden p-0"
+            *hlmPopoverPortal>
+            <pu-status-page-add-monitors
+              [teamId]="teamId()"
+              [usedIds]="usedIds()"
+              (added)="add($event)"
+              (dismissed)="popup.set('closed')" />
+          </hlm-popover-content>
+        </hlm-popover>
       }
     </div>
 
@@ -158,40 +143,32 @@ export type GroupMonitor = BackendType['MonitorMinResponse'];
     NgIcon,
     MonitorStatus,
     HlmButtonImports,
-    HlmComboboxImports,
+    HlmPopoverImports,
+    StatusPageAddMonitors,
   ],
 })
 export class StatusPageEditFormGroupMonitors implements ControlValueAccessor {
   readonly index = input.required<number>();
-  readonly monitorSearch = model.required<string>();
-  /** What the search found */
-  readonly foundMonitors = input.required<GroupMonitor[]>();
+  readonly teamId = input.required<string | undefined>();
   /** All monitors that are known by now, also the ones of the other groups */
   readonly monitors = input.required<ReadonlyMap<string, GroupMonitor>>();
   /** A monitor can be in one group only */
   readonly usedIds = input.required<ReadonlySet<string>>();
 
-  readonly added = output<GroupMonitor>();
+  readonly added = output<GroupMonitor[]>();
 
   readonly ids = signal<string[]>([]);
   protected readonly isDisabled = signal(false);
-  protected readonly picked = signal<GroupMonitor | null>(null);
-  protected readonly selectable = computed(() =>
-    this.foundMonitors().filter(({id}) => !this.usedIds().has(id)),
-  );
-  protected readonly nameOf = (it: GroupMonitor) => it.name;
+  protected readonly popup = signal<'open' | 'closed'>('closed');
   /** Groups are dragged as well */
   protected readonly isMonitor = (drag: CdkDrag<unknown>) => typeof drag.data === 'string';
 
   private onChange?: (it: string[]) => void;
 
-  protected add(monitor: GroupMonitor | null | undefined) {
-    if (!monitor) return;
-    this.added.emit(monitor);
-    this.set([...this.ids(), monitor.id]);
-    // The list stays ready for the next one
-    this.picked.set(monitor);
-    queueMicrotask(() => this.picked.set(null));
+  protected add(monitors: GroupMonitor[]) {
+    this.added.emit(monitors);
+    this.set([...this.ids(), ...monitors.map(({id}) => id)]);
+    this.popup.set('closed');
   }
 
   protected remove(id: string) {
