@@ -56,7 +56,7 @@ ogRouter.get('/status-page', async (req: Request<{}, {}, {}, {slug?: string}>, r
         <div tw="flex flex-col">
         <div tw="flex items-center justify-between mb-7">
           <span tw="text-8xl">${statusPage.name}</span>
-          ${imageUrl && `<img src="${imageUrl}" style="width: 240px; height: 240px" />`}
+          ${imageUrl ? `<img src="${imageUrl}" style="width: 240px; height: 240px" />` : ''}
         </div>
             <div tw="flex flex-wrap items-center text-4xl">
               ${monitors
