@@ -4,9 +4,12 @@ import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.inSubQuery
+import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insertAndGetId
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.update
 import org.poweruptime.backend.core.domain.Page
 import org.poweruptime.backend.core.domain.deleteById
@@ -171,7 +174,12 @@ class MonitorService(
 
             MonitorTag.deleteWhere { MonitorTag.monitorId eq monitor.id }
 
-            MonitorNotificationMethod.deleteWhere { MonitorNotificationMethod.monitorId eq monitor.id }
+            // Keep hidden methods linked so restoring them also restores their monitor assignments.
+            MonitorNotificationMethod.deleteWhere {
+                (MonitorNotificationMethod.monitorId eq monitor.id) and
+                    (notificationMethodId inSubQuery NotificationMethod.select(NotificationMethod.id)
+                        .where { NotificationMethod.deleted.isNull() })
+            }
 
             MonitorTag.batchInsert(tags) { tag ->
                 this[MonitorTag.tagId] = tag.id

@@ -14,6 +14,7 @@ import org.poweruptime.backend.features.monitor.model.Monitor
 import org.poweruptime.backend.features.monitor.model.MonitorRecord
 import org.poweruptime.backend.features.monitor.service.CheckResultLogEntryService
 import org.poweruptime.backend.features.monitor.service.MonitorService
+import org.poweruptime.backend.features.team.service.TeamService
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.core.queryForObject
@@ -32,6 +33,7 @@ import javax.sql.DataSource
 
 class MonitorScheduleIntegrationTest(
     @Autowired private val monitorService: MonitorService,
+    @Autowired private val teamService: TeamService,
     @Autowired private val dataSource: DataSource,
     @Autowired transactionManager: PlatformTransactionManager,
 ) : BaseTestWithReusingContainers() {
@@ -73,6 +75,19 @@ class MonitorScheduleIntegrationTest(
     fun reset() {
         Mockito.clearInvocations(monitorScheduler)
         schedules.clear()
+    }
+
+    @Test
+    @ClearInitDatabase
+    fun `restoring a team restarts only its non-deleted monitors`() {
+        val active = monitorService.getByPublicId("k6A6bEK7C9pC")
+        val deletedId = monitorService.getIdByPublicId("6XSKoPbRhSsb")
+        monitorService.deleteById(deletedId)
+        teamService.deleteById(active.teamId)
+
+        teamService.undeleteById(active.teamId)
+
+        assertThat(startedMonitorIds()).contains(active.id).doesNotContain(deletedId)
     }
 
     @Test
