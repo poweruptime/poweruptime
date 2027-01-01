@@ -1,5 +1,5 @@
 {
-  "background_color": "#000000",
+  "background_color": "#103e4a",
   "display": "standalone",
   "icons": [
     {
@@ -17,5 +17,5 @@
   ],
   "name": "poweruptime",
   "short_name": "poweruptime",
-  "theme_color": "#65a56e"
+  "theme_color": "#103e4a"
 }

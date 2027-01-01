@@ -1,5 +1,5 @@
 <p align="center">
-    <img alt="poweruptime Logo" src="https://avatars.githubusercontent.com/u/166804466?s=200&v=4" style="width:200px; border-radius: 15px;"/>
+    <img alt="poweruptime Logo" src="./backend/src/main/resources/static/logo.png" width="200" style="border-radius: 15px;"/>
 </p>
 <h3 align="center">Self‑hosted uptime monitoring tool for teams and individuals</h3>
 
