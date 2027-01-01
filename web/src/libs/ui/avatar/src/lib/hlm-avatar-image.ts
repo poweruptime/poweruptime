@@ -15,6 +15,6 @@ export class HlmAvatarImage {
   public readonly canShow = inject(BrnAvatarImage).canShow;
 
   constructor() {
-    classes(() => 'rounded-full aspect-square size-full object-cover');
+    classes(() => 'absolute inset-0 rounded-full aspect-square size-full object-cover');
   }
 }
