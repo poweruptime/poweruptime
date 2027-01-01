@@ -65,6 +65,9 @@
             "define": {"PU_DEV_SERVER": "false"},
             "externalDependencies": ["sharp"],
             "index": "src/index.html",
+            "loader": {
+              ".woff": "binary"
+            },
             "outputMode": "server",
             "outputPath": "dist/poweruptime-web",
             "server": "src/main.server.ts",

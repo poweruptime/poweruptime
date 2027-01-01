@@ -23,6 +23,12 @@
     "i18n:extract": "transloco-keys-manager extract",
     "i18n:find": "transloco-keys-manager find"
   },
+  "sideEffects": [
+    "*.css",
+    "./src/main.ts",
+    "./src/main.server.ts",
+    "./src/server/**"
+  ],
   "private": true,
   "dependencies": {
     "@angular/cdk": "22.3.0",

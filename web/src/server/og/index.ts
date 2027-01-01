@@ -6,13 +6,10 @@ import {type Request, type Response, Router} from 'express';
 import {BackendType} from '@app/api';
 import {environment} from '@app/util';
 
+import fontData from './fonts/inter-latin-ext-700-normal.woff';
 import {sendImageResponse} from './render-to-image';
 
-const fontData: ArrayBuffer = await fetch(
-  'https://og-playground.vercel.app/inter-latin-ext-700-normal.woff',
-).then((r) => r.arrayBuffer());
-
-const fonts = [{name: 'Inter Latin', data: fontData, style: 'normal' as const}];
+const fonts = [{name: 'Inter Latin', data: Buffer.from(fontData), style: 'normal' as const}];
 
 const sendImage = (template: string, res: Response) => sendImageResponse(template, res, {fonts});
 
