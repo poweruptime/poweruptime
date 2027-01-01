@@ -54,4 +54,5 @@ data class PingTimelineResponse(
     val data: List<PingTimelineDataEntryResponse> = listOf(),
 )
 
-data class PingTimelineDataEntryResponse(val name: Instant, var value: Long = 0)
+/** [value] is null if there was no successful check around [name], for example during an outage. */
+data class PingTimelineDataEntryResponse(val name: Instant, var value: Long? = null)

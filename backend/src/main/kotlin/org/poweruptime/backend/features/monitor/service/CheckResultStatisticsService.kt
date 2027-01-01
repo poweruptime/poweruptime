@@ -274,11 +274,11 @@ fun calculateHistoricalUptime(
     timeOption: TimeOption,
 ): BigDecimal {
     val daysCount = (timeOption.hours / HOURS_PER_DAY).toInt()
-    // Ensure the list is large enough
-    if (daysCount > historicalDayUptimes.size) {
+    // With a shorter history, this is the uptime of the days there are
+    val days = historicalDayUptimes.take(daysCount)
+    if (days.isEmpty()) {
         return BigDecimal("100.000")
     }
-    val days = historicalDayUptimes.take(daysCount)
     val totalUptime = days.fold(BigDecimal.ZERO) { acc, day -> acc + day.uptime }
     return totalUptime.divide(BigDecimal(days.size), PRECISION_SCALE, RoundingMode.HALF_UP)
 }
@@ -378,7 +378,6 @@ fun generatePingTimelineEntries(
     return entries
 }
 
-@Suppress("NestedBlockDepth")
 fun buildPingTimelineResponse(
     entries: List<PingTimelineDataEntryResponse>,
     checkResults: List<CheckResultRecord>,
@@ -390,36 +389,25 @@ fun buildPingTimelineResponse(
     // Create a map for faster lookups
     val entryMap = entries.associateBy { it.name }
 
-    // Track count of pings per bucket to calculate average
-    val pingCountMap = mutableMapOf<Instant, Int>()
+    // Pings per bucket to calculate the average
+    val pingsByBucket = mutableMapOf<Instant, MutableList<Long>>()
 
     // Group check results by their corresponding time bucket
     checkResults.forEach { checkResult ->
+        val pingMs = checkResult.pingMs ?: return@forEach
         // Find the closest time bucket
-        val bucketInstant = entryMap.keys.findClosestBucket(checkResult.pickedUpAt!!, halfPrecisionSeconds)
-        bucketInstant?.let { instant ->
-            entryMap[instant]?.let { entry ->
-                checkResult.pingMs?.let { pingMs ->
-                    entry.value += pingMs
-                    pingCountMap[instant] = pingCountMap.getOrDefault(instant, 0) + 1
-                }
-            }
+        entryMap.keys.findClosestBucket(checkResult.pickedUpAt!!, halfPrecisionSeconds)?.let { instant ->
+            pingsByBucket.getOrPut(instant) { mutableListOf() } += pingMs
         }
     }
 
-    // Calculate averages for each bucket
-    entryMap.forEach { (instant, entry) ->
-        val count = pingCountMap.getOrDefault(instant, 0)
-        if (count > 0) {
-            // Calculate average
-            entry.value /= count
+    // Calculate averages for each bucket, buckets without data stay null
+    pingsByBucket.forEach { (instant, pings) ->
+        val average = pings.sum() / pings.size
+        entryMap.getValue(instant).value = average
 
-            // Update highest and smallest values
-            if (entry.value > 0) { // Only consider buckets with data
-                highestValue = maxOf(entry.value, highestValue)
-                smallestValue = minOf(entry.value, smallestValue)
-            }
-        }
+        highestValue = maxOf(average, highestValue)
+        smallestValue = minOf(average, smallestValue)
     }
 
     // If no data was found, reset smallestValue

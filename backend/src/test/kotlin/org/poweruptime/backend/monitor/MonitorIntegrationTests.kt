@@ -1,6 +1,7 @@
 package org.poweruptime.backend.monitor
 
 import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matchers.containsInAnyOrder
 import org.hamcrest.Matchers.hasItem
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -18,10 +19,16 @@ import org.poweruptime.backend.features.monitor.checkers.ping.PingMonitorDataRec
 import org.poweruptime.backend.features.monitor.checkers.push.PushMonitorDataRecord
 import org.poweruptime.backend.features.monitor.checkers.ssl.SSLCertificateMonitorDataRecord
 import org.poweruptime.backend.features.monitor.dto.MonitorFullResponse
+import org.poweruptime.backend.features.monitor.service.CheckResultService
+import org.poweruptime.backend.features.notification.NotificationListener
+import org.poweruptime.backend.features.notification.model.SubNotificationJoinMethodRecord
+import org.poweruptime.backend.features.notification.service.NotificationService
+import org.poweruptime.backend.features.notification.service.SubNotificationService
 import org.poweruptime.backend.features.team.dto.TeamResponse
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.*
+import java.time.Instant
 
 class MonitorIntegrationTests(
     @Autowired val mockMvc: MockMvc,
@@ -56,6 +63,81 @@ class MonitorIntegrationTests(
             validDaysLeft = 30,
         ),
     )
+
+    @Nested
+    inner class NotificationMethodsOfMonitor(
+        @Autowired private val checkResultService: CheckResultService,
+        @Autowired private val notificationService: NotificationService,
+        @Autowired private val subNotificationService: SubNotificationService,
+    ) {
+        private val monitorId = "6XSKoPbRhSsb"
+        private val methodId = "UoKSMt62oFcX"
+        private val otherMethodId = "gs7jTakASRSp"
+
+        private fun update(vararg methodIds: String) {
+            mockMvc.put("/v1/monitor") {
+                contentType = MediaType.APPLICATION_JSON
+                content = ModelFactory.getUpdateMonitorDto(monitorId, dnsMonitorCheckerData)
+                    .copy(notificationMethodIds = methodIds.toList())
+                    .toJSON()
+            }.andExpect { status { isOk() } }
+        }
+
+        private fun expectMethods(vararg methodIds: String) {
+            mockMvc.get("/v1/monitor/$monitorId").andExpect {
+                status { isOk() }
+                jsonPath("$.notificationMethods[*].id") { value(containsInAnyOrder(*methodIds)) }
+            }
+        }
+
+        private fun createNotification(): List<SubNotificationJoinMethodRecord> {
+            // The seeded check result already has a notification.
+            val result = checkResultService.getByIdJoinMonitorAndTeam(1uL)
+            notificationService.deleteByTeamIdAndOlderThan(result.team.id, Instant.now())
+            val notification = notificationService.send(result.monitor.id, result.checkResult).notification
+            return subNotificationService.getByNotificationId(notification.id)
+        }
+
+        @Test
+        @MockUser
+        @ClearInitDatabase
+        fun `deleted methods stay hidden until restored even after editing the monitor`() {
+            update(methodId, otherMethodId)
+            expectMethods(methodId, otherMethodId)
+
+            mockMvc.delete("/v1/notification-method/$methodId").andExpect { status { isOk() } }
+            expectMethods(otherMethodId)
+
+            update(otherMethodId)
+            mockMvc.delete("/v1/notification-method/$methodId/undo").andExpect { status { isOk() } }
+            expectMethods(methodId, otherMethodId)
+        }
+
+        @Test
+        @MockUser
+        @ClearInitDatabase
+        fun `only non-deleted methods receive new notifications`() {
+            update(methodId, otherMethodId)
+            mockMvc.delete("/v1/notification-method/$methodId").andExpect { status { isOk() } }
+
+            assertThat(createNotification().map { it.method.publicId }).containsExactly(otherMethodId)
+        }
+
+        @Test
+        @MockUser
+        @ClearInitDatabase
+        fun `deleting a method prevents delivery of queued notifications`(@Autowired listener: NotificationListener) {
+            update(methodId)
+            val id = createNotification().single().subNotification.id
+            mockMvc.delete("/v1/notification-method/$methodId").andExpect { status { isOk() } }
+
+            listener.notificationQueueConsumer(id.toString())
+
+            val delivery = subNotificationService.getById(id)
+            assertThat(delivery.sentAt).isNull()
+            assertThat(delivery.error).isEqualTo("Notification method was deleted")
+        }
+    }
 
     @Nested
     @DisplayName("API Get /v1/monitor")

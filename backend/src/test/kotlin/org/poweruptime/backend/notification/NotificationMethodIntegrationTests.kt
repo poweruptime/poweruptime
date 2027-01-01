@@ -1,6 +1,7 @@
 package org.poweruptime.backend.notification
 
 import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matchers.containsInAnyOrder
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -455,6 +456,63 @@ class NotificationMethodIntegrationTests(
                         }
                     }
                 }
+        }
+    }
+
+    @Nested
+    @DisplayName("Monitors of a notification method")
+    inner class MonitorsOfNotificationMethod {
+        private val methodId = "UoKSMt62oFcX"
+        private val monitorId = "k6A6bEK7C9pC"
+        private val deletedMonitorId = "6XSKoPbRhSsb"
+
+        private fun update(vararg monitorIds: String) {
+            mockMvc
+                .put("/v1/notification-method") {
+                    contentType = MediaType.APPLICATION_JSON
+                    content = ModelFactory
+                        .getUpdateNotificationMethodDto(methodId, discordNotificationSenderData)
+                        .copy(monitorIds = monitorIds.toList())
+                        .toJSON()
+                }.andExpect { status { isOk() } }
+        }
+
+        private fun expectMonitors(vararg monitorIds: String) {
+            mockMvc.get("/v1/notification-method/$methodId").andExpect {
+                status { isOk() }
+                jsonPath("$.monitors[*].id") { value(containsInAnyOrder(*monitorIds)) }
+            }
+            mockMvc.get("/v1/notification-method?teamId=4Lxhu5YKWPBr&page=0&size=10").andExpect {
+                status { isOk() }
+                jsonPath("$.data[?(@.id == '$methodId')].monitors[*].id") { value(containsInAnyOrder(*monitorIds)) }
+            }
+        }
+
+        @Test
+        @MockUser
+        @ClearInitDatabase
+        fun `test deleted monitors are hidden and get the notification method back when restored`() {
+            update(monitorId, deletedMonitorId)
+            expectMonitors(monitorId, deletedMonitorId)
+
+            mockMvc.delete("/v1/monitor/$deletedMonitorId").andExpect { status { isOk() } }
+            expectMonitors(monitorId)
+
+            // Saving the form, which doesn't know the deleted monitor, keeps its connection
+            update(monitorId)
+            expectMonitors(monitorId)
+
+            mockMvc.delete("/v1/monitor/$deletedMonitorId/undo").andExpect { status { isOk() } }
+            expectMonitors(monitorId, deletedMonitorId)
+        }
+
+        @Test
+        @MockUser
+        @ClearInitDatabase
+        fun `test monitors can be removed`() {
+            update(monitorId, deletedMonitorId)
+            update(monitorId)
+            expectMonitors(monitorId)
         }
     }
 
