@@ -17,6 +17,9 @@ import {BACKEND_API_URL, environment} from '@app/util';
 import og from './og';
 import sanitize from './sanitize-html';
 
+// ng serve builds in memory and skips the production critical CSS hash step.
+declare const PU_DEV_SERVER: boolean;
+
 const allowedHostsSet = new Set(['127.0.0.1', '127.0.0.1:4200', 'localhost:4200', 'localhost']);
 
 const PU_HOST = process.env['POWERUPTIME_HOST'];
@@ -83,9 +86,10 @@ export async function app() {
 
   const serverDistFolder = dirname(fileURLToPath(import.meta.url));
   const browserDistFolder = resolve(serverDistFolder, '../browser');
-  const criticalCssHash = environment.production
-    ? ` 'sha256-${await readFile(resolve(serverDistFolder, 'critical-css.sha256'), 'utf8')}'`
-    : '';
+  const criticalCssHash =
+    environment.production && !PU_DEV_SERVER
+      ? ` 'sha256-${await readFile(resolve(serverDistFolder, 'critical-css.sha256'), 'utf8')}'`
+      : '';
   const logLevel = process.env['LOG_LEVEL'];
 
   server.use(
