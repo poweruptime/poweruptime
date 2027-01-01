@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, inject, input} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, inject, input} from '@angular/core';
 import {RouterLink} from '@angular/router';
 
 import {TranslocoPipe} from '@jsverse/transloco';
@@ -15,7 +15,7 @@ import {linkedQueryParam} from 'ngxtension/linked-query-param';
 import {CheckResultList, MonitorStatus, NotificationList} from '@app/components/monitor';
 import {MonitorDetail} from '@app/components/monitor/detail';
 import {IsTeamAdmin} from '@app/directives';
-import {MonitorCheckerDataValueLabelPipe} from '@app/pipes';
+import {DurationPipe, MonitorCheckerDataValueLabelPipe} from '@app/pipes';
 import {MonitorActionStore, MonitorDetailStore} from '@app/services';
 
 import {MonitorEditPage} from './monitor-edit.page';
@@ -25,21 +25,48 @@ import {MonitorEditPage} from './monitor-edit.page';
     @let _monitorId = monitorId();
 
     <hlm-tabs [tab]="tab()" (tabActivated)="tab.set($event)">
-      <header class="bg-background sticky top-0 z-50 mb-4 grid gap-4 border-b pb-2">
+      <!-- 1px wider on both sides, because cards draw their border outside of their box -->
+      <header class="bg-background sticky top-0 z-50 -mx-px mb-4 grid gap-3 border-b px-px">
         @if (monitorDetailStore.monitor(); as monitor) {
           <div class="flex flex-wrap justify-between gap-4">
-            <div class="flex items-center gap-4">
-              <pu-monitor-status [status]="monitor.status" size="lg" />
-              <h1 class="text-foreground text-xl font-semibold">{{ monitor.name }}</h1>
-
-              <a
-                [routerLink]="[]"
-                [queryParams]="{'search.show': true, 'search.type': monitor.data._type}"
-                hlmBadge
-                variant="outline"
-                queryParamsHandling="merge">
-                {{ monitor.data._type | monitorCheckerDataValueLabel | transloco }}
-              </a>
+            <div class="grid min-w-0 gap-1">
+              <div class="flex flex-wrap items-center gap-3">
+                <h1 class="text-foreground text-2xl font-semibold break-words">
+                  {{ monitor.name }}
+                </h1>
+                <pu-monitor-status [status]="monitor.status" size="lg" />
+              </div>
+              <div
+                class="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                <a
+                  [routerLink]="[]"
+                  [queryParams]="{'search.type': monitor.data._type}"
+                  hlmBadge
+                  variant="outline"
+                  queryParamsHandling="merge">
+                  {{ monitor.data._type | monitorCheckerDataValueLabel | transloco }}
+                </a>
+                @if (target(); as target) {
+                  @if (target.isUrl) {
+                    <a
+                      class="hover:text-foreground min-w-0 truncate underline underline-offset-4"
+                      [href]="target.text"
+                      rel="noopener noreferrer"
+                      target="_blank">
+                      {{ target.text }}
+                    </a>
+                  } @else {
+                    <span>{{ target.text }}</span>
+                  }
+                }
+                <span>
+                  {{
+                    'monitor.details.check'
+                      | transloco
+                        : {testIntervalDuration: monitor.testIntervalSeconds * 1000 | duration}
+                  }}
+                </span>
+              </div>
             </div>
 
             <div *isTeamAdmin hlmButtonGroup>
@@ -112,22 +139,20 @@ import {MonitorEditPage} from './monitor-edit.page';
         }
 
         <div class="overflow-x-auto overflow-y-hidden">
-          <hlm-tabs-list
-            class="[&>button]:data-[state=active]:bg-primary [&>button]:dark:data-[state=active]:bg-primary [&>button]:data-[state=active]:text-primary-foreground [&>button]:dark:data-[state=active]:text-primary-foreground flex gap-2 bg-transparent [&>button]:data-[state=active]:rounded-full [&>button]:data-[state=active]:shadow-none"
-            aria-label="Monitor tabs">
-            <button class="flex gap-2 font-normal" type="button" hlmTabsTrigger="overview">
+          <hlm-tabs-list class="pb-1" aria-label="Monitor tabs" variant="line">
+            <button class="px-2 sm:px-3" type="button" hlmTabsTrigger="overview">
               <ng-icon class="text-[length:--spacing(4)]" name="lucideLayoutDashboard" />
               {{ 'general.overview' | transloco }}
             </button>
-            <button class="flex gap-2 font-normal" type="button" hlmTabsTrigger="notifications">
+            <button class="px-2 sm:px-3" type="button" hlmTabsTrigger="notifications">
               <ng-icon class="text-[length:--spacing(4)]" name="bootstrapBell" />
               {{ 'general.notifications' | transloco }}
             </button>
-            <button class="flex gap-2 font-normal" type="button" hlmTabsTrigger="checkResults">
+            <button class="px-2 sm:px-3" type="button" hlmTabsTrigger="checkResults">
               <ng-icon class="text-[length:--spacing(4)]" name="bootstrapListStars" />
               {{ 'general.checks' | transloco }}
             </button>
-            <button class="flex gap-2 font-normal" type="button" hlmTabsTrigger="settings">
+            <button class="px-2 sm:px-3" type="button" hlmTabsTrigger="settings">
               <ng-icon class="text-[length:--spacing(4)]" name="bootstrapGear" />
               {{ 'general.settings' | transloco }}
             </button>
@@ -161,6 +186,7 @@ import {MonitorEditPage} from './monitor-edit.page';
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MonitorActionStore],
   imports: [
+    DurationPipe,
     MonitorCheckerDataValueLabelPipe,
     MonitorStatus,
     MonitorDetail,
@@ -188,6 +214,22 @@ export class MonitorDetailPage {
 
   readonly tab = linkedQueryParam<string>('tab', {
     defaultValue: 'overview',
+  });
+
+  /** What is checked. Push monitors wait for a request and have no target */
+  protected readonly target = computed(() => {
+    const data = this.monitorDetailStore.monitor()?.data;
+    switch (data?._type) {
+      case 'HTTP':
+      case 'SSL_CERTIFICATE':
+        return {text: data.url, isUrl: true};
+      case 'DNS':
+        return {text: `${data.type} ${data.host}`, isUrl: false};
+      case 'PING':
+        return {text: `${data.ip}:${data.port}`, isUrl: false};
+      default:
+        return undefined;
+    }
   });
 
   constructor() {

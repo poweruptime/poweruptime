@@ -1,7 +1,7 @@
 import {ChangeDetectionStrategy, Component, Signal, computed, inject} from '@angular/core';
 import {RouterLink} from '@angular/router';
 
-import {TranslocoPipe, TranslocoService} from '@jsverse/transloco';
+import {TranslocoPipe} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
 import {HlmLabelImports} from '@spartan-ng/helm/label';
@@ -10,6 +10,7 @@ import {linkedQueryParam} from 'ngxtension/linked-query-param';
 
 import {BackendType} from '@app/api';
 import {UsersStore} from '@app/services';
+import {injectLabel} from '@app/util';
 
 import {ListHeader} from '../list-header';
 import {SearchInput} from '../search-input';
@@ -26,7 +27,7 @@ import {UserTable} from './user-table';
 
         <div class="flex items-center gap-3">
           <label hlmLabel for="activated">{{ 'general.status' | transloco }}</label>
-          <hlm-select [(value)]="activatedFilter" [itemToString]="activatedLabel">
+          <hlm-select [(value)]="activatedFilter" [itemToString]="activatedLabel()">
             <hlm-select-trigger class="min-w-40" buttonId="activated">
               <hlm-select-value [placeholder]="'general.all' | transloco" />
             </hlm-select-trigger>
@@ -46,7 +47,7 @@ import {UserTable} from './user-table';
 
         <div class="flex items-center gap-3">
           <label hlmLabel for="role">{{ 'general.role' | transloco }}</label>
-          <hlm-select [(value)]="roleFilter" [itemToString]="roleLabel">
+          <hlm-select [(value)]="roleFilter" [itemToString]="roleLabel()">
             <hlm-select-trigger class="min-w-32" buttonId="role">
               <hlm-select-value [placeholder]="'general.all' | transloco" />
             </hlm-select-trigger>
@@ -83,7 +84,6 @@ import {UserTable} from './user-table';
 })
 export class UserList {
   readonly usersStore = inject(UsersStore);
-  private readonly transloco = inject(TranslocoService);
 
   searchFilter = linkedQueryParam('filter.search', {
     stringify: (value) => (value.length > 0 ? value : null),
@@ -93,10 +93,12 @@ export class UserList {
   });
   activatedFilter = linkedQueryParam<'true' | 'false'>('filter.activated');
 
-  protected readonly roleLabel = (role: string | null) =>
-    this.transloco.translate(role === 'ADMIN' ? 'general.admin' : 'general.user');
-  protected readonly activatedLabel = (activated: string | null) =>
-    this.transloco.translate(activated === 'true' ? 'general.activated' : 'general.notActivated');
+  protected readonly roleLabel = injectLabel((role: string | null) =>
+    role === 'ADMIN' ? 'general.admin' : 'general.user',
+  );
+  protected readonly activatedLabel = injectLabel((activated: string | null) =>
+    activated === 'true' ? 'general.activated' : 'general.notActivated',
+  );
 
   constructor() {
     this.usersStore.setSearch(this.searchFilter);

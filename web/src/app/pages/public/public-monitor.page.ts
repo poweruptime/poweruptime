@@ -8,8 +8,7 @@ import {HlmSkeletonImports} from '@spartan-ng/helm/skeleton';
 import {s_cut} from 'dfts-helper';
 
 import {Heatmap, RefreshInComponent} from '@app/components';
-import {MonitorStatus, PingChart, UptimeTimeline} from '@app/components/monitor';
-import {MonitorStatusTextBackground} from '@app/directives';
+import {MonitorStatus, PingChart, Stat, UptimeTimeline} from '@app/components/monitor';
 import {MonitorDetailsYearlyUptimeStore, PublicMonitorDetailStore} from '@app/services';
 
 @Component({
@@ -24,69 +23,35 @@ import {MonitorDetailsYearlyUptimeStore, PublicMonitorDetailStore} from '@app/se
 
         <section class="gap-2" hlmCard>
           <div hlmCardHeader>
-            <h3 class="text-lg" hlmCardTitle>{{ 'monitor.details.latestChecks' | transloco }}</h3>
+            <h2 class="text-lg" hlmCardTitle>{{ 'monitor.details.latestChecks' | transloco }}</h2>
           </div>
           <div hlmCardContent>
             <pu-uptime-timeline [checkResults]="monitor.lastCheckResults" />
           </div>
         </section>
 
-        <div class="grid gap-4">
-          <h3 class="text-lg font-bold">Uptime</h3>
-          <div
-            class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-7">
-            @for (
-              uptimeStatistic of publicMonitorDetailStore.uptimeStatistics();
-              track uptimeStatistic.name
-            ) {
-              <section hlmCard>
-                <div hlmCardContent>
-                  <div class="space-y-2">
-                    <p class="text-3xl font-semibold tracking-tight">{{ uptimeStatistic.value }}</p>
-                    <p class="text-muted-foreground text-sm">{{ uptimeStatistic.name }}</p>
-                  </div>
-                </div>
-              </section>
-            }
+        @let uptime = monitor.statistics.uptime;
+        @let ping = monitor.statistics.ping.oneDay;
+        <section class="p-0" hlmCard>
+          <div class="bg-border grid grid-cols-2 gap-px lg:grid-cols-4">
+            <pu-stat [label]="'monitor.details.uptime' | transloco">
+              {{ uptime.oneDay }}
+              <span hint>{{ 'monitor.details.range.day' | transloco }}</span>
+            </pu-stat>
+            <pu-stat [label]="'monitor.details.uptime' | transloco">
+              {{ uptime.oneWeek }}
+              <span hint>{{ 'monitor.details.range.week' | transloco }}</span>
+            </pu-stat>
+            <pu-stat [label]="'monitor.details.uptime' | transloco">
+              {{ uptime.oneMonth }}
+              <span hint>{{ 'monitor.details.range.month' | transloco }}</span>
+            </pu-stat>
+            <pu-stat [label]="'monitor.details.averagePing' | transloco">
+              {{ ping ? ping.averagePingMs + ' ms' : '–' }}
+              <span hint>{{ 'monitor.details.range.day' | transloco }}</span>
+            </pu-stat>
           </div>
-        </div>
-
-        <div class="grid gap-4">
-          <h3 class="text-lg font-bold">Ping</h3>
-          <div class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-            @for (
-              pingStatistic of publicMonitorDetailStore.pingStatistics();
-              track pingStatistic.name
-            ) {
-              <section hlmCard>
-                <div hlmCardContent>
-                  <div class="space-y-2">
-                    <div class="flex justify-between gap-4">
-                      <p class="text-3xl font-semibold tracking-tight">
-                        @if (pingStatistic.value?.averagePingMs; as averagePingMs) {
-                          {{ averagePingMs }}ms
-                        } @else {
-                          -
-                        }
-                      </p>
-                      <div>
-                        @if (pingStatistic.value?.trendPercentage; as trendPercentage) {
-                          @let isPositiveTrend = trendPercentage[0] !== '-';
-                          <span
-                            class="rounded-lg p-1 text-sm font-normal"
-                            [monitor-status-text-background]="isPositiveTrend ? 'UP' : 'DOWN'">
-                            {{ trendPercentage }}%
-                          </span>
-                        }
-                      </div>
-                    </div>
-                    <p class="text-muted-foreground text-sm">{{ pingStatistic.name }}</p>
-                  </div>
-                </div>
-              </section>
-            }
-          </div>
-        </div>
+        </section>
       }
 
       @defer (hydrate on hover) {
@@ -94,6 +59,9 @@ import {MonitorDetailsYearlyUptimeStore, PublicMonitorDetailStore} from '@app/se
           <hlm-skeleton class="h-64 w-full" />
         } @else {
           <section hlmCard>
+            <div hlmCardHeader>
+              <h2 class="text-lg" hlmCardTitle>{{ 'monitor.details.dailyUptime' | transloco }}</h2>
+            </div>
             <div hlmCardContent>
               <pu-heatmap [entries]="monitorDetailYearlyUptimeStore.entities()" />
             </div>
@@ -106,16 +74,19 @@ import {MonitorDetailsYearlyUptimeStore, PublicMonitorDetailStore} from '@app/se
       <!-- Hyrdate breaks the chart-->
       @defer (on idle) {
         @if (publicMonitorDetailStore.isPending()) {
-          <hlm-skeleton class="w-full" style="height: 28rem" />
+          <hlm-skeleton class="w-full" style="height: 24rem" />
         } @else {
           <section hlmCard>
+            <div hlmCardHeader>
+              <h2 class="text-lg" hlmCardTitle>{{ 'monitor.details.responseTime' | transloco }}</h2>
+            </div>
             <div hlmCardContent>
-              <pu-ping-chart [chart]="publicMonitorDetailStore.pingChart()" />
+              <pu-ping-chart [chart]="publicMonitorDetailStore.pingChart()" [height]="280" />
             </div>
           </section>
         }
       } @placeholder {
-        <hlm-skeleton class="w-full" style="height: 28rem" />
+        <hlm-skeleton class="w-full" style="height: 24rem" />
       }
 
       <refresh-in />
@@ -133,7 +104,7 @@ import {MonitorDetailsYearlyUptimeStore, PublicMonitorDetailStore} from '@app/se
     HlmSkeletonImports,
     HlmCardImports,
     TranslocoPipe,
-    MonitorStatusTextBackground,
+    Stat,
   ],
 })
 export class PublicMonitorPage {

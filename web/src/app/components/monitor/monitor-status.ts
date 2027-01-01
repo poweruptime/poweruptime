@@ -6,10 +6,10 @@ import {NgIcon} from '@ng-icons/core';
 import {BackendType} from '@app/api';
 import {MonitorStatusTextBackground} from '@app/directives';
 
-type Status = BackendType['MonitorResponse']['status'];
+export type Status = BackendType['MonitorResponse']['status'];
 
 // i(lucideCircleCheck, lucideCircleX, lucideClock, lucideWrench, lucideCirclePause)
-const STATUSES: Record<Status, {icon: string; label: string}> = {
+export const MONITOR_STATUSES: Record<Status, {icon: string; label: string}> = {
   UP: {icon: 'lucideCircleCheck', label: 'monitor.status.up'},
   DOWN: {icon: 'lucideCircleX', label: 'monitor.status.down'},
   PENDING: {icon: 'lucideClock', label: 'monitor.status.pending'},
@@ -48,5 +48,5 @@ export class MonitorStatus {
   readonly uptime = input<string>();
   readonly size = input<'default' | 'lg'>('default');
 
-  protected readonly badge = computed(() => STATUSES[this.status()]);
+  protected readonly badge = computed(() => MONITOR_STATUSES[this.status()]);
 }

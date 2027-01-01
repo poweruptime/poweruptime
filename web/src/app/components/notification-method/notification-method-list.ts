@@ -16,9 +16,9 @@ import {IsTeamAdmin} from '@app/directives';
 import {NotificationMethodsStore, SelectedTeamStore} from '@app/services';
 import {arrayToParam, paramToArray} from '@app/util';
 
+import {hasActiveFilters} from '../filter-bar';
 import {ListHeader} from '../list-header';
 import {SearchInput} from '../search-input';
-import {hasActiveFilters} from '../table-filter';
 import {NotificationMethodTable} from './notification-method-table';
 import {NotificationMethodsEmpty} from './notification-methods-empty';
 
@@ -99,7 +99,7 @@ import {NotificationMethodsEmpty} from './notification-methods-empty';
 export class NotificationMethodList {
   protected readonly notificationMethodsStore = inject(NotificationMethodsStore);
 
-  protected readonly hasActiveFilters = injectQueryParams(hasActiveFilters());
+  protected readonly hasActiveFilters = injectQueryParams(hasActiveFilters('filter.'));
 
   protected readonly searchFilter = linkedQueryParam('filter.name', {
     stringify: (value) => (value.length > 0 ? value : null),

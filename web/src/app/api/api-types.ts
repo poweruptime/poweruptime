@@ -3118,7 +3118,7 @@ export interface components {
       /** Format: date-time */
       name: string;
       /** Format: int64 */
-      value: number;
+      value?: number;
     };
     PingTimelineResponse: {
       /** Format: int64 */

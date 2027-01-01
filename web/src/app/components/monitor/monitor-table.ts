@@ -1,29 +1,19 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  viewChild,
-} from '@angular/core';
+import {ChangeDetectionStrategy, Component, inject, input, viewChild} from '@angular/core';
 import {RouterLink} from '@angular/router';
-
-import {map} from 'rxjs';
 
 import {HlmPaginator, HlmPaginatorImports} from '@dafnik/paginator';
 import {HlmDataTableImports} from '@dafnik/table';
 import {TranslocoPipe} from '@jsverse/transloco';
-import {rxMethod} from '@ngrx/signals/rxjs-interop';
 import {HlmSkeletonImports} from '@spartan-ng/helm/skeleton';
 import {HlmTableContainer} from '@spartan-ng/helm/table';
-import {StopPropagationDirective} from 'dfx-helper';
 
+import {MonitorCheckerDataValueLabelPipe} from '@app/pipes';
 import {LastCheckResultsStore, MonitorsStore} from '@app/services';
 import {trackBy} from '@app/util';
 
-import {TableLoadingBar} from '../';
+import {TableEmpty, TableLoadingBar} from '../';
 import {MonitorStatus} from './monitor-status';
-import {InfiniteUptimeTimeline} from './uptime-timeline';
+import {UptimeBars} from './uptime-timeline';
 
 @Component({
   template: `
@@ -31,23 +21,29 @@ import {InfiniteUptimeTimeline} from './uptime-timeline';
       <div class="overflow-hidden">
         <div hlmTableContainer>
           <table [dataSource]="monitorsStore.entities()" [trackBy]="trackBy" hlm-data-table>
-            <ng-container hlmColumnDef="team.name">
-              <th *hlmHeaderCellDef hlm-header-cell>
-                {{ 'general.team' | transloco }}
-              </th>
-              <td class="whitespace-nowrap" *hlmCellDef="let element" hlm-cell>
-                <a class="underline" [routerLink]="'/t/' + element.team.id" stopPropagation>
-                  {{ element.team.name }}
-                </a>
-              </td>
-            </ng-container>
-
             <ng-container hlmColumnDef="name">
               <th *hlmHeaderCellDef hlm-header-cell>
                 {{ 'general.name' | transloco }}
               </th>
-              <td class="whitespace-nowrap" *hlmCellDef="let element" hlm-cell>
-                {{ element.name }}
+              <td class="w-full max-w-0" *hlmCellDef="let element" hlm-cell>
+                @let results = checkResultsStore.resultsMap().get(element.id) ?? [];
+                <div class="grid gap-1">
+                  <span class="truncate font-medium">{{ element.name }}</span>
+                  @if (checkResultsStore.loading().has(element.id) && results.length === 0) {
+                    <hlm-skeleton class="h-4 w-full" />
+                  } @else {
+                    <pu-uptime-bars class="h-4" [checkResults]="results" />
+                  }
+                  <span class="text-muted-foreground truncate text-xs tabular-nums">
+                    {{ element.type | monitorCheckerDataValueLabel | transloco }}
+                    @if (results[0]?.pingMs; as pingMs) {
+                      · {{ pingMs }} ms
+                    }
+                    @if (!teamId()) {
+                      · {{ element.team.name }}
+                    }
+                  </span>
+                </div>
               </td>
             </ng-container>
 
@@ -57,24 +53,6 @@ import {InfiniteUptimeTimeline} from './uptime-timeline';
               </th>
               <td *hlmCellDef="let element" hlm-cell>
                 <pu-monitor-status [status]="element.status" [uptime]="element.oneDayUptime" />
-              </td>
-            </ng-container>
-
-            <ng-container hlmColumnDef="checkResults">
-              <th *hlmHeaderCellDef hlm-header-cell>
-                {{ 'general.checkResults' | transloco }}
-              </th>
-              <td *hlmCellDef="let element" hlm-cell>
-                <div class="pt-1">
-                  @if (checkResultsStore.loading().has(element.id)) {
-                    <hlm-skeleton class="h-6 w-full" />
-                  } @else {
-                    <pu-infinite-uptime-timeline
-                      [checkResults]="checkResultsStore.resultsMap().get(element.id) ?? []"
-                      [size]="2"
-                      hideLabel />
-                  }
-                </div>
               </td>
             </ng-container>
 
@@ -89,6 +67,9 @@ import {InfiniteUptimeTimeline} from './uptime-timeline';
       </div>
 
       <pu-table-loading-bar [loading]="monitorsStore.isPending()" />
+      @if (monitorsStore.hasNoResults()) {
+        <pu-table-empty />
+      }
 
       <hlm-paginator
         [pageSizeOptions]="[10, 20, 50, 100, 200]"
@@ -98,25 +79,15 @@ import {InfiniteUptimeTimeline} from './uptime-timeline';
         showFirstLastButtons />
     </div>
   `,
-  styles: `
-    @reference "#styles.css";
-
-    .hlm-column-status {
-      @apply w-32;
-    }
-
-    .hlm-column-checkResults {
-      @apply w-96 min-w-96;
-    }
-  `,
   selector: 'pu-monitor-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
     TableLoadingBar,
-    StopPropagationDirective,
     TranslocoPipe,
-    InfiniteUptimeTimeline,
+    UptimeBars,
+    TableEmpty,
+    MonitorCheckerDataValueLabelPipe,
     MonitorStatus,
     HlmSkeletonImports,
     HlmTableContainer,
@@ -135,19 +106,7 @@ export class MonitorTable {
   constructor() {
     this.monitorsStore.setHlmPaginator(this.paginator);
 
-    const setColumnsToDisplay = rxMethod<boolean>(
-      map((includeTeamColumn) => {
-        let it = ['name', 'status', 'checkResults'];
-
-        if (includeTeamColumn) {
-          it = ['team.name', ...it];
-        }
-
-        this.monitorsStore.setColumnsToDisplay(it);
-      }),
-    );
-
-    setColumnsToDisplay(computed(() => !this.teamId()));
+    this.monitorsStore.setColumnsToDisplay(['name', 'status']);
   }
 
   protected readonly trackBy = trackBy;

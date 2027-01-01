@@ -20,7 +20,7 @@ const monotone = d3Curve(curveMonotoneX);
 
 /** Ping timeline whose missing measurements are null, rendered as gaps. */
 export type PingChartData = Omit<BackendType['PingTimelineResponse'], 'data'> & {
-  data: {name: string; value: number | null}[];
+  data: {name: string; value?: number | null}[];
 };
 
 @Component({
@@ -35,6 +35,7 @@ export class PingChart {
   private readonly dateFormat = new DatePipe(inject(LOCALE_ID));
 
   readonly chart = input.required<PingChartData>();
+  readonly height = input(400);
 
   protected readonly chartOptions = computed(() => {
     const chart = this.chart();
@@ -112,7 +113,7 @@ export class PingChart {
 
       ariaLabel: 'Ping timeline',
       ariaDescription: 'Ping response time over time in milliseconds.',
-      height: 400,
+      height: this.height(),
     };
   });
 }

@@ -10,9 +10,9 @@ import {linkedQueryParam} from 'ngxtension/linked-query-param';
 import {IsTeamAdmin} from '@app/directives';
 import {SelectedTeamStore, StatusPagesStore} from '@app/services';
 
+import {hasActiveFilters} from '../filter-bar';
 import {ListHeader} from '../list-header';
 import {SearchInput} from '../search-input';
-import {hasActiveFilters} from '../table-filter';
 import {StatusPageTable} from './status-page-table';
 import {StatusPagesEmpty} from './status-pages-empty';
 
@@ -58,7 +58,7 @@ import {StatusPagesEmpty} from './status-pages-empty';
 export class StatusPageList {
   protected readonly statusPagesStore = inject(StatusPagesStore);
 
-  protected readonly hasActiveFilters = injectQueryParams(hasActiveFilters());
+  protected readonly hasActiveFilters = injectQueryParams(hasActiveFilters('filter.'));
 
   protected searchFilter = linkedQueryParam('filter.name', {
     stringify: (value) => (value.length > 0 ? value : null),

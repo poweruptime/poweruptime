@@ -31,23 +31,17 @@ import {MonitorCard} from './monitor-card';
       (scrolledIndexChange)="triggerNextPage()"
       minBufferPx="1500"
       maxBufferPx="1500"
-      itemSize="123">
+      itemSize="106">
       <pu-monitor-card
         *cdkVirtualFor="let monitor of entities(); trackBy: trackById"
         [monitor]="monitor"
+        [showTeam]="showTeam()"
         style="width: 21rem; min-width: 21rem; padding-left: 2px; padding-right: 2px; padding-top: 2px" />
 
       @if (isPending()) {
         @for (i of 8 | repeat; track i) {
-          <div style="height: 123px">
-            <a
-              class="flex animate-pulse flex-col items-start space-y-4 rounded-lg border border-solid border-black p-4 dark:border-gray-500"
-              style="height: 115px">
-              <div class="grid grid-cols-3 gap-6">
-                <hlm-skeleton class="col-span-8 h-5" />
-              </div>
-              <hlm-skeleton class="h-12 w-full" />
-            </a>
+          <div class="px-0.5 pt-0.5" style="height: 106px">
+            <hlm-skeleton class="h-[98px] w-full rounded-xl" />
           </div>
         }
       }
@@ -64,7 +58,7 @@ import {MonitorCard} from './monitor-card';
 
       pu-monitor-card {
         display: block;
-        height: 123px;
+        height: 106px;
       }
     }
   `,
@@ -85,6 +79,8 @@ export class MonitorCardList {
   entities = input.required<BackendType['MonitorResponse'][]>();
 
   isPending = input.required<boolean>();
+
+  readonly showTeam = input(false);
 
   private nextPage$ = new Subject<void>();
   protected nextPage = outputFromObservable(this.nextPage$.pipe(throttleTime(150)));

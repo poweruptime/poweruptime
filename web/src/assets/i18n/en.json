@@ -131,10 +131,17 @@
       "action": {
         "view": "View check"
       },
+      "allChecks": "All {{general.checks}}",
+      "anyNotification": "Notified: any",
+      "duration": "Duration",
       "empty": {
         "description": "Create your first monitor to receive {{general.checkResults}}.",
         "title": "No {{general.checkResults}} yet."
-      }
+      },
+      "onlyChanges": "Status changes",
+      "show": "Show",
+      "withNotification": "Notified: yes",
+      "withoutNotification": "Notified: no"
     }
   },
   "form": {
@@ -263,7 +270,6 @@
     "sessions": "Sessions",
     "settings": "Settings",
     "setup": "Setup",
-    "showDuplicates": "Show duplicates",
     "slug": "Slug",
     "sponsorship": "Sponsorship",
     "start": "Start",
@@ -287,9 +293,7 @@
     "url": "URL",
     "user": "User",
     "username": "Username",
-    "users": "Users",
-    "xHours": "{{value}} {{general.hours}}",
-    "xMinutes": "{{value}} {{general.minutes}}"
+    "users": "Users"
   },
   "instanceSettings": {
     "editUser": "Edit {{name}}",
@@ -507,9 +511,22 @@
     },
     "cloneSuccess": "Successfully cloned the {{general.monitor}}",
     "details": {
+      "allChecks": "All {{general.checks}}",
+      "automatic": "Automatic",
+      "averagePing": "Average ping",
       "check": "Check every {{testIntervalDuration}}",
+      "configuration": "Configuration",
+      "dailyUptime": "Uptime per day",
+      "downFor": "Down for {{duration}}",
+      "faster": "{{value}}% faster than before",
+      "lastCheck": "Last check",
       "latestChecks": "{{general.latest}} {{general.checks}}",
+      "latestOutages": "Latest outages",
+      "noNotifications": "None",
+      "noOutages": "No outages found",
+      "ongoing": "Ongoing",
       "openPublic": "Public page",
+      "outages": "Outages",
       "pingChart": {
         "empty": {
           "description": "Try a different timeframe",
@@ -517,8 +534,24 @@
         },
         "exceedsMaxWindow": "Selected window may not exceed 1 month"
       },
-      "resendAfter": "Resend notification after {{resendAfter}}x consecutive failed {{general.checks}}",
-      "retries": "{{retries}}x retries"
+      "precision": "One point per",
+      "range": {
+        "day": "Day",
+        "hour": "Hour",
+        "label": "Time range",
+        "month": "Month",
+        "sixHours": "6 hours",
+        "sixMonths": "6 months",
+        "threeMonths": "3 months",
+        "week": "Week",
+        "year": "Year"
+      },
+      "reminder": "Reminder",
+      "resendAfter": "After {{resendAfter}} failed {{general.checks}}",
+      "responseTime": "Response time",
+      "slower": "{{value}}% slower than before",
+      "totalDowntime": "{{duration}} in total",
+      "uptime": "Uptime"
     },
     "edit": {
       "create": "New {{general.monitor}}",
@@ -565,7 +598,8 @@
         "backToTeams": "Back to {{general.teams}}",
         "description": "You haven't created any {{general.monitors}} yet. Get started by creating your first monitor.",
         "title": "No {{general.monitors}} yet."
-      }
+      },
+      "moreFilters": "More filters"
     },
     "new": "New {{general.monitor}}",
     "oneDayUptime": "One-day uptime",
@@ -610,8 +644,7 @@
         "manageNotificationMethods": "Manage {{general.notificationMethods}}",
         "openCheckResults": "Open {{general.checkResults}}",
         "title": "No {{general.notifications}} yet."
-      },
-      "openCheckResult": "Connected {{general.checkResult}}"
+      }
     }
   },
   "notificationMethod": {

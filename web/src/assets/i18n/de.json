@@ -131,10 +131,17 @@
       "action": {
         "view": "Check ansehen"
       },
+      "allChecks": "Alle {{general.checks}}",
+      "anyNotification": "Benachrichtigt: alle",
+      "duration": "Dauer",
       "empty": {
         "description": "Erstelle deinen ersten Monitor, um {{general.checkResults}} zu erhalten.",
         "title": "Noch keine {{general.checkResults}}."
-      }
+      },
+      "onlyChanges": "Statuswechsel",
+      "show": "Anzeigen",
+      "withNotification": "Benachrichtigt: ja",
+      "withoutNotification": "Benachrichtigt: nein"
     }
   },
   "form": {
@@ -260,7 +267,6 @@
     "sessions": "Sitzungen",
     "settings": "Einstellungen",
     "setup": "Einrichtung",
-    "showDuplicates": "Duplikate anzeigen",
     "slug": "Slug",
     "sponsorship": "Sponsoring",
     "start": "Start",
@@ -284,9 +290,7 @@
     "url": "URL",
     "user": "Benutzer",
     "username": "Benutzername",
-    "users": "Benutzer",
-    "xHours": "{{value}} {{general.hours}}",
-    "xMinutes": "{{value}} {{general.minutes}}"
+    "users": "Benutzer"
   },
   "instanceSettings": {
     "editUser": "{{name}} bearbeiten",
@@ -503,16 +507,49 @@
     },
     "cloneSuccess": "{{general.monitor}} erfolgreich geklont",
     "details": {
+      "allChecks": "Alle {{general.checks}}",
+      "automatic": "Automatisch",
+      "averagePing": "Durchschnittlicher Ping",
       "check": "Alle {{testIntervalDuration}} prüfen",
+      "configuration": "Konfiguration",
+      "dailyUptime": "Verfügbarkeit pro Tag",
+      "downFor": "Seit {{duration}} nicht erreichbar",
+      "faster": "{{value}} % schneller als davor",
+      "lastCheck": "Letzter Check",
       "latestChecks": "{{general.latest}} {{general.checks}}",
+      "latestOutages": "Letzte Ausfälle",
+      "noNotifications": "Keine",
+      "noOutages": "Keine Ausfälle gefunden",
+      "ongoing": "Dauert an",
       "openPublic": "Öffentliche Seite",
+      "outages": "Ausfälle",
       "pingChart": {
+        "empty": {
+          "description": "Versuche einen anderen Zeitraum",
+          "title": "Keine Pings gefunden"
+        },
         "endDate": "{{general.end}} {{general.date}}",
         "exceedsMaxWindow": "Das gewählte Fenster darf einen Monat nicht überschreiten",
         "startDate": "{{general.start}} {{general.date}}"
       },
-      "resendAfter": "Benachrichtigung nach {{resendAfter}}× drei aufeinanderfolgenden fehlgeschlagenen {{general.checks}} erneut senden",
-      "retries": "{{retries}}× Wiederholungen"
+      "precision": "Ein Punkt pro",
+      "range": {
+        "day": "Tag",
+        "hour": "Stunde",
+        "label": "Zeitraum",
+        "month": "Monat",
+        "sixHours": "6 Stunden",
+        "sixMonths": "6 Monate",
+        "threeMonths": "3 Monate",
+        "week": "Woche",
+        "year": "Jahr"
+      },
+      "reminder": "Erinnerung",
+      "resendAfter": "Nach {{resendAfter}} fehlgeschlagenen {{general.checks}}",
+      "responseTime": "Antwortzeit",
+      "slower": "{{value}} % langsamer als davor",
+      "totalDowntime": "Insgesamt {{duration}}",
+      "uptime": "Verfügbarkeit"
     },
     "edit": {
       "create": "Neuer {{general.monitor}}",
@@ -558,7 +595,8 @@
         "backToTeams": "Zurück zu {{general.teams}}",
         "description": "Du hast noch keine {{general.monitors}} erstellt. Lege jetzt deinen ersten Monitor an.",
         "title": "Noch keine {{general.monitors}}."
-      }
+      },
+      "moreFilters": "Weitere Filter"
     },
     "new": "Neuer {{general.monitor}}",
     "oneDayUptime": "Eintagesverfügbarkeit",
@@ -603,8 +641,7 @@
         "manageNotificationMethods": "{{general.notificationMethods}} verwalten",
         "openCheckResults": "{{general.checkResults}} öffnen",
         "title": "Noch keine {{general.notifications}}."
-      },
-      "openCheckResult": "Verbundenes {{general.checkResult}}"
+      }
     }
   },
   "notificationMethod": {

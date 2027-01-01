@@ -40,9 +40,10 @@ import {TeamCardMonitorCount} from './team-card-monitor-count';
             </div>
           </div>
         }
-        <div class="flex justify-between">
-          <h3 hlmCardTitle>{{ _team.name }}</h3>
-          <div class="inline-flex gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="truncate" hlmCardTitle>{{ _team.name }}</h3>
+          <!-- The negative margin puts the icon, not its button, in line with the counts below -->
+          <div class="-me-2 flex shrink-0 items-center gap-1">
             @if (_team.personal) {
               <span hlmBadge variant="secondary">{{ 'general.personal' | transloco }}</span>
             }

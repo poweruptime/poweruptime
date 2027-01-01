@@ -19,10 +19,16 @@ const page = (kind: Kind, name: string, path: string, ready: string, more = {}):
 export const PAGES: ReviewPage[] = [
   page('dashboard', 'dashboard-all', '/m', 'text=Active Monitors'),
   page('dashboard', 'dashboard-team', '/t/:team/m', 'text=Active Monitors'),
-  page('dashboard', 'dashboard-filter', '/t/:team/m?search.show=true', 'text=Active Monitors'),
+  page('dashboard', 'dashboard-filter', '/t/:team/m?search.status=DOWN', 'text=Active Monitors'),
   page('dashboard', 'teams', '/t', 'text=Acme Platform'),
 
   page('table', 'monitor-checks', '/t/:team/m/:monitor?tab=checkResults', 'td'),
+  page(
+    'table',
+    'monitor-checks-all',
+    '/t/:team/m/:monitor?tab=checkResults&checks.filter.showDuplicates=true',
+    'td',
+  ),
   page('table', 'monitor-notifications', '/t/:team/m/:monitor?tab=notifications', 'td'),
   page('table', 'notification-methods', '/t/:team/notification-methods', 'td'),
   page(

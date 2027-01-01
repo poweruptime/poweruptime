@@ -1,4 +1,12 @@
-import {ChangeDetectionStrategy, Component, computed, input, model} from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  input,
+  model,
+  viewChild,
+} from '@angular/core';
 
 import {TranslocoPipe} from '@jsverse/transloco';
 import {NgIcon} from '@ng-icons/core';
@@ -37,4 +45,10 @@ export class SearchInput {
   readonly label = input('general.search');
 
   protected readonly text = computed(() => this.value() ?? '');
+
+  private readonly input = viewChild.required<ElementRef<HTMLInputElement>>('search');
+
+  focus() {
+    this.input().nativeElement.focus();
+  }
 }
