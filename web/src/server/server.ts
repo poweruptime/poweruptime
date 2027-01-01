@@ -8,6 +8,7 @@ import {
 import express, {type Request, type Response} from 'express';
 import {createProxyMiddleware} from 'http-proxy-middleware';
 import {randomBytes} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
 import {dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -60,13 +61,13 @@ console.info(
   ].join('\n'),
 );
 
-function webPolicy(nonce?: string) {
+function webPolicy(criticalCssHash: string, nonce?: string) {
   return [
     "default-src 'none'",
     "base-uri 'self'",
     "frame-ancestors 'none'",
     "form-action 'self'",
-    "script-src 'self'" + (nonce ? ` 'nonce-${nonce}'` : ''),
+    `script-src 'self'${criticalCssHash}` + (nonce ? ` 'nonce-${nonce}'` : ''),
     "script-src-attr 'none'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
@@ -80,6 +81,11 @@ function webPolicy(nonce?: string) {
 export async function app() {
   const server = express();
 
+  const serverDistFolder = dirname(fileURLToPath(import.meta.url));
+  const browserDistFolder = resolve(serverDistFolder, '../browser');
+  const criticalCssHash = environment.production
+    ? ` 'sha256-${await readFile(resolve(serverDistFolder, 'critical-css.sha256'), 'utf8')}'`
+    : '';
   const logLevel = process.env['LOG_LEVEL'];
 
   server.use(
@@ -109,7 +115,7 @@ export async function app() {
   );
 
   server.use((_req, res, next) => {
-    res.setHeader('Content-Security-Policy', webPolicy());
+    res.setHeader('Content-Security-Policy', webPolicy(criticalCssHash));
     next();
   });
 
@@ -117,9 +123,6 @@ export async function app() {
 
   server.use(express.json());
   server.use('/bff/v1/sanitize', sanitize);
-
-  const serverDistFolder = dirname(fileURLToPath(import.meta.url));
-  const browserDistFolder = resolve(serverDistFolder, '../browser');
 
   server.use(
     express.static(browserDistFolder, {
@@ -152,7 +155,7 @@ export async function app() {
 
       if (response) {
         if (response.headers.get('content-type')?.startsWith('text/html')) {
-          response.headers.set('Content-Security-Policy', webPolicy(nonce));
+          response.headers.set('Content-Security-Policy', webPolicy(criticalCssHash, nonce));
           response.headers.set('Cache-Control', 'no-store');
         }
         await writeResponseToNodeResponse(response, res);
