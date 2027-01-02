@@ -27,20 +27,35 @@ open class PushMonitorChecker(
                 "push id: '${data.pushId}'"
         }
 
-        val since = Instant.now().minusSeconds(monitor.testIntervalSeconds)
-
         val result = MonitoringResultHandler()
+
+        val timeZone = teamSettingService.getTimeZone(monitor.teamId)
+        val gracePeriodSeconds = data.gracePeriodSeconds ?: 0
+        val since = if (data.cron == null) {
+            Instant.now().minusSeconds(monitor.testIntervalSeconds + gracePeriodSeconds)
+        } else {
+            val schedule = CronSchedule(data.cron)
+            val now = Instant.now().atZone(timeZone)
+            // The last run whose push may not be missing any more. Nobody could push for the ones before the schedule.
+            schedule
+                .previous(
+                    time = now.minusSeconds(gracePeriodSeconds),
+                    since = (data.cronSince ?: monitor.createdAt).atZone(timeZone),
+                )?.toInstant()
+                ?: return if (schedule.isPossible(now)) {
+                    result.success("Waiting for the first scheduled push")
+                } else {
+                    result.error("Schedule never runs", "'${data.cron}' has no next run in the time zone $timeZone")
+                }
+        }
 
         val entry = pushMonitorCheckerEntryRepository.getLatestByPushIdAndBetweenNowAndThen(
             pushId = data.pushId,
             then = since,
         ) ?: return result.error(
             "No push detected since last run",
-            "No push since: ${
-                since
-                    .atZone(teamSettingService.getTimeZone(monitor.teamId))
-                    .format(DateTimeUtils.simpleDateTimeFormatter)
-            } (${monitor.testIntervalSeconds} seconds)",
+            "No push since: ${since.atZone(timeZone).format(DateTimeUtils.simpleDateTimeFormatter)}" +
+                if (data.cron == null) " (${monitor.testIntervalSeconds + gracePeriodSeconds} seconds)" else "",
         )
 
         return if (entry.status == MonitorStatus.UP) {

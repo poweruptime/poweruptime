@@ -12,11 +12,15 @@ import {HlmSelectImports} from '@spartan-ng/helm/select';
 import {HlmSwitchImports} from '@spartan-ng/helm/switch';
 import {HlmTextareaImports} from '@spartan-ng/helm/textarea';
 
-import {Database, HttpMonitorDataMethod} from '@app/api';
+import {Database, HttpMonitorDataAuthType, HttpMonitorDataMethod} from '@app/api';
 import {ChipInput} from '@app/components/chip-input';
 import {FormSection, SettingRow} from '@app/components/settings';
 import {FieldErrors, PasswordShowButton} from '@app/form';
+import {injectLabel} from '@app/util';
 
+import {DaysLeftField} from './days-left-field';
+import {HttpHeadersInput} from './http-headers-input';
+import {HttpJsonAssertionsInput} from './http-json-assertions-input';
 import {MonitorEditFormDataService} from './monitor-edit-form-data.service';
 
 /**
@@ -82,17 +86,30 @@ function statusCodeRange({value}: AbstractControl<string>): ValidationErrors | n
               placeholder='{"key": "value"}'></textarea>
           </hlm-field>
 
-          <pu-setting-row
-            [label]="'monitor.edit.http.basicAuth' | transloco"
-            [hint]="'monitor.edit.http.basicAuthHint' | transloco"
-            for="basicAuth">
-            <hlm-switch
-              [checked]="authType() === 'BASIC_AUTH'"
+          <pu-http-headers-input formControlName="headers" />
+
+          <hlm-field>
+            <label for="authType" hlmFieldLabel>
+              {{ 'monitor.edit.http.auth.title' | transloco }}
+            </label>
+            <hlm-select
               [disabled]="form.disabled"
-              (checkedChange)="setBasicAuth($event)"
-              inputId="basicAuth" />
-          </pu-setting-row>
-          @if (authType() === 'BASIC_AUTH') {
+              [itemToString]="authTypeLabel()"
+              [value]="authType() ?? 'NONE'"
+              (valueChange)="setAuthType($any($event))">
+              <hlm-select-trigger class="w-full" buttonId="authType">
+                <hlm-select-value />
+              </hlm-select-trigger>
+              <hlm-select-content *hlmSelectPortal>
+                @for (authType of authTypes; track authType) {
+                  <hlm-select-item [value]="authType">
+                    {{ authTypeLabel()(authType) }}
+                  </hlm-select-item>
+                }
+              </hlm-select-content>
+            </hlm-select>
+          </hlm-field>
+          @if (authType() === 'BASIC') {
             <div class="grid gap-6 sm:grid-cols-2">
               <hlm-field>
                 <label for="basicAuthDataUsername" hlmFieldLabel>
@@ -125,6 +142,23 @@ function statusCodeRange({value}: AbstractControl<string>): ValidationErrors | n
                 <pu-field-errors />
               </hlm-field>
             </div>
+          } @else if (authType() === 'BEARER') {
+            <hlm-field>
+              <label for="bearerToken" hlmFieldLabel>
+                {{ 'monitor.edit.http.auth.token' | transloco }}
+              </label>
+              <div hlmInputGroup>
+                <input
+                  id="bearerToken"
+                  [type]="showTokenButton.type()"
+                  autocomplete="off"
+                  formControlName="bearerToken"
+                  hlmInputGroupInput />
+                <pu-password-show-button #showTokenButton align="inline-end" hlmInputGroupAddon />
+              </div>
+              <p hlmFieldDescription>{{ 'monitor.edit.http.auth.tokenHint' | transloco }}</p>
+              <pu-field-errors />
+            </hlm-field>
           }
         </div>
       </pu-form-section>
@@ -160,6 +194,31 @@ function statusCodeRange({value}: AbstractControl<string>): ValidationErrors | n
               hlmTextarea></textarea>
             <p hlmFieldDescription>{{ 'monitor.edit.http.searchTermHint' | transloco }}</p>
           </hlm-field>
+          @if (searchTerm()) {
+            <pu-setting-row
+              [label]="'monitor.edit.http.searchTermInverted' | transloco"
+              [hint]="'monitor.edit.http.searchTermInvertedHint' | transloco"
+              for="searchTermInverted">
+              <hlm-switch inputId="searchTermInverted" formControlName="searchTermInverted" />
+            </pu-setting-row>
+          }
+          <pu-http-json-assertions-input formControlName="jsonAssertions" />
+          <hlm-field class="max-w-xs">
+            <label for="maxResponseTimeMs" hlmFieldLabel>
+              {{ 'monitor.edit.http.maxResponseTime.label' | transloco }}
+            </label>
+            <div hlmInputGroup>
+              <input
+                id="maxResponseTimeMs"
+                formControlName="maxResponseTimeMs"
+                hlmInputGroupInput
+                step="1"
+                type="number" />
+              <div hlmInputGroupAddon align="inline-end">ms</div>
+            </div>
+            <p hlmFieldDescription>{{ 'monitor.edit.http.maxResponseTime.hint' | transloco }}</p>
+            <pu-field-errors />
+          </hlm-field>
           <hlm-field class="max-w-xs">
             <label for="maxRedirects" hlmFieldLabel>
               {{ 'monitor.edit.http.maxRedirects.label' | transloco }}
@@ -188,22 +247,9 @@ function statusCodeRange({value}: AbstractControl<string>): ValidationErrors | n
             <hlm-switch inputId="certificateExpiry" formControlName="certificateExpiry" />
           </pu-setting-row>
           @if (certificateExpiry()) {
-            <hlm-field class="max-w-xs">
-              <label for="certificateValidDaysLeft" hlmFieldLabel>
-                {{ 'monitor.edit.ssl.validDaysLeft' | transloco }}
-              </label>
-              <div hlmInputGroup>
-                <input
-                  id="certificateValidDaysLeft"
-                  formControlName="certificateValidDaysLeft"
-                  hlmInputGroupInput
-                  step="1"
-                  type="number" />
-                <div hlmInputGroupAddon align="inline-end">{{ 'general.days' | transloco }}</div>
-              </div>
-              <p hlmFieldDescription>{{ 'monitor.edit.ssl.validDaysLeftHint' | transloco }}</p>
-              <pu-field-errors />
-            </hlm-field>
+            <pu-days-left-field
+              [control]="form.controls.certificateValidDaysLeft"
+              inputId="certificateValidDaysLeft" />
           }
           <pu-setting-row
             [label]="'monitor.edit.http.ignoreTLS' | transloco"
@@ -221,8 +267,11 @@ function statusCodeRange({value}: AbstractControl<string>): ValidationErrors | n
     CdkTextareaAutosize,
     TranslocoPipe,
     ChipInput,
+    DaysLeftField,
     FieldErrors,
     FormSection,
+    HttpHeadersInput,
+    HttpJsonAssertionsInput,
     PasswordShowButton,
     SettingRow,
     HlmFieldImports,
@@ -260,12 +309,23 @@ export class MonitorEditFormHttpSections {
   protected readonly authType = toSignal(this.form.controls.authType.valueChanges, {
     initialValue: this.form.controls.authType.value,
   });
+  protected readonly authTypes = ['NONE', 'BASIC', 'BEARER'] as const;
+  /** t(monitor.edit.http.auth.NONE, monitor.edit.http.auth.BASIC, monitor.edit.http.auth.BEARER) */
+  protected readonly authTypeLabel = injectLabel(
+    (type: string) => `monitor.edit.http.auth.${type}`,
+  );
+  protected readonly searchTerm = toSignal(this.form.controls.searchTerm.valueChanges, {
+    initialValue: this.form.controls.searchTerm.value,
+  });
   protected readonly certificateExpiry = toSignal(
     this.form.controls.certificateExpiry.valueChanges,
     {initialValue: this.form.controls.certificateExpiry.value},
   );
 
-  protected setBasicAuth(isOn: boolean) {
-    this.form.controls.authType.setValue(isOn ? 'BASIC_AUTH' : undefined);
+  protected setAuthType(type: HttpMonitorDataAuthType | 'NONE') {
+    const authType = type === 'NONE' ? undefined : type;
+    if (authType !== (this.form.controls.authType.value ?? undefined)) {
+      this.form.controls.authType.setValue(authType);
+    }
   }
 }

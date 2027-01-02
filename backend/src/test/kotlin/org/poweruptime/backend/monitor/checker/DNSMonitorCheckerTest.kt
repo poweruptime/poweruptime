@@ -7,6 +7,17 @@ import org.poweruptime.backend.features.monitor.checkers.dns.DnsMonitorChecker
 import org.poweruptime.backend.features.monitor.checkers.dns.DnsMonitorDataRecord
 import org.poweruptime.backend.features.monitor.checkers.dns.DnsMonitorDataType
 import org.poweruptime.backend.features.monitor.model.MonitorType
+import org.xbill.DNS.DClass
+import org.xbill.DNS.Flags
+import org.xbill.DNS.Message
+import org.xbill.DNS.Name
+import org.xbill.DNS.Record
+import org.xbill.DNS.Section
+import org.xbill.DNS.Type
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.InetAddress
+import kotlin.concurrent.thread
 
 class DNSMonitorCheckerTest {
     private val dnsMonitorChecker = DnsMonitorChecker()
@@ -157,4 +168,73 @@ class DNSMonitorCheckerTest {
             assertThat(it.isUp).isFalse()
             assertThat(it.title).isEqualTo("DNS record(s) not corresponding with specified matches")
         }
+
+    @Test
+    fun `test if the configured port is used`(): Unit = withDnsServer("example.com. 60 IN A 192.0.2.1") { port ->
+        dnsMonitorChecker
+            .execute(
+                ModelFactory.getTestMonitor(MonitorType.DNS),
+                DnsMonitorDataRecord(
+                    host = "example.com",
+                    server = "127.0.0.1",
+                    port = port,
+                    type = DnsMonitorDataType.A,
+                    matches = listOf("192.0.2.1"),
+                ),
+            ).let {
+                assertThat(it.isUp).isTrue()
+            }
+    }
+
+    @Test
+    fun `test if SOA record works`() {
+        val soa = "ns.example.com. admin.example.com. 1 7200 3600 1209600 300"
+
+        withDnsServer("example.com. 60 IN SOA $soa") { port ->
+            dnsMonitorChecker
+                .execute(
+                    ModelFactory.getTestMonitor(MonitorType.DNS),
+                    DnsMonitorDataRecord(
+                        host = "example.com",
+                        server = "127.0.0.1",
+                        port = port,
+                        type = DnsMonitorDataType.SOA,
+                        matches = listOf(soa),
+                    ),
+                ).let {
+                    assertThat(it.isUp).isTrue()
+                }
+        }
+    }
+
+    /** Answers one query with [record], but only if its type was asked for */
+    private fun withDnsServer(record: String, block: (port: Int) -> Unit) {
+        val (name, ttl, _, type, data) = record.split(" ", limit = 5)
+        val answer = Record.fromString(
+            Name.fromString(name),
+            Type.value(type),
+            DClass.IN,
+            ttl.toLong(),
+            data,
+            Name.root,
+        )
+
+        DatagramSocket(0, InetAddress.getLoopbackAddress()).use { socket ->
+            val server = thread(isDaemon = true) {
+                runCatching {
+                    val packet = DatagramPacket(ByteArray(512), 512)
+                    socket.receive(packet)
+                    val query = Message(packet.data.copyOf(packet.length))
+                    val response = Message(query.header.id).apply {
+                        header.setFlag(Flags.QR.toInt())
+                        addRecord(query.question, Section.QUESTION)
+                        if (query.question.type == answer.type) addRecord(answer, Section.ANSWER)
+                    }.toWire()
+                    socket.send(DatagramPacket(response, response.size, packet.socketAddress))
+                }
+            }
+            block(socket.localPort)
+            server.join(1000)
+        }
+    }
 }

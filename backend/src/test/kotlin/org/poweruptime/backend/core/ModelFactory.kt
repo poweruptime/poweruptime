@@ -10,7 +10,7 @@ import org.poweruptime.backend.features.authentication.model.UserRecord
 import org.poweruptime.backend.features.info.instanceSetting.dto.InstanceSettingSupportDto
 import org.poweruptime.backend.features.info.instanceSetting.dto.InstanceSettingVersionCheckDto
 import org.poweruptime.backend.features.info.instanceSetting.dto.SettingRetentionDto
-import org.poweruptime.backend.features.monitor.checkers.ping.PingMonitorDataRecord
+import org.poweruptime.backend.features.monitor.checkers.tcp.TcpMonitorDataRecord
 import org.poweruptime.backend.features.monitor.core.MonitorData
 import org.poweruptime.backend.features.monitor.dto.CreateMonitorDto
 import org.poweruptime.backend.features.monitor.dto.UpdateMonitorDto
@@ -68,7 +68,7 @@ object ModelFactory {
         role = SystemRole.USER,
     )
 
-    fun getTestMonitorData() = PingMonitorDataRecord(
+    fun getTestMonitorData() = TcpMonitorDataRecord(
         "1.1.1.1",
         443,
     )

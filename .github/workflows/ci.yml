@@ -112,6 +112,10 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      # Docker allows this by default, Ubuntu doesn't
+      - name: Allow pings for the tests of ping monitors
+        run: sudo sysctl -w net.ipv4.ping_group_range="0 2147483647"
+
       - name: Execute tests
         run: ./gradlew test
 

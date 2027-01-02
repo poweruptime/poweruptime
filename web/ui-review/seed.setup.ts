@@ -112,7 +112,7 @@ test('seed', async ({request}) => {
   await monitor('Legacy billing', http('http://legacy.acme.test/ping'), [internal]);
   await monitor('Documentation', http('http://docs.acme.test'), [customer]);
   await monitor('Single sign-on', http('http://auth.acme.test/ready'), [production]);
-  await monitor('Redis cache', {_type: 'PING', ip: 'cache.acme.test', port: 80}, [internal]);
+  await monitor('Redis cache', {_type: 'TCP', host: 'cache.acme.test', port: 80}, [internal]);
   await monitor('Data warehouse import', http('http://api.acme.test/import'), [internal]);
   await monitor('Staging environment', http('http://www.acme.test/staging'), [internal]);
   await monitor('Old newsletter service', http('http://www.acme.test/newsletter'), []);

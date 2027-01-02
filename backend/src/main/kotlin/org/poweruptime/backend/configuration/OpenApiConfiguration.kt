@@ -54,7 +54,7 @@ class OpenApiConfiguration(private val buildProperties: BuildProperties) {
 
 /**
  * Swagger only takes the discriminator property from the Jackson annotations, not its values. Without a mapping,
- * clients have to assume that the value is the schema name, e.g. `PingMonitorDataRecord` instead of `PING`.
+ * clients have to assume that the value is the schema name, e.g. `TcpMonitorDataRecord` instead of `TCP`.
  */
 private class JsonSubTypesModelResolver(objectMapper: ObjectMapper) : ModelResolver(objectMapper) {
     override fun resolveDiscriminator(type: JavaType, context: ModelConverterContext): Discriminator? {

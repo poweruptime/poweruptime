@@ -49,12 +49,34 @@ import {
 
 /**
  * The most common types first.
- * t(monitor.typeHint.HTTP, monitor.typeHint.PING, monitor.typeHint.SSL_CERTIFICATE, monitor.typeHint.DNS,
- * monitor.typeHint.PUSH)
+ * t(monitor.typeHint.HTTP, monitor.typeHint.TCP, monitor.typeHint.ICMP, monitor.typeHint.SSL_CERTIFICATE,
+ * monitor.typeHint.DNS, monitor.typeHint.DOMAIN_EXPIRY, monitor.typeHint.PUSH, monitor.typeHint.SMTP,
+ * monitor.typeHint.WEBSOCKET, monitor.typeHint.GRPC, monitor.typeHint.POSTGRESQL, monitor.typeHint.MYSQL,
+ * monitor.typeHint.REDIS, monitor.typeHint.RABBITMQ, monitor.typeHint.MQTT)
  */
-const types = (['HTTP', 'PING', 'SSL_CERTIFICATE', 'DNS', 'PUSH'] satisfies MonitorDataType[]).map(
-  (value) => ({value, label: `monitor.checker.${value}`, hint: `monitor.typeHint.${value}`}),
-);
+const types = (
+  [
+    'HTTP',
+    'TCP',
+    'ICMP',
+    'SSL_CERTIFICATE',
+    'DNS',
+    'DOMAIN_EXPIRY',
+    'PUSH',
+    'SMTP',
+    'WEBSOCKET',
+    'GRPC',
+    'POSTGRESQL',
+    'MYSQL',
+    'REDIS',
+    'RABBITMQ',
+    'MQTT',
+  ] satisfies MonitorDataType[]
+).map((value) => ({
+  value,
+  label: `monitor.checker.${value}`,
+  hint: `monitor.typeHint.${value}`,
+}));
 
 // i(bootstrapGrid, bootstrapTags)
 @Component({
@@ -366,9 +388,9 @@ export class MonitorEditForm extends AbstractModelEditFormComponent<
   monitor = input(undefined, {
     transform: (it: BackendType['MonitorMaxResponse'] | undefined) => {
       this.isCreating.set(!it);
-      this.monitorEditFormDataService.pushDataFormGroup.controls.pushId.setValue(
-        nanoid(NANO_ID_SMALL_LENGTH),
-      );
+      // Keeps an existing one, otherwise the address of a push monitor would change with every update from the server
+      const {pushId} = this.monitorEditFormDataService.pushDataFormGroup.controls;
+      if (!pushId.value) pushId.setValue(nanoid(NANO_ID_SMALL_LENGTH));
 
       if (!it) {
         return undefined;
@@ -377,7 +399,8 @@ export class MonitorEditForm extends AbstractModelEditFormComponent<
       // Every status change brings the monitor again, which must not undo what the user has chosen
       if (this.serverType !== it.data._type) {
         this.serverType = it.data._type;
-        this.setFormCheckerType(it.data._type);
+        // Puts the right form in place, so that the data below has somewhere to go
+        this.form.controls.type.setValue(it.data._type);
       }
 
       this.changes.sync({

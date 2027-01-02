@@ -431,6 +431,18 @@ Set `SWAGGER_ENABLED` to `true` to browse all endpoints at `/api/swagger/docs`.
 |     [Web](https://github.com/poweruptime/poweruptime/pkgs/container/web)     |     [Web](https://hub.docker.com/r/dafnik/poweruptime-web)     |
 | [Backend](https://github.com/poweruptime/poweruptime/pkgs/container/backend) | [Backend](https://hub.docker.com/r/dafnik/poweruptime-backend) |
 
+### Ping monitors
+
+Ping (ICMP) monitors work without extra permissions, because Docker lets every user in a container send pings.
+If all of them fail with "The system does not allow pings", your host or container runtime does not. Allow it for the backend:
+
+```yaml
+services:
+  poweruptime-backend:
+    sysctls:
+      - net.ipv4.ping_group_range=0 2147483647
+```
+
 ### Get merged docker compose config
 
 ```shell

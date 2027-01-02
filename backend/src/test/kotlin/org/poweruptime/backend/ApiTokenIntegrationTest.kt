@@ -641,7 +641,7 @@ class ApiTokenIntegrationTest(
               "name": "from-token",
               "testIntervalSeconds": 60,
               "upsideDown": false,
-              "data": {"_type": "PING", "ip": "127.0.0.1", "port": 80},
+              "data": {"_type": "TCP", "host": "127.0.0.1", "port": 80},
               "notificationMethodIds": [],
               "tags": []
             }

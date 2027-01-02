@@ -7,7 +7,7 @@ truncate table dead_letter cascade;
 truncate table instance_setting cascade;
 truncate table monitor_data_dns cascade;
 truncate table monitor_data_http cascade;
-truncate table monitor_data_ping cascade;
+truncate table monitor_data_tcp cascade;
 truncate table monitor_data_push cascade;
 truncate table monitor_data_ssl_certificate cascade;
 truncate table monitor_push_entry cascade;

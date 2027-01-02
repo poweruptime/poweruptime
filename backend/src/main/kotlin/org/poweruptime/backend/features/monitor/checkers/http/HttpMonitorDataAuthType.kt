@@ -6,4 +6,7 @@ enum class HttpMonitorDataAuthType : ADatabaseEnumConvertable {
     BASIC {
         override val code = "BASIC"
     },
+    BEARER {
+        override val code = "BEARER"
+    },
 }

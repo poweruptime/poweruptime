@@ -2123,7 +2123,22 @@ export interface components {
       name: string;
       id: string;
       /** @enum {string} */
-      type: 'DNS' | 'HTTP' | 'PING' | 'PUSH' | 'SSL_CERTIFICATE';
+      type:
+        | 'DNS'
+        | 'DOMAIN_EXPIRY'
+        | 'GRPC'
+        | 'HTTP'
+        | 'ICMP'
+        | 'MQTT'
+        | 'MYSQL'
+        | 'POSTGRESQL'
+        | 'PUSH'
+        | 'RABBITMQ'
+        | 'REDIS'
+        | 'SMTP'
+        | 'SSL_CERTIFICATE'
+        | 'TCP'
+        | 'WEBSOCKET';
       /** @enum {string} */
       status: 'UP' | 'DOWN' | 'PENDING' | 'MAINTENANCE' | 'PAUSED';
     };
@@ -2338,6 +2353,47 @@ export interface components {
        */
       _type: 'DNS';
     };
+    DomainExpiryMonitorDataRecord: Omit<
+      WithRequired<components['schemas']['MonitorData'], '_type'>,
+      '_type'
+    > & {
+      domain: string;
+      /** Format: int64 */
+      validDaysLeft?: number;
+    } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      _type: 'DOMAIN_EXPIRY';
+    };
+    GrpcMonitorDataRecord: Omit<
+      WithRequired<components['schemas']['MonitorData'], '_type'>,
+      '_type'
+    > & {
+      host: string;
+      /** Format: int32 */
+      port: number;
+      service?: string;
+      tls: boolean;
+      ignoreTLS: boolean;
+    } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      _type: 'GRPC';
+    };
+    HttpHeader: {
+      name: string;
+      value: string;
+    };
+    HttpJsonAssertion: {
+      path: string;
+      /** @enum {string} */
+      operator: 'EXISTS' | 'EQUALS' | 'NOT_EQUALS' | 'CONTAINS' | 'GREATER_THAN' | 'LESS_THAN';
+      value?: string;
+    };
     HttpMonitorDataRecord: Omit<
       WithRequired<components['schemas']['MonitorData'], '_type'>,
       '_type'
@@ -2356,10 +2412,16 @@ export interface components {
       certificateValidDaysLeft?: number;
       body?: string;
       searchTerm?: string;
+      searchTermInverted: boolean;
+      headers: components['schemas']['HttpHeader'][];
+      jsonAssertions: components['schemas']['HttpJsonAssertion'][];
+      /** Format: int64 */
+      maxResponseTimeMs?: number;
       /** @enum {string} */
-      authType?: 'BASIC';
+      authType?: 'BASIC' | 'BEARER';
       basicAuthDataUsername?: string;
       basicAuthDataPassword?: string;
+      bearerToken?: string;
     } & {
       /**
        * @description discriminator enum property added by openapi-typescript
@@ -2367,35 +2429,146 @@ export interface components {
        */
       _type: 'HTTP';
     };
-    MonitorData: {
-      /** @enum {string} */
-      _type: 'DNS' | 'HTTP' | 'PING' | 'PUSH' | 'SSL_CERTIFICATE';
-    };
-    PingMonitorDataRecord: Omit<
+    IcmpMonitorDataRecord: Omit<
       WithRequired<components['schemas']['MonitorData'], '_type'>,
       '_type'
     > & {
-      ip: string;
-      /** Format: int32 */
-      port: number;
+      host: string;
     } & {
       /**
        * @description discriminator enum property added by openapi-typescript
        * @enum {string}
        */
-      _type: 'PING';
+      _type: 'ICMP';
+    };
+    MonitorData: {
+      /** @enum {string} */
+      _type:
+        | 'DNS'
+        | 'DOMAIN_EXPIRY'
+        | 'GRPC'
+        | 'HTTP'
+        | 'ICMP'
+        | 'MQTT'
+        | 'MYSQL'
+        | 'POSTGRESQL'
+        | 'PUSH'
+        | 'RABBITMQ'
+        | 'REDIS'
+        | 'SMTP'
+        | 'SSL_CERTIFICATE'
+        | 'TCP'
+        | 'WEBSOCKET';
+    };
+    MqttMonitorDataRecord: Omit<
+      WithRequired<components['schemas']['MonitorData'], '_type'>,
+      '_type'
+    > & {
+      host: string;
+      /** Format: int32 */
+      port: number;
+      username?: string;
+      password?: string;
+      tls: boolean;
+      ignoreTLS: boolean;
+    } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      _type: 'MQTT';
+    };
+    MysqlMonitorDataRecord: Omit<
+      WithRequired<components['schemas']['MonitorData'], '_type'>,
+      '_type'
+    > & {
+      host: string;
+      /** Format: int32 */
+      port: number;
+      database?: string;
+      username: string;
+      password?: string;
+      query?: string;
+      tls: boolean;
+      ignoreTLS: boolean;
+    } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      _type: 'MYSQL';
+    };
+    PostgresqlMonitorDataRecord: Omit<
+      WithRequired<components['schemas']['MonitorData'], '_type'>,
+      '_type'
+    > & {
+      host: string;
+      /** Format: int32 */
+      port: number;
+      database?: string;
+      username: string;
+      password?: string;
+      query?: string;
+      tls: boolean;
+      ignoreTLS: boolean;
+    } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      _type: 'POSTGRESQL';
     };
     PushMonitorDataRecord: Omit<
       WithRequired<components['schemas']['MonitorData'], '_type'>,
       '_type'
     > & {
       pushId: string;
+      /** Format: int64 */
+      gracePeriodSeconds?: number;
+      cron?: string;
     } & {
       /**
        * @description discriminator enum property added by openapi-typescript
        * @enum {string}
        */
       _type: 'PUSH';
+    };
+    RabbitMQMonitorDataRecord: Omit<
+      WithRequired<components['schemas']['MonitorData'], '_type'>,
+      '_type'
+    > & {
+      host: string;
+      /** Format: int32 */
+      port: number;
+      virtualHost: string;
+      username: string;
+      password?: string;
+      tls: boolean;
+      ignoreTLS: boolean;
+    } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      _type: 'RABBITMQ';
+    };
+    RedisMonitorDataRecord: Omit<
+      WithRequired<components['schemas']['MonitorData'], '_type'>,
+      '_type'
+    > & {
+      host: string;
+      /** Format: int32 */
+      port: number;
+      username?: string;
+      password?: string;
+      tls: boolean;
+      ignoreTLS: boolean;
+    } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      _type: 'REDIS';
     };
     SSLCertificateMonitorDataRecord: Omit<
       WithRequired<components['schemas']['MonitorData'], '_type'>,
@@ -2411,10 +2584,43 @@ export interface components {
        */
       _type: 'SSL_CERTIFICATE';
     };
+    SmtpMonitorDataRecord: Omit<
+      WithRequired<components['schemas']['MonitorData'], '_type'>,
+      '_type'
+    > & {
+      host: string;
+      /** Format: int32 */
+      port: number;
+      /** @enum {string} */
+      security: 'NONE' | 'STARTTLS' | 'TLS';
+      ignoreTLS: boolean;
+      /** Format: int64 */
+      certificateValidDaysLeft?: number;
+    } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      _type: 'SMTP';
+    };
     TagDto: {
       name: string;
       /** @enum {string} */
       variant: 'RED' | 'BLUE' | 'GREEN' | 'PINK' | 'YELLOW';
+    };
+    TcpMonitorDataRecord: Omit<
+      WithRequired<components['schemas']['MonitorData'], '_type'>,
+      '_type'
+    > & {
+      host: string;
+      /** Format: int32 */
+      port: number;
+    } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      _type: 'TCP';
     };
     UpdateMonitorDto: {
       id: string;
@@ -2429,12 +2635,36 @@ export interface components {
       upsideDown: boolean;
       data:
         | components['schemas']['DnsMonitorDataRecord']
+        | components['schemas']['DomainExpiryMonitorDataRecord']
+        | components['schemas']['GrpcMonitorDataRecord']
         | components['schemas']['HttpMonitorDataRecord']
-        | components['schemas']['PingMonitorDataRecord']
+        | components['schemas']['IcmpMonitorDataRecord']
+        | components['schemas']['MqttMonitorDataRecord']
+        | components['schemas']['MysqlMonitorDataRecord']
+        | components['schemas']['PostgresqlMonitorDataRecord']
         | components['schemas']['PushMonitorDataRecord']
-        | components['schemas']['SSLCertificateMonitorDataRecord'];
+        | components['schemas']['RabbitMQMonitorDataRecord']
+        | components['schemas']['RedisMonitorDataRecord']
+        | components['schemas']['SSLCertificateMonitorDataRecord']
+        | components['schemas']['SmtpMonitorDataRecord']
+        | components['schemas']['TcpMonitorDataRecord']
+        | components['schemas']['WebSocketMonitorDataRecord'];
       notificationMethodIds: string[];
       tags: components['schemas']['TagDto'][];
+    };
+    WebSocketMonitorDataRecord: Omit<
+      WithRequired<components['schemas']['MonitorData'], '_type'>,
+      '_type'
+    > & {
+      url: string;
+      headers: components['schemas']['HttpHeader'][];
+      ignoreTLS: boolean;
+    } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      _type: 'WEBSOCKET';
     };
     CheckResultMinResponse: {
       id: string;
@@ -2449,7 +2679,22 @@ export interface components {
       name: string;
       id: string;
       /** @enum {string} */
-      type: 'DNS' | 'HTTP' | 'PING' | 'PUSH' | 'SSL_CERTIFICATE';
+      type:
+        | 'DNS'
+        | 'DOMAIN_EXPIRY'
+        | 'GRPC'
+        | 'HTTP'
+        | 'ICMP'
+        | 'MQTT'
+        | 'MYSQL'
+        | 'POSTGRESQL'
+        | 'PUSH'
+        | 'RABBITMQ'
+        | 'REDIS'
+        | 'SMTP'
+        | 'SSL_CERTIFICATE'
+        | 'TCP'
+        | 'WEBSOCKET';
       /** @enum {string} */
       status: 'UP' | 'DOWN' | 'PENDING' | 'MAINTENANCE' | 'PAUSED';
       team: components['schemas']['TeamMinResponse'];
@@ -2467,10 +2712,20 @@ export interface components {
       upsideDown: boolean;
       data:
         | components['schemas']['DnsMonitorDataRecord']
+        | components['schemas']['DomainExpiryMonitorDataRecord']
+        | components['schemas']['GrpcMonitorDataRecord']
         | components['schemas']['HttpMonitorDataRecord']
-        | components['schemas']['PingMonitorDataRecord']
+        | components['schemas']['IcmpMonitorDataRecord']
+        | components['schemas']['MqttMonitorDataRecord']
+        | components['schemas']['MysqlMonitorDataRecord']
+        | components['schemas']['PostgresqlMonitorDataRecord']
         | components['schemas']['PushMonitorDataRecord']
-        | components['schemas']['SSLCertificateMonitorDataRecord'];
+        | components['schemas']['RabbitMQMonitorDataRecord']
+        | components['schemas']['RedisMonitorDataRecord']
+        | components['schemas']['SSLCertificateMonitorDataRecord']
+        | components['schemas']['SmtpMonitorDataRecord']
+        | components['schemas']['TcpMonitorDataRecord']
+        | components['schemas']['WebSocketMonitorDataRecord'];
       statistics: components['schemas']['PublicMonitorStatistics'];
       lastCheckResults: components['schemas']['CheckResultMinResponse'][];
       oneDayUptime?: string;
@@ -2728,10 +2983,20 @@ export interface components {
       upsideDown: boolean;
       data:
         | components['schemas']['DnsMonitorDataRecord']
+        | components['schemas']['DomainExpiryMonitorDataRecord']
+        | components['schemas']['GrpcMonitorDataRecord']
         | components['schemas']['HttpMonitorDataRecord']
-        | components['schemas']['PingMonitorDataRecord']
+        | components['schemas']['IcmpMonitorDataRecord']
+        | components['schemas']['MqttMonitorDataRecord']
+        | components['schemas']['MysqlMonitorDataRecord']
+        | components['schemas']['PostgresqlMonitorDataRecord']
         | components['schemas']['PushMonitorDataRecord']
-        | components['schemas']['SSLCertificateMonitorDataRecord'];
+        | components['schemas']['RabbitMQMonitorDataRecord']
+        | components['schemas']['RedisMonitorDataRecord']
+        | components['schemas']['SSLCertificateMonitorDataRecord']
+        | components['schemas']['SmtpMonitorDataRecord']
+        | components['schemas']['TcpMonitorDataRecord']
+        | components['schemas']['WebSocketMonitorDataRecord'];
       notificationMethodIds: string[];
       tags: components['schemas']['TagDto'][];
     };
@@ -2965,7 +3230,22 @@ export interface components {
       name: string;
       id: string;
       /** @enum {string} */
-      type: 'DNS' | 'HTTP' | 'PING' | 'PUSH' | 'SSL_CERTIFICATE';
+      type:
+        | 'DNS'
+        | 'DOMAIN_EXPIRY'
+        | 'GRPC'
+        | 'HTTP'
+        | 'ICMP'
+        | 'MQTT'
+        | 'MYSQL'
+        | 'POSTGRESQL'
+        | 'PUSH'
+        | 'RABBITMQ'
+        | 'REDIS'
+        | 'SMTP'
+        | 'SSL_CERTIFICATE'
+        | 'TCP'
+        | 'WEBSOCKET';
       /** @enum {string} */
       status: 'UP' | 'DOWN' | 'PENDING' | 'MAINTENANCE' | 'PAUSED';
       oneDayUptime?: string;
@@ -2992,7 +3272,22 @@ export interface components {
       name: string;
       id: string;
       /** @enum {string} */
-      type: 'DNS' | 'HTTP' | 'PING' | 'PUSH' | 'SSL_CERTIFICATE';
+      type:
+        | 'DNS'
+        | 'DOMAIN_EXPIRY'
+        | 'GRPC'
+        | 'HTTP'
+        | 'ICMP'
+        | 'MQTT'
+        | 'MYSQL'
+        | 'POSTGRESQL'
+        | 'PUSH'
+        | 'RABBITMQ'
+        | 'REDIS'
+        | 'SMTP'
+        | 'SSL_CERTIFICATE'
+        | 'TCP'
+        | 'WEBSOCKET';
       /** @enum {string} */
       status: 'UP' | 'DOWN' | 'PENDING' | 'MAINTENANCE' | 'PAUSED';
       description?: string;
@@ -3068,7 +3363,22 @@ export interface components {
       name: string;
       id: string;
       /** @enum {string} */
-      type: 'DNS' | 'HTTP' | 'PING' | 'PUSH' | 'SSL_CERTIFICATE';
+      type:
+        | 'DNS'
+        | 'DOMAIN_EXPIRY'
+        | 'GRPC'
+        | 'HTTP'
+        | 'ICMP'
+        | 'MQTT'
+        | 'MYSQL'
+        | 'POSTGRESQL'
+        | 'PUSH'
+        | 'RABBITMQ'
+        | 'REDIS'
+        | 'SMTP'
+        | 'SSL_CERTIFICATE'
+        | 'TCP'
+        | 'WEBSOCKET';
       /** @enum {string} */
       status: 'UP' | 'DOWN' | 'PENDING' | 'MAINTENANCE' | 'PAUSED';
       team: components['schemas']['TeamMinResponse'];
@@ -3088,7 +3398,22 @@ export interface components {
       name: string;
       id: string;
       /** @enum {string} */
-      type: 'DNS' | 'HTTP' | 'PING' | 'PUSH' | 'SSL_CERTIFICATE';
+      type:
+        | 'DNS'
+        | 'DOMAIN_EXPIRY'
+        | 'GRPC'
+        | 'HTTP'
+        | 'ICMP'
+        | 'MQTT'
+        | 'MYSQL'
+        | 'POSTGRESQL'
+        | 'PUSH'
+        | 'RABBITMQ'
+        | 'REDIS'
+        | 'SMTP'
+        | 'SSL_CERTIFICATE'
+        | 'TCP'
+        | 'WEBSOCKET';
       /** @enum {string} */
       status: 'UP' | 'DOWN' | 'PENDING' | 'MAINTENANCE' | 'PAUSED';
       team: components['schemas']['TeamMinResponse'];
@@ -3106,10 +3431,20 @@ export interface components {
       upsideDown: boolean;
       data:
         | components['schemas']['DnsMonitorDataRecord']
+        | components['schemas']['DomainExpiryMonitorDataRecord']
+        | components['schemas']['GrpcMonitorDataRecord']
         | components['schemas']['HttpMonitorDataRecord']
-        | components['schemas']['PingMonitorDataRecord']
+        | components['schemas']['IcmpMonitorDataRecord']
+        | components['schemas']['MqttMonitorDataRecord']
+        | components['schemas']['MysqlMonitorDataRecord']
+        | components['schemas']['PostgresqlMonitorDataRecord']
         | components['schemas']['PushMonitorDataRecord']
-        | components['schemas']['SSLCertificateMonitorDataRecord'];
+        | components['schemas']['RabbitMQMonitorDataRecord']
+        | components['schemas']['RedisMonitorDataRecord']
+        | components['schemas']['SSLCertificateMonitorDataRecord']
+        | components['schemas']['SmtpMonitorDataRecord']
+        | components['schemas']['TcpMonitorDataRecord']
+        | components['schemas']['WebSocketMonitorDataRecord'];
       statistics: components['schemas']['PublicMonitorStatistics'];
     };
     PaginatedResponseMaintenanceResponse: {
@@ -3815,7 +4150,23 @@ export interface operations {
         name?: string;
         enabledNotificationMethodIds?: string[];
         statuses?: ('UP' | 'DOWN' | 'PENDING' | 'MAINTENANCE' | 'PAUSED')[];
-        types?: ('DNS' | 'HTTP' | 'PING' | 'PUSH' | 'SSL_CERTIFICATE')[];
+        types?: (
+          | 'DNS'
+          | 'DOMAIN_EXPIRY'
+          | 'GRPC'
+          | 'HTTP'
+          | 'ICMP'
+          | 'MQTT'
+          | 'MYSQL'
+          | 'POSTGRESQL'
+          | 'PUSH'
+          | 'RABBITMQ'
+          | 'REDIS'
+          | 'SMTP'
+          | 'SSL_CERTIFICATE'
+          | 'TCP'
+          | 'WEBSOCKET'
+        )[];
         tags?: string[];
         deleted?: boolean;
       };

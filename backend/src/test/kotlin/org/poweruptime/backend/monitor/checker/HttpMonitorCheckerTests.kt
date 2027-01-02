@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.poweruptime.backend.core.BaseTestWithReusingContainers
 import org.poweruptime.backend.core.ModelFactory
+import org.poweruptime.backend.core.createTestSslContext
 import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorChecker
 import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorDataAuthType
 import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorDataContentType
@@ -24,12 +25,9 @@ import org.testcontainers.utility.DockerImageName
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.nio.file.Path
-import java.security.KeyStore
 import java.time.Duration
 import java.time.Instant
 import java.util.Locale
-import javax.net.ssl.KeyManagerFactory
-import javax.net.ssl.SSLContext
 
 class HttpMonitorCheckerTests(@Autowired teamSettingService: TeamSettingService) : BaseTestWithReusingContainers() {
     private fun getHttpBinUrl() = "http://localhost:${httpBin.getMappedPort(80)}"
@@ -465,30 +463,13 @@ class HttpMonitorCheckerTests(@Autowired teamSettingService: TeamSettingService)
     }
 
     companion object {
-        private const val KEYSTORE_PASSWORD = "password"
-
         private lateinit var expiredHttpsServer: HttpsServer
 
         /** A local server, because public sites with a broken certificate are not always reachable. */
         @BeforeAll
         @JvmStatic
         fun startExpiredHttpsServer(@TempDir directory: Path) {
-            val keystore = directory.resolve("expired.p12")
-            val keytool = ProcessBuilder(
-                Path.of(System.getProperty("java.home"), "bin", "keytool").toString(),
-                "-genkeypair", "-alias", "expired", "-keyalg", "EC", "-dname", "CN=localhost",
-                "-startdate", "-2d", "-validity", "1",
-                "-keystore", keystore.toString(), "-storetype", "PKCS12", "-storepass", KEYSTORE_PASSWORD,
-            ).inheritIO().start()
-            check(keytool.waitFor() == 0) { "Could not create the certificate" }
-
-            val keyManagers = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply {
-                init(
-                    KeyStore.getInstance(keystore.toFile(), KEYSTORE_PASSWORD.toCharArray()),
-                    KEYSTORE_PASSWORD.toCharArray(),
-                )
-            }
-            val sslContext = SSLContext.getInstance("TLS").apply { init(keyManagers.keyManagers, null, null) }
+            val sslContext = createTestSslContext(directory, startDate = "-2d", validDays = 1)
 
             expiredHttpsServer = HttpsServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0).apply {
                 httpsConfigurator = HttpsConfigurator(sslContext)

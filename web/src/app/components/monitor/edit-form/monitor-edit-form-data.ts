@@ -3,10 +3,12 @@ import {ChangeDetectionStrategy, Component, input} from '@angular/core';
 import {MonitorDataType} from '@app/api';
 
 import {MonitorEditFormDnsData} from './monitor-edit-form-dns-data';
+import {MonitorEditFormDomainExpiryData} from './monitor-edit-form-domain-expiry-data';
 import {MonitorEditFormHttpData} from './monitor-edit-form-http-data';
-import {MonitorEditFormPingData} from './monitor-edit-form-ping-data';
 import {MonitorEditFormPushData} from './monitor-edit-form-push-data';
+import {MonitorEditFormServerData} from './monitor-edit-form-server-data';
 import {MonitorEditFormSSLCertificateData} from './monitor-edit-form-ssl-certificate-data';
+import {MonitorEditFormWebSocketData} from './monitor-edit-form-websocket-data';
 
 /** What a monitor of this type looks at */
 @Component({
@@ -14,9 +16,6 @@ import {MonitorEditFormSSLCertificateData} from './monitor-edit-form-ssl-certifi
     @switch (type()) {
       @case ('HTTP') {
         <pu-monitor-edit-form-http-data />
-      }
-      @case ('PING') {
-        <pu-monitor-edit-form-ping-data />
       }
       @case ('DNS') {
         <pu-monitor-edit-form-dns-data />
@@ -27,6 +26,15 @@ import {MonitorEditFormSSLCertificateData} from './monitor-edit-form-ssl-certifi
       @case ('PUSH') {
         <pu-monitor-edit-form-push-data />
       }
+      @case ('DOMAIN_EXPIRY') {
+        <pu-monitor-edit-form-domain-expiry-data />
+      }
+      @case ('WEBSOCKET') {
+        <pu-monitor-edit-form-websocket-data />
+      }
+      @default {
+        <pu-monitor-edit-form-server-data [type]="type()" />
+      }
     }
   `,
   selector: 'pu-monitor-edit-form-data',
@@ -34,7 +42,9 @@ import {MonitorEditFormSSLCertificateData} from './monitor-edit-form-ssl-certifi
   imports: [
     MonitorEditFormDnsData,
     MonitorEditFormHttpData,
-    MonitorEditFormPingData,
+    MonitorEditFormDomainExpiryData,
+    MonitorEditFormServerData,
+    MonitorEditFormWebSocketData,
     MonitorEditFormPushData,
     MonitorEditFormSSLCertificateData,
   ],

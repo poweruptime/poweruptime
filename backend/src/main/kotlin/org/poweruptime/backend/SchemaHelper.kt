@@ -16,11 +16,21 @@ import org.poweruptime.backend.features.fileUpload.File
 import org.poweruptime.backend.features.info.instanceSetting.InstanceSetting
 import org.poweruptime.backend.features.info.versionChecker.VersionCheckMail
 import org.poweruptime.backend.features.monitor.checkers.dns.DnsMonitorData
+import org.poweruptime.backend.features.monitor.checkers.domain.DomainExpiryMonitorData
+import org.poweruptime.backend.features.monitor.checkers.grpc.GrpcMonitorData
 import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorData
-import org.poweruptime.backend.features.monitor.checkers.ping.PingMonitorData
+import org.poweruptime.backend.features.monitor.checkers.icmp.IcmpMonitorData
+import org.poweruptime.backend.features.monitor.checkers.mqtt.MqttMonitorData
 import org.poweruptime.backend.features.monitor.checkers.push.PushMonitorCheckerEntry
 import org.poweruptime.backend.features.monitor.checkers.push.PushMonitorData
+import org.poweruptime.backend.features.monitor.checkers.rabbitmq.RabbitMQMonitorData
+import org.poweruptime.backend.features.monitor.checkers.redis.RedisMonitorData
+import org.poweruptime.backend.features.monitor.checkers.smtp.SmtpMonitorData
+import org.poweruptime.backend.features.monitor.checkers.sql.MysqlMonitorData
+import org.poweruptime.backend.features.monitor.checkers.sql.PostgresqlMonitorData
 import org.poweruptime.backend.features.monitor.checkers.ssl.SSLCertificateMonitorData
+import org.poweruptime.backend.features.monitor.checkers.tcp.TcpMonitorData
+import org.poweruptime.backend.features.monitor.checkers.websocket.WebSocketMonitorData
 import org.poweruptime.backend.features.monitor.model.CheckResult
 import org.poweruptime.backend.features.monitor.model.CheckResultLogEntry
 import org.poweruptime.backend.features.monitor.model.HistoricalDayUptime
@@ -91,10 +101,20 @@ class SchemaHelper(@Value(Config.DATABASE_DDL_AUTO) private val databaseDDLAuto:
         Team,
         Monitor,
         DnsMonitorData,
+        DomainExpiryMonitorData,
+        GrpcMonitorData,
         HttpMonitorData,
-        PingMonitorData,
+        IcmpMonitorData,
+        MqttMonitorData,
+        MysqlMonitorData,
+        PostgresqlMonitorData,
         PushMonitorData,
+        RabbitMQMonitorData,
+        RedisMonitorData,
+        SmtpMonitorData,
         SSLCertificateMonitorData,
+        TcpMonitorData,
+        WebSocketMonitorData,
         PushMonitorCheckerEntry,
         AppriseNotificationMethodData,
         DiscordNotificationMethodData,

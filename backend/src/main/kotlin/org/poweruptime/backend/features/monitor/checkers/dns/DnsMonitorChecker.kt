@@ -31,7 +31,7 @@ class DnsMonitorChecker : MonitorChecker(MonitorType.DNS) {
             val resolver = SimpleResolver().apply {
                 address = InetSocketAddress(
                     InetAddress.getByName(data.server),
-                    port,
+                    data.port,
                 )
             }
 
@@ -143,7 +143,7 @@ private fun DnsMonitorDataType.toRecordType() = when (this) {
     DnsMonitorDataType.MX -> Type.MX
     DnsMonitorDataType.NS -> Type.NS
     DnsMonitorDataType.PTR -> Type.PTR
-    DnsMonitorDataType.SOA -> Type.PTR
+    DnsMonitorDataType.SOA -> Type.SOA
     DnsMonitorDataType.SRV -> Type.SRV
     DnsMonitorDataType.TXT -> Type.TXT
 }

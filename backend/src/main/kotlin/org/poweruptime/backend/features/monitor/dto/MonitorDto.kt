@@ -1,6 +1,7 @@
 package org.poweruptime.backend.features.monitor.dto
 
 import io.swagger.v3.oas.annotations.media.Schema
+import jakarta.validation.Valid
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
@@ -245,7 +246,7 @@ data class CreateMonitorDto(
     @get:Min(1) val retries: Long?,
     @get:Min(1) val resendAfter: Long?,
     @get:NotNull val upsideDown: Boolean,
-    @get:NotNull val data: MonitorData,
+    @get:NotNull @get:Valid val data: MonitorData,
     @get:NotNull val notificationMethodIds: List<String>,
     @get:NotNull val tags: List<TagDto>,
 )
@@ -260,7 +261,7 @@ data class UpdateMonitorDto(
     @get:Min(1) val retries: Long?,
     @get:Min(1) val resendAfter: Long?,
     @get:NotNull val upsideDown: Boolean,
-    @get:NotNull val data: MonitorData,
+    @get:NotNull @get:Valid val data: MonitorData,
     @get:NotNull val notificationMethodIds: List<String>,
     @get:NotNull val tags: List<TagDto>,
 )

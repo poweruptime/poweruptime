@@ -3,21 +3,41 @@ package org.poweruptime.backend.monitor
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.containsInAnyOrder
 import org.hamcrest.Matchers.hasItem
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.poweruptime.backend.configuration.toJSON
 import org.poweruptime.backend.core.*
+import org.poweruptime.backend.core.utils.NANO_ID_SMALL_LENGTH
 import org.poweruptime.backend.core.utils.RandomGenerator
 import org.poweruptime.backend.features.info.instanceSetting.InstanceSettingService
 import org.poweruptime.backend.features.monitor.checkers.dns.DnsMonitorDataRecord
 import org.poweruptime.backend.features.monitor.checkers.dns.DnsMonitorDataType
+import org.poweruptime.backend.features.monitor.checkers.domain.DomainExpiryMonitorDataRecord
+import org.poweruptime.backend.features.monitor.checkers.grpc.GrpcMonitorDataRecord
+import org.poweruptime.backend.features.monitor.checkers.http.HttpHeader
+import org.poweruptime.backend.features.monitor.checkers.http.HttpJsonAssertion
+import org.poweruptime.backend.features.monitor.checkers.http.HttpJsonAssertionOperator
+import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorDataAuthType
 import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorDataContentType
 import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorDataMethod
 import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorDataRecord
-import org.poweruptime.backend.features.monitor.checkers.ping.PingMonitorDataRecord
+import org.poweruptime.backend.features.monitor.checkers.icmp.IcmpMonitorDataRecord
+import org.poweruptime.backend.features.monitor.checkers.mqtt.MqttMonitorDataRecord
+import org.poweruptime.backend.features.monitor.checkers.push.PushMonitorData
 import org.poweruptime.backend.features.monitor.checkers.push.PushMonitorDataRecord
+import org.poweruptime.backend.features.monitor.checkers.rabbitmq.RabbitMQMonitorDataRecord
+import org.poweruptime.backend.features.monitor.checkers.redis.RedisMonitorDataRecord
+import org.poweruptime.backend.features.monitor.checkers.smtp.SmtpMonitorDataRecord
+import org.poweruptime.backend.features.monitor.checkers.smtp.SmtpMonitorDataSecurity
+import org.poweruptime.backend.features.monitor.checkers.sql.MysqlMonitorDataRecord
+import org.poweruptime.backend.features.monitor.checkers.sql.PostgresqlMonitorDataRecord
 import org.poweruptime.backend.features.monitor.checkers.ssl.SSLCertificateMonitorDataRecord
+import org.poweruptime.backend.features.monitor.checkers.tcp.TcpMonitorDataRecord
+import org.poweruptime.backend.features.monitor.checkers.websocket.WebSocketMonitorDataRecord
 import org.poweruptime.backend.features.monitor.dto.MonitorFullResponse
 import org.poweruptime.backend.features.monitor.service.CheckResultService
 import org.poweruptime.backend.features.notification.NotificationListener
@@ -51,18 +71,72 @@ class MonitorIntegrationTests(
             ignoreTLS = true,
             allowedStatusCodeRanges = listOf("200 - 299"),
         ),
-        PingMonitorDataRecord(
-            ip = "1.1.1.1",
+        HttpMonitorDataRecord(
+            url = "https://example.com/api(1)",
+            method = HttpMonitorDataMethod.POST,
+            contentType = HttpMonitorDataContentType.JSON,
+            allowedStatusCodeRanges = listOf("200 - 299"),
+            searchTerm = "error",
+            searchTermInverted = true,
+            headers = listOf(HttpHeader("X-Api-Key", "secret")),
+            jsonAssertions = listOf(
+                HttpJsonAssertion("$.status", HttpJsonAssertionOperator.EQUALS, "ok"),
+                HttpJsonAssertion("$.version", HttpJsonAssertionOperator.EXISTS),
+            ),
+            maxResponseTimeMs = 500,
+            authType = HttpMonitorDataAuthType.BEARER,
+            bearerToken = "token",
+        ),
+        TcpMonitorDataRecord(
+            host = "1.1.1.1",
             port = 80,
         ),
         PushMonitorDataRecord(
             pushId = RandomGenerator.nanoId(),
         ),
+        PushMonitorDataRecord(
+            pushId = RandomGenerator.nanoId(),
+            gracePeriodSeconds = 600,
+            cron = "0 2 * * *",
+        ),
         SSLCertificateMonitorDataRecord(
             url = "https://dafnik.me",
             validDaysLeft = 30,
         ),
+        IcmpMonitorDataRecord(host = "::1"),
+        DomainExpiryMonitorDataRecord(domain = "example.com", validDaysLeft = 30),
+        SmtpMonitorDataRecord("mail", 587, SmtpMonitorDataSecurity.STARTTLS, certificateValidDaysLeft = 7),
+        WebSocketMonitorDataRecord("wss://example.com/chat", listOf(HttpHeader("X-Token", "a")), ignoreTLS = true),
+        GrpcMonitorDataRecord("grpc", 50051, service = "a.b.C", tls = true),
+        PostgresqlMonitorDataRecord("db", 5432, "app", "user", "secret", "SELECT 2", tls = true, ignoreTLS = true),
+        MysqlMonitorDataRecord("db", 3306, username = "user"),
+        RedisMonitorDataRecord("cache", 6379, password = "secret"),
+        RabbitMQMonitorDataRecord("queue", 5672, "/", "user", "secret"),
+        MqttMonitorDataRecord("broker", 1883, "user", "secret", tls = true),
     )
+
+    @Test
+    @MockAdmin
+    @ClearInitDatabase
+    fun `only changes of its schedule let a push monitor start over`() {
+        val monitorId = "6XSKoPbRhSsb"
+        fun save(data: PushMonitorDataRecord): Instant? {
+            mockMvc.put("/v1/monitor") {
+                contentType = MediaType.APPLICATION_JSON
+                content = ModelFactory.getUpdateMonitorDto(monitorId, data).toJSON()
+            }.andExpect { status { isOk() } }
+            return transaction {
+                PushMonitorData.selectAll().where { PushMonitorData.pushId eq data.pushId }
+                    .single()[PushMonitorData.cronSince]
+            }
+        }
+
+        val push = PushMonitorDataRecord(RandomGenerator.nanoId(NANO_ID_SMALL_LENGTH), cron = "0 2 * * *")
+        val since = save(push)
+        assertThat(since).isNotNull()
+        assertThat(save(push.copy(gracePeriodSeconds = 60))).isEqualTo(since)
+        assertThat(save(push.copy(cron = "0 3 * * *"))).isAfter(since)
+    }
 
     @Nested
     inner class NotificationMethodsOfMonitor(
@@ -424,6 +498,46 @@ class MonitorIntegrationTests(
                         }
                     }
                 }
+        }
+
+        @Test
+        @MockAdmin
+        fun `invalid data of a monitor is rejected`() {
+            val http = """"_type": "HTTP", "url": "https://a.at", "method": "GET", "contentType": "JSON",
+                "allowedStatusCodeRanges": ["200 - 299"]"""
+            val push = """"_type": "PUSH", "pushId": "${RandomGenerator.nanoId(NANO_ID_SMALL_LENGTH)}""""
+
+            fun expect(data: String, expectedStatus: Int) = mockMvc
+                .post("/v1/monitor") {
+                    contentType = MediaType.APPLICATION_JSON
+                    content = """{"teamId": "4Lxhu5YKWPBr", "name": "Test", "testIntervalSeconds": 60,
+                        "upsideDown": false, "notificationMethodIds": [], "tags": [], "data": {$data}}"""
+                }.andExpect { status { isEqualTo(expectedStatus) } }
+
+            // Clients that don't know the new properties keep working
+            expect(http, 201)
+            expect(push, 201)
+            expect(""""_type": "TCP", "host": "a b", "port": 80""", 400)
+            expect(""""_type": "TCP", "host": "a.at", "port": 0""", 400)
+            expect("""$http, "headers": [{"name": "a b", "value": "c"}]""", 400)
+            expect("""$http, "headers": [{"name": "a", "value": "b\r\nc: d"}]""", 400)
+            expect("""$http, "jsonAssertions": [{"path": "$.[", "operator": "EXISTS"}]""", 400)
+            expect("""$http, "jsonAssertions": [{"path": "a", "operator": "LESS_THAN", "value": " 5 "}]""", 201)
+            expect("""$http, "jsonAssertions": [{"path": "a", "operator": "LESS_THAN", "value": "b"}]""", 400)
+            expect("""$http, "jsonAssertions": [{"path": "a", "operator": "LESS_THAN"}]""", 400)
+            expect("""$http, "maxResponseTimeMs": 0""", 400)
+            expect("""$http, "authType": "BEARER", "bearerToken": "a"""", 201)
+            expect("""$http, "authType": "BEARER"""", 400)
+            expect("""$http, "authType": "BASIC", "basicAuthDataUsername": "a"""", 400)
+            expect(""""_type": "MQTT", "host": "a", "port": 1, "username": "a"""", 201)
+            expect(""""_type": "MQTT", "host": "a", "port": 1, "password": "a"""", 400)
+            expect(""""_type": "REDIS", "host": "a", "port": 1, "username": "a"""", 400)
+            expect(""""_type": "DOMAIN_EXPIRY", "domain": "com"""", 400)
+            expect(""""_type": "WEBSOCKET", "url": "https://a.at"""", 400)
+            expect(""""_type": "MYSQL", "host": "a", "port": 1, "username": "a", "database": "a?b=c"""", 400)
+            expect("""$push, "cron": "0 2 * *"""", 400)
+            expect("""$push, "cron": "0 0 31 2 *"""", 400)
+            expect("""$push, "gracePeriodSeconds": 0""", 400)
         }
 
         @Test

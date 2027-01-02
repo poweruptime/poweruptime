@@ -1,4 +1,4 @@
-package org.poweruptime.backend.features.monitor.checkers.ping
+package org.poweruptime.backend.features.monitor.checkers.tcp
 
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
@@ -15,31 +15,31 @@ import org.poweruptime.backend.features.monitor.core.MonitorData
 import org.poweruptime.backend.features.monitor.core.MonitorDataTable
 import org.poweruptime.backend.features.monitor.model.MonitorType
 
-object PingMonitorData : MonitorDataTable(MonitorType.PING) {
-    val ip = varchar("ping_ip", Database.MAX_IPV4_LENGTH)
-    val port = integer("ping_port")
+object TcpMonitorData : MonitorDataTable(MonitorType.TCP) {
+    val host = varchar("tcp_host", Database.MAX_HOST_LENGTH)
+    val port = integer("tcp_port")
 
-    override fun rowToRecord(row: ResultRow): PingMonitorDataRecord = PingMonitorDataRecord(
-        ip = row[ip],
+    override fun rowToRecord(row: ResultRow): TcpMonitorDataRecord = TcpMonitorDataRecord(
+        host = row[host],
         port = row[port],
     )
 
     override fun insert(monitorId: ULong, data: MonitorData) {
-        data as PingMonitorDataRecord
+        data as TcpMonitorDataRecord
 
         insert {
             it[id] = monitorId
-            it[ip] = data.ip
+            it[host] = data.host
             it[port] = data.port
         }
     }
 
     override fun update(monitorId: ULong, data: MonitorData) {
-        data as PingMonitorDataRecord
+        data as TcpMonitorDataRecord
 
         update({ id eq monitorId }) {
-            it[PingMonitorData.ip] = data.ip
-            it[PingMonitorData.port] = data.port
+            it[TcpMonitorData.host] = data.host
+            it[TcpMonitorData.port] = data.port
         }
     }
 
@@ -48,13 +48,13 @@ object PingMonitorData : MonitorDataTable(MonitorType.PING) {
     }
 }
 
-data class PingMonitorDataRecord(
+data class TcpMonitorDataRecord(
     @get:NotBlank
-    @get:Size(min = Database.MIN_IPV4_LENGTH, max = Database.MAX_IPV4_LENGTH)
-    @get:Pattern(regexp = Database.IPV4_REGEX)
-    val ip: String,
+    @get:Size(min = Database.MIN_HOST_LENGTH, max = Database.MAX_HOST_LENGTH)
+    @get:Pattern(regexp = Database.HOST_REGEX)
+    val host: String,
     @get:NotNull
     @get:Min(Database.MIN_PORT)
     @get:Max(Database.MAX_PORT)
     val port: Int,
-) : MonitorData(MonitorType.PING)
+) : MonitorData(MonitorType.TCP)
