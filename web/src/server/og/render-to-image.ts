@@ -7,7 +7,6 @@ export interface ImageResponseOptions {
   width?: number;
   height?: number;
   fonts?: SatoriOptions['fonts'];
-  debug?: boolean;
   status?: number;
   statusText?: string;
   headers?: Record<string, string>;
@@ -36,10 +35,8 @@ export const sendImageResponse = async (
 
   res.status(options.status ?? 200);
   res.setHeader('Content-Type', 'image/png');
-  res.setHeader(
-    'Cache-Control',
-    options.debug ? 'no-cache, no-store' : 'public, immutable, no-transform, max-age=31536000',
-  );
+  // The image shows the current status, a cached one would be wrong after the next change
+  res.setHeader('Cache-Control', 'no-store');
 
   for (const [key, value] of Object.entries(options.headers ?? {})) {
     res.setHeader(key, value);

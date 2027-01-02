@@ -1,10 +1,15 @@
 package org.poweruptime.backend.core
 
+import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
+import org.jetbrains.exposed.v1.spring.transaction.SpringTransactionManager
+import org.junit.jupiter.api.BeforeEach
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.test.annotation.DirtiesContext
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
+import org.springframework.transaction.support.TransactionTemplate
 import org.testcontainers.containers.PostgreSQLContainer
 import org.testcontainers.containers.RabbitMQContainer
 import org.testcontainers.junit.jupiter.Container
@@ -22,6 +27,20 @@ import org.testcontainers.lifecycle.Startables
 @AutoConfigureMockMvc
 @Testcontainers
 abstract class BaseTestWithReusingContainers {
+    @Autowired
+    private lateinit var transactionManager: SpringTransactionManager
+
+    /**
+     * `transaction {}` uses one database for the whole JVM, `@Transactional` the one of its own context.
+     * With more than one cached context, both would otherwise run in different transactions.
+     */
+    @BeforeEach
+    fun useDatabaseOfThisContext() {
+        TransactionTemplate(transactionManager).executeWithoutResult {
+            TransactionManager.defaultDatabase = TransactionManager.current().db
+        }
+    }
+
     companion object {
         @JvmStatic
         private val postgresDBContainer = PostgreSQLContainer("postgres:18.6-bookworm") // renovate

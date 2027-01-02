@@ -6,13 +6,10 @@ import {type Request, type Response, Router} from 'express';
 import {BackendType} from '@app/api';
 import {environment} from '@app/util';
 
+import fontData from './fonts/inter-latin-ext-700-normal.woff';
 import {sendImageResponse} from './render-to-image';
 
-const fontData: ArrayBuffer = await fetch(
-  'https://og-playground.vercel.app/inter-latin-ext-700-normal.woff',
-).then((r) => r.arrayBuffer());
-
-const fonts = [{name: 'Inter Latin', data: fontData, style: 'normal' as const}];
+const fonts = [{name: 'Inter Latin', data: Buffer.from(fontData), style: 'normal' as const}];
 
 const sendImage = (template: string, res: Response) => sendImageResponse(template, res, {fonts});
 
@@ -59,7 +56,7 @@ ogRouter.get('/status-page', async (req: Request<{}, {}, {}, {slug?: string}>, r
         <div tw="flex flex-col">
         <div tw="flex items-center justify-between mb-7">
           <span tw="text-8xl">${statusPage.name}</span>
-          ${imageUrl && `<img src="${imageUrl}" style="width: 240px; height: 240px" />`}
+          ${imageUrl ? `<img src="${imageUrl}" style="width: 240px; height: 240px" />` : ''}
         </div>
             <div tw="flex flex-wrap items-center text-4xl">
               ${monitors
