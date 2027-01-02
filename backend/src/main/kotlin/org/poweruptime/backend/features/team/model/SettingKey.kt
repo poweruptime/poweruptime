@@ -12,7 +12,11 @@ enum class SettingKey :
     },
     CHECK_RESULT_LOG_RETENTION_PERIOD_IN_DAYS {
         override val code = "LR"
-        override val default = 182.toString() // 6 months
+        override val default = 30.toString()
+    },
+    CHECK_RESULT_FAILED_LOG_RETENTION_PERIOD_IN_DAYS {
+        override val code = "FR"
+        override val default = 90.toString()
     },
     SERVER_SETUP_TIME {
         override val code = "ST"

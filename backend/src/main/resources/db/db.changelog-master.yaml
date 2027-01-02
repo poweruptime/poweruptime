@@ -159,3 +159,15 @@ databaseChangeLog:
             relativeToChangelogFile: true
             splitStatements: true
             stripComments: true
+  - changeSet:
+      id: 12
+      author: Claude
+      changes:
+        - createIndex:
+            tableName: check_result
+            indexName: check_result_monitor_id_picked_up_at
+            columns:
+              - column:
+                  name: monitor_id
+              - column:
+                  name: picked_up_at

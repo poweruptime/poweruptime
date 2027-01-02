@@ -37,14 +37,16 @@ class MonitorListener(
     fun monitorQueueConsumer(checkResultIdStr: String) {
         val checkResultId = checkResultIdStr.toULong()
 
-        // Transaction: Execute check, persist results, create notifications
+        val (checkResult, context) = transaction { loadContext(checkResultId) }
+
+        logger.debug { "Received monitor check '$checkResultId' of monitor '${context.monitor.name}'" }
+
+        // 1. Execute check. A check can take seconds, so it must not hold a database connection
+        val outcome = executor.execute(checkResult, context)
+
+        // Transaction: Persist results, create notifications
         val subNotifications = transaction {
-            val (checkResult, context) = loadContext(checkResultId)
-
-            logger.debug { "Received monitor check '$checkResultId' of monitor '${context.monitor.name}'" }
-
-            // 1. Execute check (pure logic)
-            val outcome = executor.execute(checkResult, context)
+            executor.logOutcome(checkResult, outcome)
 
             // 2. Persist check result
             val savedCheckResult = persister.saveCheckResult(checkResultId, outcome)

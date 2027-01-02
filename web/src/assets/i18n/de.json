@@ -347,8 +347,10 @@
       "checkResult": "Prüfergebnisse aufbewahren",
       "checkResultHint": "So weit reichen Verfügbarkeit und Ping-Diagramme zurück.",
       "description": "Ältere Daten werden automatisch gelöscht, um Speicherplatz zu sparen.",
+      "failedLogs": "Protokolle fehlgeschlagener Prüfungen aufbewahren",
+      "failedLogsHint": "Sie erklären, warum eine Prüfung fehlgeschlagen ist, und werden nie länger als die Prüfergebnisse aufbewahrt.",
       "logs": "Protokolle aufbewahren",
-      "logsHint": "Protokolle erklären, warum eine Prüfung fehlgeschlagen ist.",
+      "logsHint": "Protokolle zeigen die einzelnen Schritte einer Prüfung.",
       "title": "Datenaufbewahrung"
     },
     "showNewVersionDialog": "Neue Versionen ankündigen",

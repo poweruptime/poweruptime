@@ -26,6 +26,7 @@ import {
         <div class="grid gap-6 sm:grid-cols-2">
           <!-- t(instanceSettings.retention.checkResult, instanceSettings.retention.checkResultHint) -->
           <!-- t(instanceSettings.retention.logs, instanceSettings.retention.logsHint) -->
+          <!-- t(instanceSettings.retention.failedLogs, instanceSettings.retention.failedLogsHint) -->
           @for (field of fields; track field.name) {
             <hlm-field>
               <label [for]="field.name" hlmFieldLabel>{{ field.label | transloco }}</label>
@@ -78,6 +79,15 @@ export class InstanceSettingsRetentionForm extends AbstractModelEditFormComponen
       ],
     ],
     checkResultLogRetentionPeriodInDays: [
+      30,
+      [
+        Validators.required,
+        Validators.min(3),
+        Validators.max(365),
+        Validators.pattern(Database.INTEGER_REGEX),
+      ],
+    ],
+    checkResultFailedLogRetentionPeriodInDays: [
       90,
       [
         Validators.required,
@@ -98,6 +108,11 @@ export class InstanceSettingsRetentionForm extends AbstractModelEditFormComponen
       name: 'checkResultLogRetentionPeriodInDays',
       label: 'instanceSettings.retention.logs',
       hint: 'instanceSettings.retention.logsHint',
+    },
+    {
+      name: 'checkResultFailedLogRetentionPeriodInDays',
+      label: 'instanceSettings.retention.failedLogs',
+      hint: 'instanceSettings.retention.failedLogsHint',
     },
   ] as const;
 

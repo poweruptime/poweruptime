@@ -90,6 +90,7 @@ Version check admin mail: ${instanceSettings?.versionCheckAdminMailEnabled}
 
 Check result retention in days: ${instanceSettings?.checkResultRetentionPeriodInDays}
 Check result log retention in days: ${instanceSettings?.checkResultLogRetentionPeriodInDays}
+Failed check result log retention in days: ${instanceSettings?.checkResultFailedLogRetentionPeriodInDays}
 
 ${this.header('Environment')}
 ${JSON.stringify(this.infoStore.environment(), null, 2)}

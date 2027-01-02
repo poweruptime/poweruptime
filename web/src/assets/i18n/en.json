@@ -349,8 +349,10 @@
       "checkResult": "Keep check results for",
       "checkResultHint": "Uptime and ping charts reach back this far.",
       "description": "Older data is deleted automatically to save disk space.",
+      "failedLogs": "Keep logs of failed checks for",
+      "failedLogsHint": "These logs explain why a check failed. They are never kept longer than the check results.",
       "logs": "Keep logs for",
-      "logsHint": "Logs explain why a single check failed.",
+      "logsHint": "Logs show each step of a single check.",
       "title": "Data retention"
     },
     "showNewVersionDialog": "Announce new versions",
