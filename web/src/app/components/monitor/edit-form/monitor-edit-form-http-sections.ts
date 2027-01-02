@@ -87,12 +87,12 @@ function statusCodeRange({value}: AbstractControl<string>): ValidationErrors | n
             [hint]="'monitor.edit.http.basicAuthHint' | transloco"
             for="basicAuth">
             <hlm-switch
-              [checked]="authType() === 'BASIC_AUTH'"
+              [checked]="authType() === 'BASIC'"
               [disabled]="form.disabled"
               (checkedChange)="setBasicAuth($event)"
               inputId="basicAuth" />
           </pu-setting-row>
-          @if (authType() === 'BASIC_AUTH') {
+          @if (authType() === 'BASIC') {
             <div class="grid gap-6 sm:grid-cols-2">
               <hlm-field>
                 <label for="basicAuthDataUsername" hlmFieldLabel>
@@ -266,6 +266,6 @@ export class MonitorEditFormHttpSections {
   );
 
   protected setBasicAuth(isOn: boolean) {
-    this.form.controls.authType.setValue(isOn ? 'BASIC_AUTH' : undefined);
+    this.form.controls.authType.setValue(isOn ? 'BASIC' : undefined);
   }
 }

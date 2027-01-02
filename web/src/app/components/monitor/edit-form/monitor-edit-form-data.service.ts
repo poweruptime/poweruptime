@@ -96,7 +96,7 @@ export const MonitorEditFormDataService = createInjectable(
       ],
       body: [undefined as string | undefined],
       searchTerm: [undefined as string | undefined],
-      authType: [undefined as 'BASIC_AUTH' | undefined],
+      authType: [undefined as 'BASIC' | undefined],
       basicAuthDataUsername: [
         undefined as string | undefined,
         [Validators.maxLength(Database.MAX_BASIC_AUTH_LENGTH)],
