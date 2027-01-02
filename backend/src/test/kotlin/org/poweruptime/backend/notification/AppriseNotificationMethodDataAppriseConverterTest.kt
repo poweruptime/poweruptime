@@ -38,6 +38,8 @@ class AppriseNotificationMethodDataAppriseConverterTest {
             "matrixs://user:pass@host/#room",
             "workflows://host/id/signature",
             "https://discord.com/api/webhooks/1/abc",
+            "46elks://user:password@host/15551234567",
+            "syslog://",
         ],
     )
     fun `accepts the schemes of Apprise`(url: String) {
@@ -45,7 +47,7 @@ class AppriseNotificationMethodDataAppriseConverterTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["", "host/topic", "://host", "1abc://host", "json://", "json://host/a path"])
+    @ValueSource(strings = ["", "host/topic", "://host", "+abc://host", "json:/host", "json://host/a path"])
     fun `rejects everything else`(url: String) {
         assertThat(url).doesNotMatch(Database.APPRISE_URL_REGEX)
     }

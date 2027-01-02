@@ -10,9 +10,12 @@ import org.poweruptime.backend.features.notification.model.SubNotificationJoinMe
 import org.poweruptime.backend.features.notification.notificationMethods.webhook.WebhookNotificationMethodDataRecord
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.http.HttpHeaders
+import org.springframework.http.HttpStatusCode
 import org.springframework.http.MediaType
 import org.springframework.stereotype.Service
+import org.springframework.web.client.ResourceAccessException
 import org.springframework.web.client.RestClient
+import org.springframework.web.client.RestClientResponseException
 import java.net.URI
 import java.time.Instant
 import java.util.HexFormat
@@ -88,10 +91,17 @@ class WebhookSender(
             .toBodilessEntity()
             .statusCode
 
-        if (status.is2xxSuccessful) null else "Unexpected status ${status.value()}"
-    } catch (e: Exception) {
-        e.message ?: "Unknown error"
+        if (status.is2xxSuccessful) null else unexpectedStatus(status)
+    } catch (e: RestClientResponseException) {
+        unexpectedStatus(e.statusCode)
+    } catch (e: ResourceAccessException) {
+        // Its own message has the whole address, which can contain credentials
+        "The receiver can't be reached: ${e.cause?.message ?: "Unknown error"}"
+    } catch (_: Exception) {
+        "The address or a header is invalid"
     }
+
+    private fun unexpectedStatus(status: HttpStatusCode) = "The receiver answered with status ${status.value()}"
 
     private fun HttpHeaders.applyHeaders(data: WebhookNotificationMethodDataRecord, body: ByteArray, sentAt: Instant) {
         contentType = MediaType.APPLICATION_JSON

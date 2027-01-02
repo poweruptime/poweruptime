@@ -30,4 +30,13 @@ abstract class NotificationMethodData(
     @Suppress("PropertyName", "ConstructorParameterNaming")
     @JsonProperty("_type")
     val _type: NotificationMethodType,
-)
+) {
+    /** Without everything that allows to send in the name of the team, for members who can't change it */
+    abstract fun redacted(): NotificationMethodData
+}
+
+const val REDACTED = "********"
+
+internal fun String.redactedUrl(): String = substringBefore("://", "").let { scheme ->
+    if (scheme.isEmpty()) REDACTED else "$scheme://$REDACTED"
+}

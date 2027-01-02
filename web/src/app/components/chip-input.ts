@@ -7,11 +7,15 @@ import {
   input,
   signal,
 } from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {
   ControlValueAccessor,
   FormControl,
+  NG_VALIDATORS,
   NG_VALUE_ACCESSOR,
   ReactiveFormsModule,
+  ValidationErrors,
+  Validator,
   ValidatorFn,
 } from '@angular/forms';
 
@@ -106,7 +110,10 @@ import {HlmInputGroupImports} from '@spartan-ng/helm/input-group';
   `,
   selector: 'pu-chip-input',
   host: {class: 'block'},
-  providers: [{provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => ChipInput), multi: true}],
+  providers: [
+    {provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => ChipInput), multi: true},
+    {provide: NG_VALIDATORS, useExisting: forwardRef(() => ChipInput), multi: true},
+  ],
   imports: [
     ReactiveFormsModule,
     TranslocoPipe,
@@ -118,7 +125,7 @@ import {HlmInputGroupImports} from '@spartan-ng/helm/input-group';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ChipInput implements ControlValueAccessor, OnInit {
+export class ChipInput implements ControlValueAccessor, Validator, OnInit {
   /** For the `for` of a label */
   readonly inputId = input.required<string>();
   readonly type = input('text');
@@ -139,10 +146,29 @@ export class ChipInput implements ControlValueAccessor, OnInit {
   );
   private onChange?: (value: string[]) => void;
   private onTouched?: () => void;
+  private onValidatorChange?: () => void;
+  private isBlocking = false;
+
+  constructor() {
+    this.text.statusChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      const isBlocking = this.text.invalid && !!this.text.value;
+      if (isBlocking === this.isBlocking) return;
+      this.isBlocking = isBlocking;
+      this.onValidatorChange?.();
+    });
+  }
 
   ngOnInit(): void {
     this.text.setValidators(this.itemValidators());
     this.text.updateValueAndValidity();
+  }
+
+  /** A text that could not be added blocks saving, otherwise it would get lost */
+  validate(): ValidationErrors | null {
+    return this.isBlocking ? {invalidText: true} : null;
+  }
+  registerOnValidatorChange(fn: () => void): void {
+    this.onValidatorChange = fn;
   }
 
   protected leave() {

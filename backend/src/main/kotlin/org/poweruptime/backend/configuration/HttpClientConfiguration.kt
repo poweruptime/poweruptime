@@ -12,7 +12,7 @@ import org.springframework.http.client.ClientHttpRequestFactory
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory
 import org.springframework.web.client.RestClient
 
-private fun clientHttpRequestFactory(followRedirects: Boolean = true): ClientHttpRequestFactory {
+private fun clientHttpRequestFactory(configure: HttpClientBuilder.() -> Unit = {}): ClientHttpRequestFactory {
     val connectionConfig = ConnectionConfig
         .custom()
         .setConnectTimeout(Timeout.ofMilliseconds(4000))
@@ -31,9 +31,9 @@ private fun clientHttpRequestFactory(followRedirects: Boolean = true): ClientHtt
                 .custom()
                 .setConnectionRequestTimeout(Timeout.ofMilliseconds(4000))
                 .setResponseTimeout(Timeout.ofMilliseconds(4000))
-                .setRedirectsEnabled(followRedirects)
                 .build(),
-        ).build()
+        ).apply(configure)
+        .build()
 
     return HttpComponentsClientHttpRequestFactory(httpClient)
 }
@@ -49,10 +49,19 @@ class HttpClientConfiguration {
         .requestFactory(clientHttpRequestFactory())
         .build()
 
-    /** Does not follow redirects, because they would lose the body or send credentials to another server */
+    /**
+     * Sends every request exactly once and to the given address only: a repeated one could start an automation twice,
+     * and a redirect could send credentials to another server. Cookies would be shared between teams.
+     */
     @Bean(WEBHOOK_REST_CLIENT)
     fun webhookRestClient(): RestClient = RestClient
         .builder()
-        .requestFactory(clientHttpRequestFactory(followRedirects = false))
+        .requestFactory(
+            clientHttpRequestFactory {
+                disableAutomaticRetries()
+                disableRedirectHandling()
+                disableCookieManagement()
+            },
+        )
         .build()
 }

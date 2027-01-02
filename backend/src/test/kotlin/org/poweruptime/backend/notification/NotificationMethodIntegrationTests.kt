@@ -119,6 +119,7 @@ class NotificationMethodIntegrationTests(
                         jsonPath("$.id") { value("UoKSMt62oFcX") }
                         jsonPath("$.type") { value("EMAIL") }
                         jsonPath("$.data._type") { value("EMAIL") }
+                        jsonPath("$.data.password") { value("1234") }
                     }
                 }
             }
@@ -136,6 +137,7 @@ class NotificationMethodIntegrationTests(
                         jsonPath("$.id") { value("UoKSMt62oFcX") }
                         jsonPath("$.type") { value("EMAIL") }
                         jsonPath("$.data._type") { value("EMAIL") }
+                        jsonPath("$.data.password") { value("********") }
                     }
                 }
             }
@@ -185,6 +187,7 @@ class NotificationMethodIntegrationTests(
                     contentType(MediaType.APPLICATION_JSON)
                     jsonPath("$.data.length()") { value(3) }
                     jsonPath("$.data[0].name") { value("Test E-Mail") }
+                    jsonPath("$.data[0].data.password") { value("1234") }
                 }
             }
         }
@@ -198,6 +201,7 @@ class NotificationMethodIntegrationTests(
                 content {
                     jsonPath("$.data.length()") { value(3) }
                     jsonPath("$.data[0].name") { value("Test E-Mail") }
+                    jsonPath("$.data[0].data.password") { value("********") }
                 }
             }
         }

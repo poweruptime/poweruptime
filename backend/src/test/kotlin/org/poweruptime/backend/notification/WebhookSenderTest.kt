@@ -5,6 +5,8 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.poweruptime.backend.configuration.HttpClientConfiguration
 import org.poweruptime.backend.configuration.puObjectMapper
 import org.poweruptime.backend.core.ModelFactory
@@ -36,7 +38,10 @@ class WebhookSenderTest {
             exchange.use {
                 received += Received(it.requestURI, it.requestHeaders.toMap(), it.requestBody.reader().readText())
                 it.responseHeaders["Location"] = "/elsewhere"
-                it.sendResponseHeaders(status, -1)
+                it.responseHeaders["Set-Cookie"] = "session=1"
+                val answer = "internal details".toByteArray()
+                it.sendResponseHeaders(status, answer.size.toLong())
+                it.responseBody.write(answer)
             }
         }
     }
@@ -117,18 +122,28 @@ class WebhookSenderTest {
         assertThat(request.header(WEBHOOK_SIGNATURE_HEADER)).startsWith("sha256=")
     }
 
-    @Test
-    fun `reports an error of the receiver`() {
-        status = 500
+    @ParameterizedTest
+    @ValueSource(ints = [400, 429, 500, 503])
+    fun `reports an error without the answer of the receiver and does not try again`(code: Int) {
+        status = code
 
-        assertThat(send()).contains("500")
+        assertThat(send(path = "/hook/geheim")).isEqualTo("The receiver answered with status $code")
+        assertThat(received).hasSize(1)
+    }
+
+    @Test
+    fun `does not keep cookies`() {
+        send()
+        send()
+
+        assertThat(received.map { it.header("Cookie") }).containsExactly(null, null)
     }
 
     @Test
     fun `does not follow redirects`() {
         status = 307
 
-        assertThat(send()).isEqualTo("Unexpected status 307")
+        assertThat(send()).isEqualTo("The receiver answered with status 307")
         assertThat(received).hasSize(1)
     }
 
@@ -136,6 +151,12 @@ class WebhookSenderTest {
     fun `reports an address that can't be reached`() {
         server.stop(0)
 
-        assertThat(send()).isNotBlank()
+        assertThat(send(path = "/hook/geheim")).startsWith("The receiver can't be reached: ").doesNotContain("geheim")
+    }
+
+    @Test
+    fun `reports an invalid address without repeating it`() {
+        assertThat(send(path = "/a b{geheim}")).isNotBlank().doesNotContain("geheim")
+        assertThat(received).isEmpty()
     }
 }

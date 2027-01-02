@@ -11,6 +11,8 @@ import org.poweruptime.backend.core.utils.Database
 import org.poweruptime.backend.features.notification.core.NotificationMethodType
 import org.poweruptime.backend.features.notification.model.NotificationMethodData
 import org.poweruptime.backend.features.notification.model.NotificationMethodDataTable
+import org.poweruptime.backend.features.notification.model.REDACTED
+import org.poweruptime.backend.features.notification.model.redactedUrl
 
 object NtfyNotificationMethodData : NotificationMethodDataTable(NotificationMethodType.NTFY) {
     val serverUrl = varchar("ntfy_server_url", Database.MAX_URL_LENGTH)
@@ -60,4 +62,12 @@ data class NtfyNotificationMethodDataRecord(
     val topic: String,
     @get:Size(max = Database.MAX_NTFY_ACCESS_TOKEN_LENGTH)
     val accessToken: String?,
-) : NotificationMethodData(NotificationMethodType.NTFY)
+) : NotificationMethodData(NotificationMethodType.NTFY) {
+    override fun redacted(): NtfyNotificationMethodDataRecord = copy(
+        // Can contain a username and a password
+        serverUrl = if ("@" in serverUrl) serverUrl.redactedUrl() else serverUrl,
+        // Whoever knows the name of an unprotected topic can read and write it
+        topic = REDACTED,
+        accessToken = accessToken?.let { REDACTED },
+    )
+}

@@ -68,7 +68,7 @@ object Database {
     const val URL_REGEX = """^(https?|ftp|file)://[-a-zA-Z0-9+&@#/%?=~_|!:,.;]*[-a-zA-Z0-9+&@#/%=~_|]"""
 
     /** Apprise has its own scheme for every service, such as tgram:// or ntfys:// */
-    const val APPRISE_URL_REGEX = """^[a-zA-Z][a-zA-Z0-9+.-]*://\S+$"""
+    const val APPRISE_URL_REGEX = """^[a-zA-Z0-9][a-zA-Z0-9+.-]*://\S*$"""
 
     const val MAX_TELEGRAM_BOT_TOKEN_LENGTH = 128
     const val TELEGRAM_BOT_TOKEN_REGEX = """^\d+:[A-Za-z0-9_-]+$"""

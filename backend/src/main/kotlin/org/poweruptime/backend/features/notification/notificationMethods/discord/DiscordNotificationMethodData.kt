@@ -11,6 +11,7 @@ import org.poweruptime.backend.core.utils.Database
 import org.poweruptime.backend.features.notification.core.NotificationMethodType
 import org.poweruptime.backend.features.notification.model.NotificationMethodData
 import org.poweruptime.backend.features.notification.model.NotificationMethodDataTable
+import org.poweruptime.backend.features.notification.model.redactedUrl
 
 object DiscordNotificationMethodData : NotificationMethodDataTable(NotificationMethodType.DISCORD) {
     val url = varchar("discord_url", Database.MAX_URL_LENGTH)
@@ -52,4 +53,6 @@ data class DiscordNotificationMethodDataRecord(
     val url: String,
     @get:Size(min = Database.MIN_DISCORD_DISPLAY_NAME_LENGTH, max = Database.MAX_DISCORD_DISPLAY_NAME_LENGTH)
     val displayName: String?,
-) : NotificationMethodData(NotificationMethodType.DISCORD)
+) : NotificationMethodData(NotificationMethodType.DISCORD) {
+    override fun redacted(): DiscordNotificationMethodDataRecord = copy(url = url.redactedUrl())
+}

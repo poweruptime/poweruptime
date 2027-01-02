@@ -14,6 +14,7 @@ import org.poweruptime.backend.core.dto.PaginatedResponse
 import org.poweruptime.backend.core.dto.toDto
 import org.poweruptime.backend.core.exceptions.ForbiddenException
 import org.poweruptime.backend.features.authentication.permission.*
+import org.poweruptime.backend.features.authentication.service.isAdmin
 import org.poweruptime.backend.features.authentication.service.publicUserId
 import org.poweruptime.backend.features.monitor.model.MonitorRecord
 import org.poweruptime.backend.features.monitor.service.MonitorService
@@ -52,8 +53,10 @@ class NotificationMethodController(
     @PreAuthorize("hasPermission(#id, '$NOTIFICATION_METHOD_MEMBER')")
     @GetMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
-    fun get(@PathVariable id: String): NotificationMethodResponse =
-        notificationMethodService.getById(notificationMethodService.getIdByPublicId(id)).toResponse()
+    fun get(auth: Authentication, @PathVariable id: String): NotificationMethodResponse = notificationMethodService
+        .getById(notificationMethodService.getIdByPublicId(id))
+        .toResponse()
+        .redactUnless(auth.isAdminOf(id, Permission.NotificationMethod))
 
     @Operation(
         summary = "Get notification method template settings",
@@ -73,6 +76,7 @@ class NotificationMethodController(
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
     fun getAll(
+        auth: Authentication,
         @ParameterObject pageable: Pageable,
         @RequestParam("teamId") publicTeamId: String,
         @RequestParam("name") name: String?,
@@ -92,12 +96,14 @@ class NotificationMethodController(
         val monitorsPerNotificationMethodId =
             monitorService.getByNotificationMethodId(notificationMethods.content.map { it.id })
         val dataPerNotificationMethodId = notificationMethodDataService.findByMethods(notificationMethods.content)
+        val isAdmin = auth.isAdminOf(publicTeamId, Permission.Team)
 
         return notificationMethods.toDto {
-            it.toResponse(
-                data = dataPerNotificationMethodId.getValue(it.id),
-                usedByMonitors = monitorsPerNotificationMethodId[it.id].orEmpty(),
-            )
+            it
+                .toResponse(
+                    data = dataPerNotificationMethodId.getValue(it.id),
+                    usedByMonitors = monitorsPerNotificationMethodId[it.id].orEmpty(),
+                ).redactUnless(isAdmin)
         }
     }
 
@@ -171,6 +177,12 @@ class NotificationMethodController(
         .undeleteById(
             notificationMethodService.getIdByPublicId(publicId, includeDeleted = true),
         ).toResponse()
+
+    private fun Authentication.isAdminOf(publicId: String, permission: Permission): Boolean =
+        isAdmin() || permissionsService.isAdminOf(publicUserId(), publicId, permission)
+
+    private fun NotificationMethodResponse.redactUnless(isAdmin: Boolean): NotificationMethodResponse =
+        if (isAdmin) this else copy(data = data.redacted())
 
     private fun NotificationMethodWithDataRecord.toResponse(
         usedByMonitors: List<MonitorRecord> = monitorService.getByNotificationMethodId(notificationMethod.id),

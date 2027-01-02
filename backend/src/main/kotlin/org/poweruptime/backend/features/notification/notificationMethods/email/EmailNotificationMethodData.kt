@@ -17,6 +17,7 @@ import org.poweruptime.backend.features.mail.EmailSender
 import org.poweruptime.backend.features.notification.core.NotificationMethodType
 import org.poweruptime.backend.features.notification.model.NotificationMethodData
 import org.poweruptime.backend.features.notification.model.NotificationMethodDataTable
+import org.poweruptime.backend.features.notification.model.REDACTED
 import kotlin.collections.toList
 
 object EmailNotificationMethodData : NotificationMethodDataTable(NotificationMethodType.EMAIL) {
@@ -110,4 +111,6 @@ data class EmailNotificationMethodDataRecord(
     val cc: Set<String>?,
     val bcc: Set<String>?,
 ) : NotificationMethodData(NotificationMethodType.EMAIL),
-    EmailSender
+    EmailSender {
+    override fun redacted(): EmailNotificationMethodDataRecord = copy(password = REDACTED)
+}

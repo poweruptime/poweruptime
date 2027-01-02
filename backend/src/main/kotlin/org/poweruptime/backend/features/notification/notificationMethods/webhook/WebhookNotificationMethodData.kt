@@ -11,6 +11,8 @@ import org.poweruptime.backend.core.utils.Database
 import org.poweruptime.backend.features.notification.core.NotificationMethodType
 import org.poweruptime.backend.features.notification.model.NotificationMethodData
 import org.poweruptime.backend.features.notification.model.NotificationMethodDataTable
+import org.poweruptime.backend.features.notification.model.REDACTED
+import org.poweruptime.backend.features.notification.model.redactedUrl
 
 object WebhookNotificationMethodData : NotificationMethodDataTable(NotificationMethodType.WEBHOOK) {
     val url = varchar("webhook_url", Database.MAX_URL_LENGTH)
@@ -59,4 +61,10 @@ data class WebhookNotificationMethodDataRecord(
     val secret: String?,
     /** Additional headers in the form `Name: value` */
     val headers: List<String>?,
-) : NotificationMethodData(NotificationMethodType.WEBHOOK)
+) : NotificationMethodData(NotificationMethodType.WEBHOOK) {
+    override fun redacted(): WebhookNotificationMethodDataRecord = copy(
+        url = url.redactedUrl(),
+        secret = secret?.let { REDACTED },
+        headers = headers?.map { "${it.substringBefore(":")}: $REDACTED" },
+    )
+}

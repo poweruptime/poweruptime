@@ -41,7 +41,8 @@ recovers, is still down or has a maintenance.
 | `checkResult.pingMs` | In milliseconds. Like `title`, `message` and `startedAt`, it can be `null`.                     |
 
 Answer with a status from 200 to 299 within 4 seconds. Everything else, including a redirect, counts as an error and is
-shown at the notification. The request is not repeated.
+shown at the notification. The request is not repeated, and
+cookies are not kept.
 
 ## Check the signature
 

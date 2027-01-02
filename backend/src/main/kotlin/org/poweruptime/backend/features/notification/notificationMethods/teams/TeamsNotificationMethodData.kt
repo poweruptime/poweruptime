@@ -11,6 +11,7 @@ import org.poweruptime.backend.core.utils.Database
 import org.poweruptime.backend.features.notification.core.NotificationMethodType
 import org.poweruptime.backend.features.notification.model.NotificationMethodData
 import org.poweruptime.backend.features.notification.model.NotificationMethodDataTable
+import org.poweruptime.backend.features.notification.model.redactedUrl
 
 object TeamsNotificationMethodData : NotificationMethodDataTable(NotificationMethodType.TEAMS) {
     val url = varchar("teams_url", Database.MAX_URL_LENGTH)
@@ -46,4 +47,6 @@ data class TeamsNotificationMethodDataRecord(
     @get:Size(min = Database.MIN_URL_LENGTH, max = Database.MAX_URL_LENGTH)
     @get:Pattern(regexp = Database.TEAMS_URL_REGEX)
     val url: String,
-) : NotificationMethodData(NotificationMethodType.TEAMS)
+) : NotificationMethodData(NotificationMethodType.TEAMS) {
+    override fun redacted(): TeamsNotificationMethodDataRecord = copy(url = url.redactedUrl())
+}

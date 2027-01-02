@@ -11,6 +11,7 @@ import org.poweruptime.backend.core.utils.Database
 import org.poweruptime.backend.features.notification.core.NotificationMethodType
 import org.poweruptime.backend.features.notification.model.NotificationMethodData
 import org.poweruptime.backend.features.notification.model.NotificationMethodDataTable
+import org.poweruptime.backend.features.notification.model.REDACTED
 
 object TelegramNotificationMethodData : NotificationMethodDataTable(NotificationMethodType.TELEGRAM) {
     val botToken = varchar("telegram_bot_token", Database.MAX_TELEGRAM_BOT_TOKEN_LENGTH)
@@ -55,4 +56,6 @@ data class TelegramNotificationMethodDataRecord(
     @get:Size(max = Database.MAX_TELEGRAM_CHAT_ID_LENGTH)
     @get:Pattern(regexp = Database.TELEGRAM_CHAT_ID_REGEX)
     val chatId: String,
-) : NotificationMethodData(NotificationMethodType.TELEGRAM)
+) : NotificationMethodData(NotificationMethodType.TELEGRAM) {
+    override fun redacted(): TelegramNotificationMethodDataRecord = copy(botToken = REDACTED)
+}
