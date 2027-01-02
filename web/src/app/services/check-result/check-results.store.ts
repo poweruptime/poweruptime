@@ -77,7 +77,7 @@ function inQueryScope(
 
 /** Whether only the page differs */
 function isSameList(a: CheckResultsQuery, b: CheckResultsQuery): boolean {
-  const list = (query: CheckResultsQuery) => JSON.stringify({...query, page: 0, size: 0});
+  const list = (query: CheckResultsQuery) => JSON.stringify({...query, page: 0});
   return list(a) === list(b);
 }
 
@@ -144,8 +144,10 @@ export const CheckResultsStore = signalStore(
             );
             // The backend decides which result refills the page or where the moved row belongs.
             if (!matches || sortKeyChanged(existing, checkResult, store.sortBy())) refresh$.next();
-          } else if (isLivePage() && store.shownPage() === 0 && matchesQuery(checkResult, query)) {
+          } else if (isLivePage() && matchesQuery(checkResult, query)) {
             if (query.hasNotification === undefined) {
+              // Rows of another page are about to be replaced, the response then includes this result
+              if (store.shownPage() !== 0) return;
               patchState(
                 store,
                 setAllEntities(
