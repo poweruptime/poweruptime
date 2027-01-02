@@ -871,7 +871,15 @@
         "title": "How do you want to be notified?"
       },
       "useByDefault": "Preselect for new monitors",
-      "useByDefaultHint": "You can still remove it from each monitor."
+      "useByDefaultHint": "You can still remove it from each monitor.",
+      "webhook": {
+        "headers": "Headers",
+        "headersHelp": "Optional, for example to sign in to the receiver.",
+        "headersInvalid": "Enter a header such as Authorization: Bearer 1234",
+        "secret": "Secret",
+        "secretHelp": "Optional. Signs every request, so that the receiver can check that it comes from poweruptime.",
+        "urlHelp": "Receives a POST request with JSON. See what it contains [link:docsUrl]here[/link]."
+      }
     },
     "list": {
       "cloneSuccess": "Successfully cloned the {{general.notificationMethod}}.",
@@ -901,7 +909,8 @@
       "NTFY": "ntfy",
       "SLACK": "Slack",
       "TEAMS": "Microsoft Teams",
-      "TELEGRAM": "Telegram"
+      "TELEGRAM": "Telegram",
+      "WEBHOOK": "Webhook"
     },
     "senderHint": {
       "APPRISE": "Reaches many other services such as Pushover, Matrix or PagerDuty.",
@@ -910,7 +919,8 @@
       "NTFY": "Sends a push message to your phone or computer, also through your own ntfy server.",
       "SLACK": "Posts into a channel of your Slack workspace.",
       "TEAMS": "Posts into a channel or chat in Microsoft Teams.",
-      "TELEGRAM": "Sends a message to a Telegram chat, group or channel."
+      "TELEGRAM": "Sends a message to a Telegram chat, group or channel.",
+      "WEBHOOK": "Calls your own address with structured data, for automations and other tools."
     }
   },
   "picker": {

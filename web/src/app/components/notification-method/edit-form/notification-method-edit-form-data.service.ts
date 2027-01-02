@@ -149,6 +149,23 @@ export const NotificationMethodEditFormDataService = createInjectable(
       ],
     });
 
+    const webhookDataFormGroup = fb.group({
+      ...baseCheckerProperties,
+      url: [
+        '',
+        [
+          Validators.required,
+          Validators.pattern(Database.WEBHOOK_URL_REGEX),
+          Validators.maxLength(Database.MAX_URL_LENGTH),
+        ],
+      ],
+      secret: [
+        undefined as string | undefined,
+        [Validators.maxLength(Database.MAX_WEBHOOK_SECRET_LENGTH)],
+      ],
+      headers: new FormControl<string[] | null>(null),
+    });
+
     const slackDataFormGroup = fb.group({
       ...baseCheckerProperties,
       url: [
@@ -177,6 +194,7 @@ export const NotificationMethodEditFormDataService = createInjectable(
       slackDataFormGroup,
       teamsDataFormGroup,
       telegramDataFormGroup,
+      webhookDataFormGroup,
       formSenderDataFactory: (type: BackendType['NotificationMethodData']['_type']) => {
         switch (type) {
           case 'APPRISE':
@@ -193,6 +211,8 @@ export const NotificationMethodEditFormDataService = createInjectable(
             return teamsDataFormGroup;
           case 'TELEGRAM':
             return telegramDataFormGroup;
+          case 'WEBHOOK':
+            return webhookDataFormGroup;
           default:
             throw `Unsupported type "${type}"`;
         }

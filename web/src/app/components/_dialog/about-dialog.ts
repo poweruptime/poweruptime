@@ -108,7 +108,7 @@ export class AboutDialog {
     'Ping / DNS Record Monitor',
     'Push / SSL Certificates Monitor',
     'Multi-user / Team management',
-    'Email, Slack, Discord, Teams, Telegram, ntfy & Apprise notifications',
+    'Email, Slack, Discord, Teams, Telegram, ntfy, webhook & Apprise notifications',
     'Fast setup & SEO-friendly',
     '30-second monitoring intervals',
     'Multi-language support',

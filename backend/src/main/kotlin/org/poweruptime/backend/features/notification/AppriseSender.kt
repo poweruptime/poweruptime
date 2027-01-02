@@ -1,12 +1,8 @@
 package org.poweruptime.backend.features.notification
 
-import io.github.oshai.kotlinlogging.KotlinLogging
 import org.poweruptime.backend.configuration.toJSON
 import org.poweruptime.backend.core.utils.Config
-import org.poweruptime.backend.core.utils.Database
-import org.poweruptime.backend.core.utils.abbreviate
 import org.poweruptime.backend.features.monitor.model.MonitorStatus
-import org.poweruptime.backend.features.monitor.service.CheckResultService
 import org.poweruptime.backend.features.notification.core.AppriseNotificationFormat
 import org.poweruptime.backend.features.notification.core.AppriseNotificationRequest
 import org.poweruptime.backend.features.notification.core.AppriseNotificationType
@@ -16,96 +12,31 @@ import org.poweruptime.backend.features.notification.core.NotificationMethodTemp
 import org.poweruptime.backend.features.notification.core.NotificationMethodType
 import org.poweruptime.backend.features.notification.dto.NotificationTemplate
 import org.poweruptime.backend.features.notification.htmlConverter.HtmlConverterFactory
-import org.poweruptime.backend.features.notification.model.SubNotificationJoinMethodAndNotificationRecord
-import org.poweruptime.backend.features.notification.model.SubNotificationJoinMethodNotificationCheckResultAndMonitorRecord
-import org.poweruptime.backend.features.notification.service.INotificationMethodDataService
-import org.poweruptime.backend.features.notification.service.NotificationTemplateService
-import org.poweruptime.backend.features.tempNotification.TempNotification
-import org.poweruptime.backend.features.tempNotification.TempNotificationService
+import org.poweruptime.backend.features.notification.model.NotificationMethodData
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.MediaType
 import org.springframework.stereotype.Service
-import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.client.RestClient
-import java.time.Instant
 
 @Service
 class AppriseSender(
-    @Value(Config.NOTIFICATION_TEMP_ENABLED)
-    private val tempNotificationsEnabled: Boolean = false,
     @Value(Config.APPRISE_URL)
     private val appriseUrl: String,
     private val restClient: RestClient,
-    private val notificationMethodDataService: INotificationMethodDataService,
-    private val notificationTemplateService: NotificationTemplateService,
-    private val checkResultService: CheckResultService,
-    private val tempNotificationService: TempNotificationService,
 ) {
-    private val logger = KotlinLogging.logger {}
-
-    @Transactional(readOnly = true)
-    fun send(
-        subNotificationJoin: SubNotificationJoinMethodNotificationCheckResultAndMonitorRecord,
-    ): SubNotificationUpdate {
-        val template = renderTemplate(subNotificationJoin)
-
-        if (tempNotificationsEnabled) {
-            return handleTempNotification(subNotificationJoin, template)
-        }
-
-        val appriseRequest = buildAppriseRequest(subNotificationJoin, template)
-        val error = sendToApprise(appriseRequest)
-
-        return if (error != null) {
-            logger.error { "Apprise error: $error" }
-            SubNotificationUpdate(
-                title = template.title,
-                message = template.body,
-                error = error.abbreviate(Database.MAX_MESSAGE_LENGTH),
-            )
-        } else {
-            SubNotificationUpdate(
-                title = template.title,
-                message = template.body,
-                sentAt = Instant.now(),
-            )
-        }
-    }
-
-    private fun handleTempNotification(
-        join: SubNotificationJoinMethodAndNotificationRecord,
-        template: NotificationTemplate,
-    ): SubNotificationUpdate {
-        tempNotificationService.addNotification(
-            TempNotification(
-                to = join.method.type.name,
-                subject = template.title,
-                bodyHTML = template.body,
-                appriseDto = buildAppriseRequest(join, template),
-            ),
-        )
-        return SubNotificationUpdate(
-            title = template.title,
-            message = template.body,
-            sentAt = Instant.now(),
-        )
-    }
-
-    private fun buildAppriseRequest(
-        join: SubNotificationJoinMethodAndNotificationRecord,
+    fun buildRequest(
+        data: NotificationMethodData,
+        status: MonitorStatus,
         template: NotificationTemplate,
     ): AppriseNotificationRequest {
-        val method = join.method
-        val appriseDto = NotificationMethodDataAppriseConverter
-            .getByType(method.type)
-            .convert(notificationMethodDataService.findByIdAndType(method.id, method.type))
+        val type = data._type
 
         return AppriseNotificationRequest(
-            urls = listOf(buildAppriseUrl(appriseDto, method.type)),
+            urls = listOf(buildAppriseUrl(NotificationMethodDataAppriseConverter.getByType(type).convert(data), type)),
             title = template.title,
-            body = convertBody(template.body, method.type),
-            type = mapStatusToNotificationType(join.notification.status),
-            format = mapFormatType(method.type.bodyType),
+            body = convertBody(template.body, type),
+            type = mapStatusToNotificationType(status),
+            format = mapFormatType(type.bodyType),
         )
     }
 
@@ -138,21 +69,8 @@ class AppriseSender(
             -> AppriseNotificationFormat.MARKDOWN
         }
 
-    private fun renderTemplate(
-        join: SubNotificationJoinMethodNotificationCheckResultAndMonitorRecord,
-    ): NotificationTemplate = notificationTemplateService.getRenderedNotification(
-        join,
-        previousOppositeCheckResult = if (join.notification.status == MonitorStatus.MAINTENANCE) {
-            null
-        } else {
-            checkResultService.getLastOppositeByMonitorIdAndStatus(
-                join.notification.monitorId,
-                join.notification.status,
-            )
-        },
-    )
-
-    private fun sendToApprise(request: AppriseNotificationRequest): String? = try {
+    /** Returns what went wrong, or null if Apprise delivered the notification */
+    fun send(request: AppriseNotificationRequest): String? = try {
         restClient
             .post()
             .uri("$appriseUrl/notify")

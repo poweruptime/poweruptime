@@ -28,7 +28,7 @@ class NotificationListener(
     private val subNotificationService: SubNotificationService,
     private val checkResultLogService: CheckResultLogEntryService,
     private val pushService: PushService,
-    private val appriseSender: AppriseSender,
+    private val notificationSender: NotificationSender,
 ) {
     private val logger = KotlinLogging.logger {}
 
@@ -56,7 +56,7 @@ class NotificationListener(
 
             handleLatePickup(join, queuedAt, pickedUpAt)
 
-            val update = appriseSender.send(join)
+            val update = notificationSender.send(join)
             applyUpdate(join, update, pickedUpAt)
             logSentResult(join, update)
             pushService.send(join.monitor.teamId, toPushDto(join, update))

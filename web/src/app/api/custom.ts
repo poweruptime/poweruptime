@@ -44,6 +44,7 @@ export const MONITOR_CHECKER_DATA_TYPES = [
  * t(notificationMethod.sender.SLACK)
  * t(notificationMethod.sender.TEAMS)
  * t(notificationMethod.sender.TELEGRAM)
+ * t(notificationMethod.sender.WEBHOOK)
  */
 export const NOTIFICATION_METHOD_SENDER_DATA_TYPES = [
   {
@@ -73,6 +74,10 @@ export const NOTIFICATION_METHOD_SENDER_DATA_TYPES = [
   {
     label: 'notificationMethod.sender.TELEGRAM',
     value: 'TELEGRAM',
+  },
+  {
+    label: 'notificationMethod.sender.WEBHOOK',
+    value: 'WEBHOOK',
   },
 ] satisfies {value: BackendType['NotificationMethodData']['_type']; label: string}[];
 
@@ -150,6 +155,10 @@ export class Database {
   static readonly MAX_NTFY_TOPIC_LENGTH = 64;
   static readonly NTFY_TOPIC_REGEX = /^[A-Za-z0-9_-]+$/;
   static readonly MAX_NTFY_ACCESS_TOKEN_LENGTH = 128;
+
+  static readonly WEBHOOK_URL_REGEX = /^https?:\/\/\S+$/;
+  static readonly MAX_WEBHOOK_SECRET_LENGTH = 512;
+  static readonly WEBHOOK_HEADER_REGEX = /^[A-Za-z0-9_-]+:\s*\S.*$/;
 
   static readonly MIN_STATUS_CODES = 1;
   static readonly STATUS_CODE_REGEX = /^\d{3}\s*-\s*\d{3}$/;

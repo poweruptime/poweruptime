@@ -85,6 +85,9 @@ object Database {
     const val NTFY_TOPIC_REGEX = """^[A-Za-z0-9_-]+$"""
     const val MAX_NTFY_ACCESS_TOKEN_LENGTH = 128
 
+    const val WEBHOOK_URL_REGEX = """^https?://\S+$"""
+    const val MAX_WEBHOOK_SECRET_LENGTH = 512
+
     const val MIN_STATUS_CODES = 1
     const val STATUS_CODE_REGEX = """^\d{3}\s*-\s*\d{3}${'$'}"""
 

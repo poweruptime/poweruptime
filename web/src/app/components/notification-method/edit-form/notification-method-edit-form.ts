@@ -36,7 +36,7 @@ import {NotificationMethodEditTemplate} from './notification-method-edit-templat
 /**
  * t(notificationMethod.senderHint.EMAIL, notificationMethod.senderHint.SLACK, notificationMethod.senderHint.DISCORD,
  * notificationMethod.senderHint.TEAMS, notificationMethod.senderHint.TELEGRAM, notificationMethod.senderHint.NTFY,
- * notificationMethod.senderHint.APPRISE)
+ * notificationMethod.senderHint.WEBHOOK, notificationMethod.senderHint.APPRISE)
  */
 const types = (
   [
@@ -46,6 +46,7 @@ const types = (
     'TEAMS',
     'TELEGRAM',
     'NTFY',
+    'WEBHOOK',
     'APPRISE',
   ] satisfies NotificationMethodDataType[]
 ).map((value) => ({

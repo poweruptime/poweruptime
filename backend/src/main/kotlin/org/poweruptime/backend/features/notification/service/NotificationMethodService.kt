@@ -29,7 +29,7 @@ import org.poweruptime.backend.features.monitor.model.MonitorRecord
 import org.poweruptime.backend.features.monitor.model.MonitorStatus
 import org.poweruptime.backend.features.monitor.model.MonitorType
 import org.poweruptime.backend.features.monitor.service.MonitorService
-import org.poweruptime.backend.features.notification.AppriseSender
+import org.poweruptime.backend.features.notification.NotificationSender
 import org.poweruptime.backend.features.notification.core.NotificationMethodType
 import org.poweruptime.backend.features.notification.domain.findAll
 import org.poweruptime.backend.features.notification.domain.findByMonitorId
@@ -56,7 +56,7 @@ import java.util.Locale
 class NotificationMethodService(
     private val notificationMethodDataService: NotificationMethodDataService,
     private val monitorService: MonitorService,
-    private val appriseSender: AppriseSender,
+    private val notificationSender: NotificationSender,
 ) {
     fun getIdByPublicId(publicId: String, includeDeleted: Boolean = false): ULong =
         NotificationMethod.findIdByPublicIdOrThrow(publicId, includeDeleted)
@@ -126,7 +126,7 @@ class NotificationMethodService(
                 }
 
                 if (dto.testSend) {
-                    appriseSender.send(it.notificationMethod.getTestSubNotification())
+                    notificationSender.send(it.notificationMethod.getTestSubNotification())
                 }
             }
     }
@@ -176,7 +176,7 @@ class NotificationMethodService(
                     )
                 }.also {
                     if (dto.testSend) {
-                        appriseSender.send(it.notificationMethod.getTestSubNotification())
+                        notificationSender.send(it.notificationMethod.getTestSubNotification())
                     }
                 }
         }

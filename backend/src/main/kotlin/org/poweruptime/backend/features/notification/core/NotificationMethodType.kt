@@ -10,6 +10,7 @@ object NotificationMethodTypes {
     const val SLACK = "SLACK"
     const val TEAMS = "TEAMS"
     const val TELEGRAM = "TELEGRAM"
+    const val WEBHOOK = "WEBHOOK"
 }
 
 /** For chats, which show a message without a separate title */
@@ -23,6 +24,15 @@ private val CHAT_BODY_TEMPLATE = """
     |<p>!checkStartedAt</p>
     |<p><i>!previousStatusLabel</i> for <i>!previousStatusDuration</i></p>
     |<p><a href="!checkResultLink">Link to detailed information</a>.</p>
+""".trimMargin()
+
+/** For everything that has a separate title and doesn't format the text */
+private val PLAIN_BODY_TEMPLATE = """
+    |Ping: !pingMsms
+    |Check started at: !checkStartedAt
+    |!previousStatusLabel for !previousStatusDuration
+    |
+    |!checkResultLink
 """.trimMargin()
 
 enum class NotificationMethodType :
@@ -83,13 +93,7 @@ enum class NotificationMethodType :
             NotificationMethodTemplateFeatures.TITLE,
         )
         override val titleTemplate = "!status: !monitorName - !title"
-        override val bodyTemplate = """
-        |Ping: !pingMsms
-        |Check started at: !checkStartedAt
-        |!previousStatusLabel for !previousStatusDuration
-        |
-        |!checkResultLink
-        """.trimMargin()
+        override val bodyTemplate = PLAIN_BODY_TEMPLATE
     },
     SLACK {
         override val code = NotificationMethodTypes.SLACK
@@ -111,6 +115,15 @@ enum class NotificationMethodType :
         override val features: List<NotificationMethodTemplateFeatures>? = null
         override val titleTemplate = ""
         override val bodyTemplate = CHAT_BODY_TEMPLATE
+    },
+    WEBHOOK {
+        override val code = NotificationMethodTypes.WEBHOOK
+        override val bodyType = NotificationMethodTemplateType.PLAIN
+        override val features: List<NotificationMethodTemplateFeatures>? = listOf(
+            NotificationMethodTemplateFeatures.TITLE,
+        )
+        override val titleTemplate = "!status: !monitorName - !title"
+        override val bodyTemplate = PLAIN_BODY_TEMPLATE
     },
 }
 

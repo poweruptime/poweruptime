@@ -16,6 +16,7 @@ import org.poweruptime.backend.features.notification.notificationMethods.ntfy.Nt
 import org.poweruptime.backend.features.notification.notificationMethods.slack.SlackNotificationMethodDataRecord
 import org.poweruptime.backend.features.notification.notificationMethods.teams.TeamsNotificationMethodDataRecord
 import org.poweruptime.backend.features.notification.notificationMethods.telegram.TelegramNotificationMethodDataRecord
+import org.poweruptime.backend.features.notification.notificationMethods.webhook.WebhookNotificationMethodDataRecord
 import org.poweruptime.backend.features.team.dto.TeamResponse
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -49,6 +50,11 @@ class NotificationMethodIntegrationTests(
         TelegramNotificationMethodDataRecord(botToken = "123456789:abcdefg_hijklmnop", chatId = "-1001234567890:42"),
         TeamsNotificationMethodDataRecord(url = "https://test.at/workflows/1/triggers/manual/paths/invoke?sig=abc"),
         NtfyNotificationMethodDataRecord(serverUrl = "https://ntfy.sh", topic = "alerts", accessToken = null),
+        WebhookNotificationMethodDataRecord(
+            url = "https://test.at/hook",
+            secret = "secret",
+            headers = listOf("Authorization: Bearer abc", "X-Team: 1, 2"),
+        ),
     )
 
     @Nested

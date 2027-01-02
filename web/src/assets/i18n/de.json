@@ -871,7 +871,15 @@
         "title": "Wie möchtest du benachrichtigt werden?"
       },
       "useByDefault": "Für neue Monitore vorauswählen",
-      "useByDefaultHint": "Du kannst sie bei jedem Monitor trotzdem entfernen."
+      "useByDefaultHint": "Du kannst sie bei jedem Monitor trotzdem entfernen.",
+      "webhook": {
+        "headers": "Header",
+        "headersHelp": "Optional, zum Beispiel um dich beim Empfänger anzumelden.",
+        "headersInvalid": "Gib einen Header wie Authorization: Bearer 1234 ein",
+        "secret": "Geheimnis",
+        "secretHelp": "Optional. Signiert jede Anfrage, damit der Empfänger prüfen kann, dass sie von poweruptime kommt.",
+        "urlHelp": "Erhält eine POST-Anfrage mit JSON. Was sie enthält, siehst du [link:docsUrl]hier[/link]."
+      }
     },
     "list": {
       "clone": "{{general.notificationMethod}} klonen",
@@ -904,7 +912,8 @@
       "NTFY": "ntfy",
       "SLACK": "Slack",
       "TEAMS": "Microsoft Teams",
-      "TELEGRAM": "Telegram"
+      "TELEGRAM": "Telegram",
+      "WEBHOOK": "Webhook"
     },
     "senderHint": {
       "APPRISE": "Erreicht viele weitere Dienste wie Pushover, Matrix oder PagerDuty.",
@@ -913,7 +922,8 @@
       "NTFY": "Sendet eine Push-Nachricht an dein Handy oder deinen Computer, auch über deinen eigenen ntfy-Server.",
       "SLACK": "Schreibt in einen Kanal deines Slack-Workspace.",
       "TEAMS": "Schreibt in einen Kanal oder Chat in Microsoft Teams.",
-      "TELEGRAM": "Sendet eine Nachricht an einen Telegram-Chat, eine Gruppe oder einen Kanal."
+      "TELEGRAM": "Sendet eine Nachricht an einen Telegram-Chat, eine Gruppe oder einen Kanal.",
+      "WEBHOOK": "Ruft deine eigene Adresse mit strukturierten Daten auf, für Automatisierungen und andere Tools."
     }
   },
   "picker": {

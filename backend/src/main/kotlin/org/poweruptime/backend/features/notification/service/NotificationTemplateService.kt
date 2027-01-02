@@ -68,7 +68,7 @@ class NotificationTemplateService(
         setVariable("message", subNotification.message)
         setVariable(
             "checkResultLink",
-            "${hostService.urlHost}/m/${monitor.publicId}/c/${notification.publicCheckResultId}/logs",
+            hostService.checkResultUrl(monitor.publicId, notification.publicCheckResultId),
         )
 
         previousOppositeCheckResult?.let {

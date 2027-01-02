@@ -20,6 +20,8 @@ import org.poweruptime.backend.features.monitor.model.MonitorRecord
 import org.poweruptime.backend.features.monitor.model.MonitorStatus
 import org.poweruptime.backend.features.monitor.service.CheckResultService
 import org.poweruptime.backend.features.notification.AppriseSender
+import org.poweruptime.backend.features.notification.NotificationSender
+import org.poweruptime.backend.features.notification.WebhookSender
 import org.poweruptime.backend.features.notification.core.NotificationMethodType
 import org.poweruptime.backend.features.notification.model.NotificationMethodData
 import org.poweruptime.backend.features.notification.model.NotificationMethodRecord
@@ -44,6 +46,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 
 class AppriseIntegrationTests(
     @Autowired private val restClient: RestClient,
+    @Autowired private val webhookSender: WebhookSender,
     @Autowired private val notificationTemplateService: NotificationTemplateService,
     @Autowired private val checkResultService: CheckResultService,
     @Autowired private val tempNotificationService: TempNotificationService,
@@ -51,7 +54,7 @@ class AppriseIntegrationTests(
     private lateinit var mockNotificationMethodDataService:
         MockNotificationMethodDataService
 
-    private lateinit var appriseSender: AppriseSender
+    private lateinit var notificationSender: NotificationSender
 
     companion object {
         private val receivedNotifications = ConcurrentLinkedQueue<String>()
@@ -92,10 +95,10 @@ class AppriseIntegrationTests(
         mockNotificationMethodDataService =
             MockNotificationMethodDataService()
 
-        appriseSender = AppriseSender(
+        notificationSender = NotificationSender(
             tempNotificationsEnabled = false,
-            appriseUrl = getAppriseUrl(),
-            restClient = restClient,
+            appriseSender = AppriseSender(appriseUrl = getAppriseUrl(), restClient = restClient),
+            webhookSender = webhookSender,
             notificationMethodDataService =
             mockNotificationMethodDataService,
             notificationTemplateService = notificationTemplateService,
@@ -161,7 +164,7 @@ class AppriseIntegrationTests(
                 monitor = monitor,
             )
 
-            val result = appriseSender.send(join)
+            val result = notificationSender.send(join)
 
             assertNotNull(result.sentAt)
             assertNull(result.error)
@@ -212,7 +215,7 @@ class AppriseIntegrationTests(
                 monitor = monitor,
             )
 
-            val result = appriseSender.send(join)
+            val result = notificationSender.send(join)
 
             assertNull(result.error)
             assertNotNull(result.sentAt)
@@ -257,7 +260,7 @@ class AppriseIntegrationTests(
                 monitor = monitor,
             )
 
-            val result = appriseSender.send(join)
+            val result = notificationSender.send(join)
 
             assertNull(result.error)
             assertNotNull(result.sentAt)
@@ -305,7 +308,7 @@ class AppriseIntegrationTests(
                 monitor = monitor,
             )
 
-            appriseSender.send(join)
+            notificationSender.send(join)
 
             assertEquals(1, mockNotificationMethodDataService.getCallCount())
             assertEquals(method.id, mockNotificationMethodDataService.getLastId())
@@ -329,7 +332,7 @@ class AppriseIntegrationTests(
         fun `a maintenance is informational`() = assertSeverity(MonitorStatus.MAINTENANCE, "info")
 
         private fun assertSeverity(status: MonitorStatus, expected: String) {
-            val result = appriseSender.send(testJoin(status, NotificationMethodType.SLACK))
+            val result = notificationSender.send(testJoin(status, NotificationMethodType.SLACK))
 
             assertNull(result.error)
             assertEquals(expected, puObjectMapper.readTree(receivedNotifications.single()).path("type").asString())
@@ -352,7 +355,7 @@ class AppriseIntegrationTests(
                 ),
             )
 
-            val result = appriseSender.send(testJoin(MonitorStatus.DOWN, NotificationMethodType.APPRISE))
+            val result = notificationSender.send(testJoin(MonitorStatus.DOWN, NotificationMethodType.APPRISE))
 
             assertNull(result.error)
             assertNotNull(result.sentAt)
@@ -370,7 +373,7 @@ class AppriseIntegrationTests(
             ),
         )
 
-        val result = appriseSender.send(testJoin(MonitorStatus.DOWN, NotificationMethodType.NTFY))
+        val result = notificationSender.send(testJoin(MonitorStatus.DOWN, NotificationMethodType.NTFY))
 
         assertNull(result.error)
         val notification = puObjectMapper.readTree(receivedNotifications.single())
@@ -446,7 +449,7 @@ class AppriseIntegrationTests(
                 monitor = monitor,
             )
 
-            val result = appriseSender.send(join)
+            val result = notificationSender.send(join)
 
             assertNull(result.error)
             assertNotNull(result.sentAt)
@@ -491,7 +494,7 @@ class AppriseIntegrationTests(
                 monitor = monitor,
             )
 
-            val result = appriseSender.send(join)
+            val result = notificationSender.send(join)
 
             assertNull(result.error)
             assertNotNull(result.sentAt)
@@ -563,8 +566,8 @@ class AppriseIntegrationTests(
                 monitor = monitor,
             )
 
-            val result1 = appriseSender.send(join1)
-            val result2 = appriseSender.send(join2)
+            val result1 = notificationSender.send(join1)
+            val result2 = notificationSender.send(join2)
 
             assertNull(result1.error)
             assertNotNull(result1.sentAt)

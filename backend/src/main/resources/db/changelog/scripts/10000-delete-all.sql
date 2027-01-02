@@ -18,6 +18,7 @@ truncate table notification_method_data_ntfy cascade;
 truncate table notification_method_data_slack cascade;
 truncate table notification_method_data_teams cascade;
 truncate table notification_method_data_telegram cascade;
+truncate table notification_method_data_webhook cascade;
 truncate table check_result_log_entry cascade;
 truncate table historical_day_uptime cascade;
 truncate table monitor_notification_method cascade;

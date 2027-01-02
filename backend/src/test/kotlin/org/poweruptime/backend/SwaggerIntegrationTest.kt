@@ -110,6 +110,7 @@ class SwaggerEnabledIntegrationTest(@Autowired private val mockMvc: MockMvc) : B
                 "SLACK" to "#/components/schemas/SlackNotificationMethodDataRecord",
                 "TEAMS" to "#/components/schemas/TeamsNotificationMethodDataRecord",
                 "TELEGRAM" to "#/components/schemas/TelegramNotificationMethodDataRecord",
+                "WEBHOOK" to "#/components/schemas/WebhookNotificationMethodDataRecord",
             ),
         )
 

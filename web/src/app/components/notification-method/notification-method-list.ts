@@ -139,5 +139,6 @@ export class NotificationMethodList {
     {value: 'NTFY' as const, name: 'ntfy'},
     {value: 'SLACK' as const, name: 'Slack'},
     {value: 'TELEGRAM' as const, name: 'Telegram'},
+    {value: 'WEBHOOK' as const, name: 'Webhook'},
   ];
 }

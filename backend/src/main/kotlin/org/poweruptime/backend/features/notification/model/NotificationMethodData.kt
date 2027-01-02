@@ -12,6 +12,7 @@ import org.poweruptime.backend.features.notification.notificationMethods.ntfy.Nt
 import org.poweruptime.backend.features.notification.notificationMethods.slack.SlackNotificationMethodDataRecord
 import org.poweruptime.backend.features.notification.notificationMethods.teams.TeamsNotificationMethodDataRecord
 import org.poweruptime.backend.features.notification.notificationMethods.telegram.TelegramNotificationMethodDataRecord
+import org.poweruptime.backend.features.notification.notificationMethods.webhook.WebhookNotificationMethodDataRecord
 
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "_type")
 @JsonSubTypes(
@@ -22,6 +23,7 @@ import org.poweruptime.backend.features.notification.notificationMethods.telegra
     JsonSubTypes.Type(value = SlackNotificationMethodDataRecord::class, name = NotificationMethodTypes.SLACK),
     JsonSubTypes.Type(value = TeamsNotificationMethodDataRecord::class, name = NotificationMethodTypes.TEAMS),
     JsonSubTypes.Type(value = TelegramNotificationMethodDataRecord::class, name = NotificationMethodTypes.TELEGRAM),
+    JsonSubTypes.Type(value = WebhookNotificationMethodDataRecord::class, name = NotificationMethodTypes.WEBHOOK),
 )
 @Suppress("AbstractClassCanBeConcreteClass")
 abstract class NotificationMethodData(
