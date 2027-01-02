@@ -51,11 +51,13 @@ Follow the update instructions [here](./infrastructure/README.md).
 
 ## Screenshots
 
-|   ![Team dashboard](./.github/screenshots/team_dashboard.webp)   |          ![Monitor info](./.github/screenshots/monitor_info.webp)          |    ![Monitor info 2](./.github/screenshots/monitor_info_2.webp)    |
-| :--------------------------------------------------------------: | :------------------------------------------------------------------------: | :----------------------------------------------------------------: |
-|   ![Monitor edit](./.github/screenshots/monitor_settings.webp)   | ![Monitor notifications](./.github/screenshots/monitor_notifications.webp) |  ![Status page edit](./.github/screenshots/status_page_edit.webp)  |
-|            ![Teams](./.github/screenshots/teams.webp)            |         ![Team settings](./.github/screenshots/team_settings.webp)         | ![Instance settings](./.github/screenshots/instance_settings.webp) |
-| ![Profile settings](./.github/screenshots/profile_settings.webp) |                                                                            |                                                                    |
+|        ![Team dashboard](./.github/screenshots/team_dashboard.webp)        |      ![Monitor info](./.github/screenshots/monitor_info.webp)      |
+| :------------------------------------------------------------------------: | :----------------------------------------------------------------: |
+|        ![Monitor info 2](./.github/screenshots/monitor_info_2.webp)        |    ![Monitor edit](./.github/screenshots/monitor_settings.webp)    |
+| ![Monitor notifications](./.github/screenshots/monitor_notifications.webp) |  ![Status page edit](./.github/screenshots/status_page_edit.webp)  |
+|                 ![Teams](./.github/screenshots/teams.webp)                 |     ![Team settings](./.github/screenshots/team_settings.webp)     |
+|          ![Team members](./.github/screenshots/team_members.webp)          | ![Instance settings](./.github/screenshots/instance_settings.webp) |
+|      ![Profile settings](./.github/screenshots/profile_settings.webp)      |  ![Profile security](./.github/screenshots/profile_security.webp)  |
 
 ## Contributing to the project
 

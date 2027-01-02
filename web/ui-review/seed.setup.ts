@@ -60,14 +60,22 @@ test('seed', async ({request}) => {
   });
 
   const team = await api.post('/team', {name: 'Acme Platform'});
-  for (const name of ['Acme Mobile', 'Data & Analytics', 'Internal tooling', 'Customer success']) {
-    await api.post('/team', {name});
+  const otherTeams: Record<string, string[]> = {
+    'Acme Mobile': ['iOS API', 'Android API', 'Push gateway', 'App config', 'Crash reports'],
+    'Data & Analytics': ['Event pipeline', 'Reports', 'Metabase', 'Airflow'],
+    'Internal tooling': ['Wiki', 'CI runners', 'Package registry', 'Secrets vault', 'Backups'],
+    'Customer success': ['Help center', 'Live chat', 'CRM sync'],
+  };
+  const teamIds: Record<string, string> = {};
+  for (const name of Object.keys(otherTeams)) {
+    teamIds[name] = (await api.post('/team', {name})).id;
   }
   // Robin's invitation stays open, Sam would have to accept one by mail
   await api.post(`/team/${team.id}/user`, {email: 'robin@acme.test', role: 'MEMBER'});
-  psql(`insert into team_user (team_id, user_id, role)
-        select t.id, u.id, 'M' from team t, "user" u
-        where t.public_id = '${team.id}' and u.public_id = '${user.id}'`);
+  psql(`update team_user set created_at = created_at - interval '8 months';
+        insert into team_user (team_id, user_id, role, inviter_id, created_at)
+        select t.id, u.id, 'M', a.id, now() - interval '5 months' from team t, "user" u, "user" a
+        where t.public_id = '${team.id}' and u.public_id = '${user.id}' and a.email = '${ADMIN.email}'`);
 
   const method = (name: string, data: object, useByDefault = false) =>
     api.post('/notification-method', {
@@ -116,6 +124,15 @@ test('seed', async ({request}) => {
   await monitor('Data warehouse import', http('http://api.acme.test/import'), [internal]);
   await monitor('Staging environment', http('http://www.acme.test/staging'), [internal]);
   await monitor('Old newsletter service', http('http://www.acme.test/newsletter'), []);
+
+  for (const [name, names] of Object.entries(otherTeams)) {
+    for (const it of names) {
+      await monitor(it, http('http://www.acme.test'), [], {
+        teamId: teamIds[name],
+        notificationMethodIds: [],
+      });
+    }
+  }
 
   // A check that is still running would refer to rows that the history deletes
   await expect(async () => {

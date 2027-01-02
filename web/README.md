@@ -39,8 +39,20 @@ pnpm -C web ui-review      # start the isolated stack on port 4300 and capture a
 pnpm -C web ui-review:down # remove the stack and its data
 ```
 
-Set `COMPOSE_PROJECT_NAME` and `UI_REVIEW_PORT` for all three commands to run a second stack next to the first one.
+Set `COMPOSE_PROJECT_NAME` and `UI_REVIEW_PORT` for all commands to run a second stack next to the first one.
 
 The result is in `web/ui-review/output/index.html`. For each page it also lists its height in screens, how
 much is cut off sideways, targets that are too small and axe findings. Add new pages in
 `web/ui-review/pages.ts`.
+
+#### Screenshots of the main README
+
+`.github/screenshots` comes from the same stack and example data. Each image is light on the left and dark on the
+right. Start with an empty stack, so that the history ends now:
+
+```shell
+pnpm -C web ui-review:down
+pnpm -C web ui-review:readme
+```
+
+The list of pages is in `web/ui-review/readme.spec.ts`.

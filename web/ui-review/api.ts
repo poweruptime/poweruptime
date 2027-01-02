@@ -21,6 +21,26 @@ export async function login(request: APIRequestContext): Promise<Tokens> {
   return response.json();
 }
 
+/** Starts a browser with these entries in the local storage, tokens from `login` are renamed to what the app expects */
+export function storageState({accessToken, refreshToken, ...entries}: Record<string, string>) {
+  const storage = {
+    ...entries,
+    ...(accessToken && {
+      pu_auth_accessToken: JSON.stringify(accessToken),
+      pu_auth_refreshToken: JSON.stringify(refreshToken),
+    }),
+  };
+  return {
+    cookies: [],
+    origins: [
+      {
+        origin: BASE_URL,
+        localStorage: Object.entries(storage).map(([name, value]) => ({name, value})),
+      },
+    ],
+  };
+}
+
 export function client(request: APIRequestContext, accessToken: string) {
   const headers = {authorization: `Bearer ${accessToken}`};
   const send = async (method: string, path: string, data?: unknown) => {
