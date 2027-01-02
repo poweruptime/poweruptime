@@ -56,6 +56,11 @@
                 "output": "/assets"
               },
               {
+                "glob": "OFL.txt",
+                "input": "src/server/og/fonts",
+                "output": "/assets/licenses/inter"
+              },
+              {
                 "glob": "**/*",
                 "input": "node_modules/tinymce",
                 "output": "/tinymce/"

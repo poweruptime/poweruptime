@@ -549,6 +549,8 @@
     "description": "Fragt zusätzlich zum Passwort nach einem Code von deinem Telefon.",
     "dialog": {
       "backupCode": "Backup-Code",
+      "loadError": "Die Code-Abfrage konnte nicht geladen werden. Lade die Seite neu und versuche es noch einmal.",
+      "reload": "Neu laden",
       "title": "Multi-Faktor-Code",
       "useBackupCode": "{{mfa.dialog.backupCode}} nutzen"
     },

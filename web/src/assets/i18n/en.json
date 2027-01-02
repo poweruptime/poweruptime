@@ -551,6 +551,8 @@
     "description": "Asks for a code from your phone in addition to your password.",
     "dialog": {
       "backupCode": "Backup code",
+      "loadError": "Could not ask for your code. Reload the page and try again.",
+      "reload": "Reload",
       "title": "Multi-factor code",
       "useBackupCode": "Use {{mfa.dialog.backupCode}}"
     },
