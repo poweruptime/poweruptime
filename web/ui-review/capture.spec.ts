@@ -3,7 +3,7 @@ import {expect, test} from '@playwright/test';
 import {readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 
-import {BASE_URL, STATE_FILE, login} from './api';
+import {STATE_FILE, login, storageState} from './api';
 import {PAGES} from './pages';
 
 /** Longer pages are cut off, lists that load while scrolling would never end */
@@ -21,26 +21,11 @@ for (const reviewed of PAGES) {
     rmSync(path('.json'), {force: true});
 
     const tokens = reviewed.anonymous ? undefined : await login(request);
-    const storage = {
-      pu_theme: theme,
-      ...(tokens && {
-        pu_auth_accessToken: JSON.stringify(tokens.accessToken),
-        pu_auth_refreshToken: JSON.stringify(tokens.refreshToken),
-      }),
-    };
     const context = await browser.newContext({
       ...testInfo.project.use,
       colorScheme: theme as 'dark' | 'light',
       reducedMotion: 'reduce',
-      storageState: {
-        cookies: [],
-        origins: [
-          {
-            origin: BASE_URL,
-            localStorage: Object.entries(storage).map(([name, value]) => ({name, value})),
-          },
-        ],
-      },
+      storageState: storageState({pu_theme: theme, ...tokens}),
     });
     const page = await context.newPage();
     const errors: string[] = [];

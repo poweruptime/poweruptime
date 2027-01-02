@@ -14,6 +14,7 @@
     "lint:fix": "ng lint --fix",
     "e2e": "pnpm exec playwright test",
     "ui-review": "pnpm ui-review:up && playwright test -c ui-review",
+    "ui-review:readme": "pnpm ui-review:up && playwright test -c ui-review/readme.config.ts",
     "ui-review:up": "docker compose -f ui-review/compose.yml up -d --build --wait --wait-timeout 300",
     "ui-review:down": "docker compose -f ui-review/compose.yml down -v",
     "ng:e2e": "ng e2e",
