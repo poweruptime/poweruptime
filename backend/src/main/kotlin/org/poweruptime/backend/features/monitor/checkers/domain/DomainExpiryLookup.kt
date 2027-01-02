@@ -116,7 +116,8 @@ class DomainExpiryLookup(
      */
     fun lookUpOrUnknown(domain: String): DomainExpiry {
         val name = domain.lowercase()
-        substitutes.getIfPresent(name)?.let { return it }
+        // Another monitor may have reached the registry in the meantime
+        (answers.getIfPresent(name) ?: substitutes.getIfPresent(name))?.let { return it }
 
         return try {
             lookUp(name)

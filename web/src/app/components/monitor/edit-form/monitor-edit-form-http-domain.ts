@@ -3,7 +3,7 @@ import {ChangeDetectionStrategy, Component, computed, inject} from '@angular/cor
 import {toObservable, toSignal} from '@angular/core/rxjs-interop';
 import {ReactiveFormsModule} from '@angular/forms';
 
-import {catchError, debounceTime, of, startWith, switchMap} from 'rxjs';
+import {catchError, of, startWith, switchMap, timer} from 'rxjs';
 
 import {TranslocoPipe} from '@jsverse/transloco';
 import {HlmFieldImports} from '@spartan-ng/helm/field';
@@ -92,9 +92,9 @@ export class MonitorEditFormHttpDomain {
   protected readonly expiry = toSignal(
     toObservable(this.host).pipe(
       switchMap((host) =>
-        of(host).pipe(
-          debounceTime(500),
-          switchMap((host) =>
+        // The next letter starts it again
+        timer(500).pipe(
+          switchMap(() =>
             host
               ? this.api.get('/v1/monitor/domain-expiry', {params: {query: {host}}})
               : of(undefined),

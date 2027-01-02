@@ -102,9 +102,10 @@ test('shows in advance if the expiry of a domain can be checked', async ({page},
   const {teamId} = await prepare(page);
   await page.goto(`/t/${teamId}/new-monitor`);
   await page.fill('#name', `E2E domain ${testInfo.project.name} ${Date.now()}`);
-  await page.fill('#url', 'https://www.example.com/a');
   await page.locator('#domainExpiry').click();
   const status = page.locator('#domainExpiryStatus');
+  // Every letter makes another host, but only the last one counts
+  await page.locator('#url').pressSequentially('https://www.example.com/a', {delay: 20});
   await expect(status).toHaveText('example.com expires on 13.08.2031.');
 
   // The rest of the address makes no difference

@@ -19,6 +19,7 @@ import java.net.InetSocketAddress
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
+import java.util.concurrent.Executors
 
 class DomainExpiryMonitorCheckerTest {
     private lateinit var server: HttpServer
@@ -164,13 +165,26 @@ class DomainExpiryMonitorCheckerTest {
     }
 
     @Test
+    fun `uses what another monitor learned during the break`() {
+        val lookup = lookup()
+        answers["/com/domain/example.com"] = 500 to ""
+        assertThat(lookup.lookUpOrUnknown("example.com")).isInstanceOf(DomainExpiry.Unknown::class.java)
+
+        answers["/com/domain/example.com"] = expiresIn(20)
+        lookup.lookUp("example.com")
+        assertThat(lookup.lookUpOrUnknown("example.com")).isInstanceOf(DomainExpiry.Expires::class.java)
+    }
+
+    @Test
     fun `monitors of the same domain share a request`() {
         val lookup = lookup()
         answers["/com/domain/example.com"] = expiresIn(20)
 
-        val threads = (1..20).map { Thread.startVirtualThread { lookup.lookUp("example.com") } }
-        threads.forEach(Thread::join)
+        val results = Executors.newVirtualThreadPerTaskExecutor().use { executor ->
+            (1..20).map { executor.submit<DomainExpiry> { lookup.lookUp("example.com") } }.map { it.get() }
+        }
 
+        assertThat(results).hasSize(20).allMatch { it is DomainExpiry.Expires }
         assertThat(requests).containsExactly("/dns.json", "/com/domain/example.com")
     }
 }
