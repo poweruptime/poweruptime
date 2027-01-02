@@ -1,6 +1,6 @@
 package org.poweruptime.backend.notification
 
-import org.assertj.core.api.Assertions
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.poweruptime.backend.core.BaseTestWithReusingContainers
 import org.poweruptime.backend.core.ModelFactory
@@ -19,7 +19,11 @@ class NotificationTemplateTest(@Autowired val notificationTemplateService: Notif
         val method = ModelFactory.getTestNotificationMethod(type = NotificationMethodType.EMAIL)
 
         val checkResult = ModelFactory.getTestCheckResult(monitorId = monitor.id, title = title)
-        val notification = ModelFactory.getTestNotification(checkResultId = checkResult.id, title = title)
+        val notification = ModelFactory.getTestNotification(
+            checkResultId = checkResult.id,
+            publicCheckResultId = checkResult.publicId,
+            title = title,
+        )
         val template = notificationTemplateService.getRenderedNotification(
             SubNotificationJoinMethodNotificationCheckResultAndMonitorRecord(
                 subNotification = ModelFactory.getTestSubNotification(
@@ -34,9 +38,11 @@ class NotificationTemplateTest(@Autowired val notificationTemplateService: Notif
             ),
         )
 
-        Assertions.assertThat(template.title).isEqualTo("""✅ UP: Test -  this is a "test" """)
-        Assertions.assertThat(template.body.lines().first()).isEqualTo("""<p><strong>Service Name</strong></p>""")
-        Assertions.assertThat(template.body.lines()[1]).isEqualTo("""<p>Test</p>""")
+        assertThat(template.title).isEqualTo("""✅ UP: Test -  this is a "test" """)
+        assertThat(template.body.lines().first()).isEqualTo("""<p><strong>Service Name</strong></p>""")
+        assertThat(template.body.lines()[1]).isEqualTo("""<p>Test</p>""")
+
+        assertThat(template.body).contains("/m/${monitor.publicId}/c/${checkResult.publicId}/logs")
 
         println("""Title: "${template.title}" """)
         println("""Body: "${template.body}" """)
