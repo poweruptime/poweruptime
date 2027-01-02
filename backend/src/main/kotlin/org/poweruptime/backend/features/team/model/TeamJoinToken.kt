@@ -3,6 +3,7 @@ package org.poweruptime.backend.features.team.model
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.poweruptime.backend.core.models.HasModifiers
 import org.poweruptime.backend.core.models.NanoIdTable
+import org.poweruptime.backend.core.models.bigint
 import org.poweruptime.backend.core.models.createdAt
 import org.poweruptime.backend.core.models.enumerationByCode
 import org.poweruptime.backend.core.models.updatedAt
@@ -15,9 +16,9 @@ object TeamJoinToken : NanoIdTable("team_join_token", NANO_ID_MAX_LENGTH), HasMo
     override val createdAt = createdAt()
     override val updatedAt = updatedAt()
 
-    val inviteeId = ulong("invitee_id").references(User.id).index()
-    val inviterId = ulong("inviter_id").references(User.id).index()
-    val teamId = ulong("team_id").references(Team.id).index()
+    val inviteeId = bigint("invitee_id").references(User.id).index()
+    val inviterId = bigint("inviter_id").references(User.id).index()
+    val teamId = bigint("team_id").references(Team.id).index()
 
     val role = enumerationByCode<TeamRole>("role")
     val valid = bool("valid").clientDefault { true }

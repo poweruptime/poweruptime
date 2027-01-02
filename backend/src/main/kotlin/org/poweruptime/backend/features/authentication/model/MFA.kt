@@ -1,7 +1,7 @@
 package org.poweruptime.backend.features.authentication.model
 
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.dao.id.ULongIdTable
+import org.poweruptime.backend.core.models.BigintIdTable
 import org.poweruptime.backend.core.models.HasModifiers
 import org.poweruptime.backend.core.models.createdAt
 import org.poweruptime.backend.core.models.updatedAt
@@ -9,7 +9,7 @@ import org.poweruptime.backend.core.utils.Database
 import org.poweruptime.backend.core.utils.RandomGenerator
 import java.time.Instant
 
-object MFA : ULongIdTable("mfa"), HasModifiers {
+object MFA : BigintIdTable("mfa"), HasModifiers {
     override val createdAt = createdAt()
     override val updatedAt = updatedAt()
 

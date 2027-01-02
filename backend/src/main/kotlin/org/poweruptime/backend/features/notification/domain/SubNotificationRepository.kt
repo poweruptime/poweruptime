@@ -4,6 +4,7 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.inSubQuery
+import org.jetbrains.exposed.v1.core.innerJoin
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.jdbc.andWhere
@@ -107,7 +108,7 @@ fun SubNotification.findAll(
     if (teamId != null || userId != null) {
         query
             .adjustColumnSet {
-                innerJoin(Monitor)
+                innerJoin(Monitor, { Notification.monitorId }, { Monitor.id })
             }.adjustSelect {
                 selectColumns = selectColumns + Monitor.deleted
                 select(selectColumns)

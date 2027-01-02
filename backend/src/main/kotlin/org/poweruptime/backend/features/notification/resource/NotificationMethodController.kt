@@ -89,12 +89,13 @@ class NotificationMethodController(
             deleted = deleted,
         )
 
-        val notificationMethodIds = notificationMethods.map { it.id }.content
-
-        val monitorsPerNotificationMethodId = monitorService.getByNotificationMethodId(notificationMethodIds)
+        val monitorsPerNotificationMethodId =
+            monitorService.getByNotificationMethodId(notificationMethods.content.map { it.id })
+        val dataPerNotificationMethodId = notificationMethodDataService.findByMethods(notificationMethods.content)
 
         return notificationMethods.toDto {
             it.toResponse(
+                data = dataPerNotificationMethodId.getValue(it.id),
                 usedByMonitors = monitorsPerNotificationMethodId[it.id].orEmpty(),
             )
         }

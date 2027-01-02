@@ -21,6 +21,7 @@ import org.poweruptime.backend.features.monitor.dto.PingTimelineResponse
 import org.poweruptime.backend.features.monitor.dto.PublicMonitorStatistics
 import org.poweruptime.backend.features.monitor.dto.PublicPingStatistics
 import org.poweruptime.backend.features.monitor.dto.PublicUptimeStatistics
+import org.poweruptime.backend.features.monitor.model.CheckMeasurement
 import org.poweruptime.backend.features.monitor.model.CheckResult
 import org.poweruptime.backend.features.monitor.model.CheckResultRecord
 import org.poweruptime.backend.features.monitor.model.HistoricalDayUptime
@@ -38,6 +39,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
+import java.util.IdentityHashMap
 import java.util.Locale
 import kotlin.collections.filter
 import kotlin.math.round
@@ -284,7 +286,7 @@ fun calculateHistoricalUptime(
 }
 
 fun calculateAveragePingFromCheckResults(
-    checkResults: List<CheckResultRecord>,
+    checkResults: List<CheckMeasurement>,
     start: Instant,
     end: Instant,
 ): PingAnalysis? {
@@ -322,7 +324,7 @@ fun calculateAveragePingFromCheckResults(
     return PingAnalysis(averagePingMs, roundedTrend.toString())
 }
 
-fun calculateUptimeFromCheckResults(checkResults: List<CheckResultRecord>, start: Instant, end: Instant): BigDecimal? {
+fun calculateUptimeFromCheckResults(checkResults: List<CheckMeasurement>, start: Instant, end: Instant): BigDecimal? {
     if (checkResults.isEmpty()) return null
 
     val totalDurationMs = Duration.between(start, end).toMillis().toBigDecimal()
@@ -380,31 +382,27 @@ fun generatePingTimelineEntries(
 
 fun buildPingTimelineResponse(
     entries: List<PingTimelineDataEntryResponse>,
-    checkResults: List<CheckResultRecord>,
+    checkResults: List<CheckMeasurement>,
     halfPrecisionSeconds: Long,
 ): PingTimelineResponse {
     var highestValue = 0L
     var smallestValue = Long.MAX_VALUE // Initialize to max value so first comparison works
 
-    // Create a map for faster lookups
-    val entryMap = entries.associateBy { it.name }
-
     // Pings per bucket to calculate the average
-    val pingsByBucket = mutableMapOf<Instant, MutableList<Long>>()
+    val pingsByBucket = IdentityHashMap<PingTimelineDataEntryResponse, MutableList<Long>>()
 
     // Group check results by their corresponding time bucket
     checkResults.forEach { checkResult ->
         val pingMs = checkResult.pingMs ?: return@forEach
-        // Find the closest time bucket
-        entryMap.keys.findClosestBucket(checkResult.pickedUpAt!!, halfPrecisionSeconds)?.let { instant ->
-            pingsByBucket.getOrPut(instant) { mutableListOf() } += pingMs
+        entries.findBucket(checkResult.pickedUpAt!!, halfPrecisionSeconds)?.let { entry ->
+            pingsByBucket.getOrPut(entry) { mutableListOf() } += pingMs
         }
     }
 
     // Calculate averages for each bucket, buckets without data stay null
-    pingsByBucket.forEach { (instant, pings) ->
+    pingsByBucket.forEach { (entry, pings) ->
         val average = pings.sum() / pings.size
-        entryMap.getValue(instant).value = average
+        entry.value = average
 
         highestValue = maxOf(average, highestValue)
         smallestValue = minOf(average, smallestValue)
@@ -430,7 +428,13 @@ fun buildPingTimelineResponse(
     )
 }
 
-private fun Set<Instant>.findClosestBucket(timestamp: Instant, halfPrecisionSeconds: Long): Instant? =
-    firstOrNull { bucket ->
-        timestamp in bucket.minusSeconds(halfPrecisionSeconds)..bucket.plusSeconds(halfPrecisionSeconds)
-    }
+/** Finds the first bucket that contains the [timestamp]. The buckets have to be sorted. */
+private fun List<PingTimelineDataEntryResponse>.findBucket(
+    timestamp: Instant,
+    halfPrecisionSeconds: Long,
+): PingTimelineDataEntryResponse? {
+    val index = binarySearchBy(timestamp.minusSeconds(halfPrecisionSeconds)) { it.name }
+
+    return getOrNull(if (index >= 0) index else -(index + 1))
+        ?.takeIf { it.name.minusSeconds(halfPrecisionSeconds) <= timestamp }
+}

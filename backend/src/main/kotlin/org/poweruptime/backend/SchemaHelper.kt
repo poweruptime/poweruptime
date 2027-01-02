@@ -77,7 +77,7 @@ class SchemaHelper(@Value(Config.DATABASE_DDL_AUTO) private val databaseDDLAuto:
         SchemaUtils.create(*tables.toTypedArray())
     }
 
-    private final val tables = listOf(
+    internal final val tables = listOf(
         DeadLetter,
         File,
         InstanceSetting,

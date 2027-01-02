@@ -1,6 +1,7 @@
 package org.poweruptime.backend.features.notification.service
 
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.poweruptime.backend.core.domain.deleteById
 import org.poweruptime.backend.core.exceptions.BadRequestException
@@ -29,6 +30,17 @@ class NotificationMethodDataService : INotificationMethodDataService {
                 ?.let { table.rowToRecord(it) }
                 ?: throw BadRequestException("$type notification method data with id $id not found")
         }
+
+    /** Reads the data of all methods with one query per type. */
+    fun findByMethods(methods: List<NotificationMethodRecord>): Map<ULong, NotificationMethodData> = methods
+        .groupBy({ it.type }, { it.id })
+        .flatMap { (type, ids) ->
+            val table = NotificationMethodDataTable.getByType(type)
+            table
+                .selectAll()
+                .where { table.id inList ids }
+                .map { it[table.id].value to table.rowToRecord(it) }
+        }.toMap()
 
     @Transactional
     fun insert(notificationMethod: NotificationMethodRecord, data: NotificationMethodData): NotificationMethodData =

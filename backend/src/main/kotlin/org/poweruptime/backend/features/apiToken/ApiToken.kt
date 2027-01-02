@@ -1,11 +1,12 @@
 package org.poweruptime.backend.features.apiToken
 
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.dao.id.ULongIdTable
 import org.jetbrains.exposed.v1.javatime.timestamp
+import org.poweruptime.backend.core.models.BigintIdTable
 import org.poweruptime.backend.core.models.HasModifiers
 import org.poweruptime.backend.core.models.HasName
 import org.poweruptime.backend.core.models.HasPublicId
+import org.poweruptime.backend.core.models.bigint
 import org.poweruptime.backend.core.models.createdAt
 import org.poweruptime.backend.core.models.name
 import org.poweruptime.backend.core.models.nanoId
@@ -20,14 +21,14 @@ import org.poweruptime.backend.features.team.model.TeamRecord
 import org.poweruptime.backend.features.team.model.rowToTeamRecord
 import java.time.Instant
 
-object ApiToken : ULongIdTable("api_token"), HasPublicId, HasModifiers, HasName {
+object ApiToken : BigintIdTable("api_token"), HasPublicId, HasModifiers, HasName {
     override val publicId = nanoId("public_id", NANO_ID_SMALL_LENGTH)
     override val createdAt = createdAt()
     override val updatedAt = updatedAt()
     override val name = name()
 
-    val userId = ulong("user_id").references(User.id).index()
-    val teamId = ulong("team_id").references(Team.id).index()
+    val userId = bigint("user_id").references(User.id).index()
+    val teamId = bigint("team_id").references(Team.id).index()
 
     // Only the hash is stored, the token itself is shown once after creation
     val tokenHash = varchar("token_hash", Database.SHA_256_HEX_LENGTH).uniqueIndex()

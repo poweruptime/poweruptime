@@ -2,10 +2,11 @@ package org.poweruptime.backend.features.monitor.model
 
 import org.jetbrains.exposed.v1.core.QueryAlias
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.dao.id.ULongIdTable
 import org.jetbrains.exposed.v1.javatime.timestamp
+import org.poweruptime.backend.core.models.BigintIdTable
 import org.poweruptime.backend.core.models.HasModifiers
 import org.poweruptime.backend.core.models.HasPublicId
+import org.poweruptime.backend.core.models.bigint
 import org.poweruptime.backend.core.models.createdAt
 import org.poweruptime.backend.core.models.enumerationByCode
 import org.poweruptime.backend.core.models.nanoId
@@ -16,13 +17,13 @@ import org.poweruptime.backend.features.maintenance.model.Maintenance
 import org.poweruptime.backend.features.team.model.TeamRecord
 import java.time.Instant
 
-object CheckResult : ULongIdTable("check_result"), HasPublicId, HasModifiers {
+object CheckResult : BigintIdTable("check_result"), HasPublicId, HasModifiers {
     override val publicId = nanoId("public_id", NANO_ID_MAX_LENGTH)
     override val createdAt = createdAt()
     override val updatedAt = updatedAt()
 
-    val monitorId = ulong("monitor_id").references(Monitor.id).index()
-    val maintenanceId = ulong("maintenance_id").references(Maintenance.id).nullable().index()
+    val monitorId = bigint("monitor_id").references(Monitor.id).index()
+    val maintenanceId = bigint("maintenance_id").references(Maintenance.id).nullable().index()
 
     // Marks lifecycle notices (scheduled, reminder, started, ended), which are not the outcome of a check.
     val maintenanceNotice = bool("maintenance_notice").default(false)
@@ -43,8 +44,25 @@ object CheckResult : ULongIdTable("check_result"), HasPublicId, HasModifiers {
 
     init {
         index("check_result_monitor_id_picked_up_at", false, monitorId, pickedUpAt)
+        index("check_result_monitor_id_created_at", false, monitorId, createdAt, id)
     }
 }
+
+/** The part of a check that is needed to calculate uptime and ping. An index contains all of it. */
+interface CheckMeasurement {
+    val status: MonitorStatus
+    val previousStatus: MonitorStatus?
+    val pickedUpAt: Instant?
+    val pingMs: Long?
+}
+
+data class CheckMeasurementRecord(
+    val monitorId: ULong,
+    override val status: MonitorStatus,
+    override val previousStatus: MonitorStatus?,
+    override val pickedUpAt: Instant?,
+    override val pingMs: Long?,
+) : CheckMeasurement
 
 data class CheckResultRecord(
     val id: ULong,
@@ -53,15 +71,15 @@ data class CheckResultRecord(
     val updatedAt: Instant,
     val monitorId: ULong,
     val maintenanceId: ULong?,
-    val status: MonitorStatus,
+    override val status: MonitorStatus,
     val timesRetried: Long?,
-    val previousStatus: MonitorStatus?,
-    val pickedUpAt: Instant?,
+    override val previousStatus: MonitorStatus?,
+    override val pickedUpAt: Instant?,
     val checkedAt: Instant?,
-    val pingMs: Long?,
+    override val pingMs: Long?,
     val title: String?,
     val message: String?,
-)
+) : CheckMeasurement
 
 fun CheckResult.rowToCheckResultRecord(row: ResultRow): CheckResultRecord = CheckResultRecord(
     id = row[id].value,

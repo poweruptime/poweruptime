@@ -1,6 +1,5 @@
 package org.poweruptime.backend.features.notification.service
 
-import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.leftJoin
 import org.jetbrains.exposed.v1.jdbc.batchInsert
@@ -94,17 +93,15 @@ class NotificationService(private val notificationMethodService: NotificationMet
         statuses: List<MonitorStatus>?,
         start: Instant?,
         end: Instant?,
-    ): Page<NotificationJoinMonitorAndTeamRecord> = runBlocking {
-        Notification.findAll(
-            pageable = pageable,
-            monitorId = monitorId,
-            teamId = teamId,
-            userId = userId,
-            statuses = statuses,
-            start = start,
-            end = end,
-        )
-    }
+    ): Page<NotificationJoinMonitorAndTeamRecord> = Notification.findAll(
+        pageable = pageable,
+        monitorId = monitorId,
+        teamId = teamId,
+        userId = userId,
+        statuses = statuses,
+        start = start,
+        end = end,
+    )
 
     @Transactional
     fun deleteByTeamIdAndOlderThan(teamId: ULong, than: Instant): Int = Notification.deleteByTeamIdAndOlderThan(

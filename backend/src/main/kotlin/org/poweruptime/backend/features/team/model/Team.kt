@@ -1,11 +1,12 @@
 package org.poweruptime.backend.features.team.model
 
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.dao.id.ULongIdTable
+import org.poweruptime.backend.core.models.BigintIdTable
 import org.poweruptime.backend.core.models.HasModifiers
 import org.poweruptime.backend.core.models.HasName
 import org.poweruptime.backend.core.models.HasPublicId
 import org.poweruptime.backend.core.models.HasSoftDelete
+import org.poweruptime.backend.core.models.bigint
 import org.poweruptime.backend.core.models.createdAt
 import org.poweruptime.backend.core.models.name
 import org.poweruptime.backend.core.models.nanoId
@@ -18,20 +19,20 @@ import org.poweruptime.backend.features.fileUpload.FileRecord
 import org.poweruptime.backend.features.fileUpload.rowToFileRecord
 import java.time.Instant
 
-object Team : ULongIdTable("team"), HasPublicId, HasModifiers, HasSoftDelete, HasName {
+object Team : BigintIdTable("team"), HasPublicId, HasModifiers, HasSoftDelete, HasName {
     override val publicId = nanoId("public_id", NANO_ID_SMALL_LENGTH)
     override val createdAt = createdAt()
     override val updatedAt = updatedAt()
     override val deleted = softDelete()
     override val name = name()
 
-    val personalUserId = ulong("user_id")
+    val personalUserId = bigint("user_id")
         .references(User.id)
         .nullable()
         .index()
         .uniqueIndex()
 
-    val imageId = ulong("image_id").references(File.id).nullable()
+    val imageId = bigint("image_id").references(File.id).nullable()
 }
 
 data class TeamRecord(

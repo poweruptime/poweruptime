@@ -1,11 +1,12 @@
 package org.poweruptime.backend.features.tag
 
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.dao.id.ULongIdTable
+import org.poweruptime.backend.core.models.BigintIdTable
 import org.poweruptime.backend.core.models.HasModifiers
 import org.poweruptime.backend.core.models.HasName
 import org.poweruptime.backend.core.models.HasPublicId
 import org.poweruptime.backend.core.models.HasSoftDelete
+import org.poweruptime.backend.core.models.bigint
 import org.poweruptime.backend.core.models.createdAt
 import org.poweruptime.backend.core.models.enumerationByCode
 import org.poweruptime.backend.core.models.name
@@ -16,14 +17,14 @@ import org.poweruptime.backend.core.utils.NANO_ID_DEFAULT_LENGTH
 import org.poweruptime.backend.features.team.model.Team
 import java.time.Instant
 
-object Tag : ULongIdTable("tag"), HasPublicId, HasModifiers, HasSoftDelete, HasName {
+object Tag : BigintIdTable("tag"), HasPublicId, HasModifiers, HasSoftDelete, HasName {
     override val publicId = nanoId("public_id", NANO_ID_DEFAULT_LENGTH)
     override val createdAt = createdAt()
     override val updatedAt = updatedAt()
     override val deleted = softDelete()
     override val name = name()
 
-    val teamId = ulong("team_id").references(Team.id).index()
+    val teamId = bigint("team_id").references(Team.id).index()
 
     val variant = enumerationByCode<TagVariant>("variant")
 
