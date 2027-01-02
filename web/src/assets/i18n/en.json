@@ -830,6 +830,14 @@
         "label": "Used by"
       },
       "namePlaceholder": "On-call team",
+      "ntfy": {
+        "accessToken": "Access token",
+        "accessTokenHelp": "Only needed if the topic is protected.",
+        "serverUrl": "Server",
+        "topic": "Topic",
+        "topicHelp": "Anyone who knows the name of an unprotected topic can read it, so choose one that is hard to guess.",
+        "topicInvalid": "Only letters, numbers, - and _ are allowed"
+      },
       "saveAndTest": "Save and send a test",
       "saved": "{{name}} saved.",
       "savedAndTested": "{{name}} saved. A test message is on its way.",
@@ -839,6 +847,19 @@
         "urlHelp": "Find more information [link:webhookHelpUrl]here[/link]."
       },
       "submit": "Create",
+      "teams": {
+        "url": "Workflow Webhook {{general.url}}",
+        "urlHelp": "In Teams, add the workflow that posts to a channel when a webhook request is received, and copy its address. Find more information [link:webhookHelpUrl]here[/link].",
+        "urlInvalid": "Enter the address of a Teams workflow. The older connector webhooks no longer work."
+      },
+      "telegram": {
+        "botToken": "Bot token",
+        "botTokenHelp": "Create a bot with @BotFather to get its token. Find more information [link:botHelpUrl]here[/link].",
+        "botTokenInvalid": "Enter a token such as 123456789:ABC-def",
+        "chatId": "Chat ID",
+        "chatIdHelp": "The ID of a chat or the @name of a public channel. Add the bot to it first. For a topic in a group, append its ID, for example -1001234567890:42.",
+        "chatIdInvalid": "Enter a number or a name that starts with @"
+      },
       "template": {
         "description": "Type ! to insert a variable, for example !monitorName.",
         "preview": "Preview with sample values",
@@ -877,13 +898,19 @@
       "APPRISE": "Apprise",
       "DISCORD": "Discord",
       "EMAIL": "{{general.email}}",
-      "SLACK": "Slack"
+      "NTFY": "ntfy",
+      "SLACK": "Slack",
+      "TEAMS": "Microsoft Teams",
+      "TELEGRAM": "Telegram"
     },
     "senderHint": {
-      "APPRISE": "Reaches many other services such as Telegram, Teams or ntfy.",
+      "APPRISE": "Reaches many other services such as Pushover, Matrix or PagerDuty.",
       "DISCORD": "Posts into a channel of your Discord server.",
       "EMAIL": "Sends an email through your own mail server.",
-      "SLACK": "Posts into a channel of your Slack workspace."
+      "NTFY": "Sends a push message to your phone or computer, also through your own ntfy server.",
+      "SLACK": "Posts into a channel of your Slack workspace.",
+      "TEAMS": "Posts into a channel or chat in Microsoft Teams.",
+      "TELEGRAM": "Sends a message to a Telegram chat, group or channel."
     }
   },
   "picker": {

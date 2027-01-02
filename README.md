@@ -12,7 +12,7 @@
 
 - Uptime monitoring for HTTP(s) / HTTP(s) Keyword / Ping / DNS Record / Push / SSL Certificates
 - Multi-user / Team management
-- Email, Discord, Slack & Apprise notifications
+- Email, Slack, Discord, Teams, Telegram, ntfy & Apprise notifications
 - Fast setup & SEO‑friendly
 - 30-second monitoring intervals
 - [Multi-language support](https://github.com/poweruptime/poweruptime/tree/main/web/src/assets/i18n)

@@ -3,6 +3,7 @@ package org.poweruptime.backend.features.notification.notificationMethods.appris
 import org.poweruptime.backend.features.notification.core.NotificationMethodDataAppriseConverter
 import org.poweruptime.backend.features.notification.core.NotificationMethodDataAppriseDto
 import org.poweruptime.backend.features.notification.core.NotificationMethodType
+import org.poweruptime.backend.features.notification.core.queryParameters
 import org.poweruptime.backend.features.notification.model.NotificationMethodData
 
 class AppriseNotificationMethodDataAppriseConverter :
@@ -13,11 +14,7 @@ class AppriseNotificationMethodDataAppriseConverter :
         // The query was written by the user and is already encoded
         return NotificationMethodDataAppriseDto(
             url = data.url.substringBefore("?"),
-            extras = data.url
-                .substringAfter("?", "")
-                .split("&")
-                .filter { it.isNotEmpty() }
-                .associate { it.substringBefore("=") to it.substringAfter("=", "") },
+            extras = data.url.queryParameters(),
         )
     }
 }

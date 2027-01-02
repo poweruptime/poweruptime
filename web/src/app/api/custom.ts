@@ -40,7 +40,10 @@ export const MONITOR_CHECKER_DATA_TYPES = [
  * t(notificationMethod.sender.APPRISE)
  * t(notificationMethod.sender.DISCORD)
  * t(notificationMethod.sender.EMAIL)
+ * t(notificationMethod.sender.NTFY)
  * t(notificationMethod.sender.SLACK)
+ * t(notificationMethod.sender.TEAMS)
+ * t(notificationMethod.sender.TELEGRAM)
  */
 export const NOTIFICATION_METHOD_SENDER_DATA_TYPES = [
   {
@@ -56,8 +59,20 @@ export const NOTIFICATION_METHOD_SENDER_DATA_TYPES = [
     value: 'EMAIL',
   },
   {
+    label: 'notificationMethod.sender.NTFY',
+    value: 'NTFY',
+  },
+  {
     label: 'notificationMethod.sender.SLACK',
     value: 'SLACK',
+  },
+  {
+    label: 'notificationMethod.sender.TEAMS',
+    value: 'TEAMS',
+  },
+  {
+    label: 'notificationMethod.sender.TELEGRAM',
+    value: 'TELEGRAM',
   },
 ] satisfies {value: BackendType['NotificationMethodData']['_type']; label: string}[];
 
@@ -121,6 +136,20 @@ export class Database {
 
   /** Apprise has its own scheme for every service, such as tgram:// or ntfys:// */
   static readonly APPRISE_URL_REGEX = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\/\S+$/;
+
+  static readonly MAX_TELEGRAM_BOT_TOKEN_LENGTH = 128;
+  static readonly TELEGRAM_BOT_TOKEN_REGEX = /^\d+:[A-Za-z0-9_-]+$/;
+  static readonly MAX_TELEGRAM_CHAT_ID_LENGTH = 64;
+  /** The id or @name of a chat, optionally followed by the id of a topic in it */
+  static readonly TELEGRAM_CHAT_ID_REGEX = /^(-?\d+|@[A-Za-z0-9_]+)(:\d+)?$/;
+
+  /** Only webhooks of a workflow, Microsoft has shut down the older connectors */
+  static readonly TEAMS_URL_REGEX = /^https:\/\/\S+\/workflows\/\S+[?&]sig=\S+$/;
+
+  static readonly NTFY_SERVER_URL_REGEX = /^https?:\/\/[^\s/?#]+\/?$/;
+  static readonly MAX_NTFY_TOPIC_LENGTH = 64;
+  static readonly NTFY_TOPIC_REGEX = /^[A-Za-z0-9_-]+$/;
+  static readonly MAX_NTFY_ACCESS_TOKEN_LENGTH = 128;
 
   static readonly MIN_STATUS_CODES = 1;
   static readonly STATUS_CODE_REGEX = /^\d{3}\s*-\s*\d{3}$/;

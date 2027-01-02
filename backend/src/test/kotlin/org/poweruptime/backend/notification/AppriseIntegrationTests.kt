@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -26,6 +27,7 @@ import org.poweruptime.backend.features.notification.model.NotificationRecord
 import org.poweruptime.backend.features.notification.model.SubNotificationJoinMethodNotificationCheckResultAndMonitorRecord
 import org.poweruptime.backend.features.notification.model.SubNotificationRecord
 import org.poweruptime.backend.features.notification.notificationMethods.apprise.AppriseNotificationMethodDataRecord
+import org.poweruptime.backend.features.notification.notificationMethods.ntfy.NtfyNotificationMethodDataRecord
 import org.poweruptime.backend.features.notification.notificationMethods.slack.SlackNotificationMethodDataRecord
 import org.poweruptime.backend.features.notification.service.INotificationMethodDataService
 import org.poweruptime.backend.features.notification.service.NotificationTemplateService
@@ -356,6 +358,25 @@ class AppriseIntegrationTests(
             assertNotNull(result.sentAt)
             assertEquals(1, receivedNotifications.size)
         }
+    }
+
+    @Test
+    fun `ntfy receives the topic, the title and the text`() {
+        mockNotificationMethodDataService.withDefaultReturnValue(
+            NtfyNotificationMethodDataRecord(
+                serverUrl = "http://host.testcontainers.internal:${notificationReceiver.address.port}/",
+                topic = "alerts",
+                accessToken = "tk_abc",
+            ),
+        )
+
+        val result = appriseSender.send(testJoin(MonitorStatus.DOWN, NotificationMethodType.NTFY))
+
+        assertNull(result.error)
+        val notification = puObjectMapper.readTree(receivedNotifications.single())
+        assertEquals("alerts", notification.path("topic").asString())
+        assertEquals("🔴 DOWN: Test - Test Title", notification.path("title").asString())
+        assertTrue(notification.path("message").asString().startsWith("Ping: 1000ms\nCheck started at: "))
     }
 
     private fun testJoin(

@@ -830,6 +830,14 @@
         "label": "Verwendet von"
       },
       "namePlaceholder": "Bereitschaftsteam",
+      "ntfy": {
+        "accessToken": "Zugriffstoken",
+        "accessTokenHelp": "Nur nötig, wenn das Topic geschützt ist.",
+        "serverUrl": "Server",
+        "topic": "Topic",
+        "topicHelp": "Wer den Namen eines ungeschützten Topics kennt, kann es lesen. Wähle daher einen, der schwer zu erraten ist.",
+        "topicInvalid": "Nur Buchstaben, Zahlen, - und _ sind erlaubt"
+      },
       "saveAndTest": "Speichern und Test senden",
       "saved": "{{name}} gespeichert.",
       "savedAndTested": "{{name}} gespeichert. Eine Testnachricht ist unterwegs.",
@@ -839,6 +847,19 @@
         "urlHelp": "Weitere Infos findest du [link:webhookHelpUrl]hier[/link]."
       },
       "submit": "Erstellen",
+      "teams": {
+        "url": "Workflow-Webhook-{{general.url}}",
+        "urlHelp": "Füge in Teams den Workflow hinzu, der bei einer Webhook-Anfrage in einen Kanal schreibt, und kopiere seine Adresse. Weitere Infos findest du [link:webhookHelpUrl]hier[/link].",
+        "urlInvalid": "Gib die Adresse eines Teams-Workflows ein. Die älteren Connector-Webhooks funktionieren nicht mehr."
+      },
+      "telegram": {
+        "botToken": "Bot-Token",
+        "botTokenHelp": "Erstelle mit @BotFather einen Bot, um sein Token zu erhalten. Weitere Infos findest du [link:botHelpUrl]hier[/link].",
+        "botTokenInvalid": "Gib ein Token wie 123456789:ABC-def ein",
+        "chatId": "Chat-ID",
+        "chatIdHelp": "Die ID eines Chats oder der @Name eines öffentlichen Kanals. Füge den Bot zuerst dort hinzu. Hänge für ein Thema in einer Gruppe dessen ID an, zum Beispiel -1001234567890:42.",
+        "chatIdInvalid": "Gib eine Zahl oder einen Namen ein, der mit @ beginnt"
+      },
       "template": {
         "description": "Tippe !, um eine Variable einzufügen, zum Beispiel !monitorName.",
         "preview": "Vorschau mit Beispielwerten",
@@ -880,13 +901,19 @@
       "APPRISE": "Apprise",
       "DISCORD": "Discord",
       "EMAIL": "{{general.email}}",
-      "SLACK": "Slack"
+      "NTFY": "ntfy",
+      "SLACK": "Slack",
+      "TEAMS": "Microsoft Teams",
+      "TELEGRAM": "Telegram"
     },
     "senderHint": {
-      "APPRISE": "Erreicht viele weitere Dienste wie Telegram, Teams oder ntfy.",
+      "APPRISE": "Erreicht viele weitere Dienste wie Pushover, Matrix oder PagerDuty.",
       "DISCORD": "Schreibt in einen Kanal deines Discord-Servers.",
       "EMAIL": "Sendet eine E-Mail über deinen eigenen Mailserver.",
-      "SLACK": "Schreibt in einen Kanal deines Slack-Workspace."
+      "NTFY": "Sendet eine Push-Nachricht an dein Handy oder deinen Computer, auch über deinen eigenen ntfy-Server.",
+      "SLACK": "Schreibt in einen Kanal deines Slack-Workspace.",
+      "TEAMS": "Schreibt in einen Kanal oder Chat in Microsoft Teams.",
+      "TELEGRAM": "Sendet eine Nachricht an einen Telegram-Chat, eine Gruppe oder einen Kanal."
     }
   },
   "picker": {

@@ -32,7 +32,10 @@ import org.poweruptime.backend.features.notification.model.SubNotification
 import org.poweruptime.backend.features.notification.notificationMethods.apprise.AppriseNotificationMethodData
 import org.poweruptime.backend.features.notification.notificationMethods.discord.DiscordNotificationMethodData
 import org.poweruptime.backend.features.notification.notificationMethods.email.EmailNotificationMethodData
+import org.poweruptime.backend.features.notification.notificationMethods.ntfy.NtfyNotificationMethodData
 import org.poweruptime.backend.features.notification.notificationMethods.slack.SlackNotificationMethodData
+import org.poweruptime.backend.features.notification.notificationMethods.teams.TeamsNotificationMethodData
+import org.poweruptime.backend.features.notification.notificationMethods.telegram.TelegramNotificationMethodData
 import org.poweruptime.backend.features.profile.EmailChangeToken
 import org.poweruptime.backend.features.statusPage.model.StatusPage
 import org.poweruptime.backend.features.statusPage.model.StatusPageDomainName
@@ -95,7 +98,10 @@ class SchemaHelper(@Value(Config.DATABASE_DDL_AUTO) private val databaseDDLAuto:
         AppriseNotificationMethodData,
         DiscordNotificationMethodData,
         EmailNotificationMethodData,
+        NtfyNotificationMethodData,
         SlackNotificationMethodData,
+        TeamsNotificationMethodData,
+        TelegramNotificationMethodData,
         MFABackupCode,
         CheckResult,
         CheckResultLogEntry,

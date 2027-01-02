@@ -132,8 +132,12 @@ export class NotificationMethodList {
   }
 
   protected readonly types = [
+    {value: 'APPRISE' as const, name: 'Apprise'},
     {value: 'DISCORD' as const, name: 'Discord'},
     {value: 'EMAIL' as const, name: 'Email'},
+    {value: 'TEAMS' as const, name: 'Microsoft Teams'},
+    {value: 'NTFY' as const, name: 'ntfy'},
     {value: 'SLACK' as const, name: 'Slack'},
+    {value: 'TELEGRAM' as const, name: 'Telegram'},
   ];
 }

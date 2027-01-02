@@ -12,7 +12,10 @@ import org.poweruptime.backend.features.mail.EmailSecurity
 import org.poweruptime.backend.features.notification.dto.NotificationMethodResponse
 import org.poweruptime.backend.features.notification.notificationMethods.discord.DiscordNotificationMethodDataRecord
 import org.poweruptime.backend.features.notification.notificationMethods.email.EmailNotificationMethodDataRecord
+import org.poweruptime.backend.features.notification.notificationMethods.ntfy.NtfyNotificationMethodDataRecord
 import org.poweruptime.backend.features.notification.notificationMethods.slack.SlackNotificationMethodDataRecord
+import org.poweruptime.backend.features.notification.notificationMethods.teams.TeamsNotificationMethodDataRecord
+import org.poweruptime.backend.features.notification.notificationMethods.telegram.TelegramNotificationMethodDataRecord
 import org.poweruptime.backend.features.team.dto.TeamResponse
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -43,6 +46,9 @@ class NotificationMethodIntegrationTests(
             cc = null,
             bcc = null,
         ),
+        TelegramNotificationMethodDataRecord(botToken = "123456789:abcdefg_hijklmnop", chatId = "-1001234567890:42"),
+        TeamsNotificationMethodDataRecord(url = "https://test.at/workflows/1/triggers/manual/paths/invoke?sig=abc"),
+        NtfyNotificationMethodDataRecord(serverUrl = "https://ntfy.sh", topic = "alerts", accessToken = null),
     )
 
     @Nested

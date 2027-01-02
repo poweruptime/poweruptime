@@ -93,6 +93,62 @@ export const NotificationMethodEditFormDataService = createInjectable(
       ]),
     });
 
+    const ntfyDataFormGroup = fb.group({
+      ...baseCheckerProperties,
+      serverUrl: [
+        'https://ntfy.sh',
+        [
+          Validators.required,
+          Validators.pattern(Database.NTFY_SERVER_URL_REGEX),
+          Validators.maxLength(Database.MAX_URL_LENGTH),
+        ],
+      ],
+      topic: [
+        '',
+        [
+          Validators.required,
+          Validators.pattern(Database.NTFY_TOPIC_REGEX),
+          Validators.maxLength(Database.MAX_NTFY_TOPIC_LENGTH),
+        ],
+      ],
+      accessToken: [
+        undefined as string | undefined,
+        [Validators.maxLength(Database.MAX_NTFY_ACCESS_TOKEN_LENGTH)],
+      ],
+    });
+
+    const teamsDataFormGroup = fb.group({
+      ...baseCheckerProperties,
+      url: [
+        '',
+        [
+          Validators.required,
+          Validators.pattern(Database.TEAMS_URL_REGEX),
+          Validators.maxLength(Database.MAX_URL_LENGTH),
+        ],
+      ],
+    });
+
+    const telegramDataFormGroup = fb.group({
+      ...baseCheckerProperties,
+      botToken: [
+        '',
+        [
+          Validators.required,
+          Validators.pattern(Database.TELEGRAM_BOT_TOKEN_REGEX),
+          Validators.maxLength(Database.MAX_TELEGRAM_BOT_TOKEN_LENGTH),
+        ],
+      ],
+      chatId: [
+        '',
+        [
+          Validators.required,
+          Validators.pattern(Database.TELEGRAM_CHAT_ID_REGEX),
+          Validators.maxLength(Database.MAX_TELEGRAM_CHAT_ID_LENGTH),
+        ],
+      ],
+    });
+
     const slackDataFormGroup = fb.group({
       ...baseCheckerProperties,
       url: [
@@ -117,7 +173,10 @@ export const NotificationMethodEditFormDataService = createInjectable(
       appriseDataFormGroup,
       discordDataFormGroup,
       emailDataFormGroup,
+      ntfyDataFormGroup,
       slackDataFormGroup,
+      teamsDataFormGroup,
+      telegramDataFormGroup,
       formSenderDataFactory: (type: BackendType['NotificationMethodData']['_type']) => {
         switch (type) {
           case 'APPRISE':
@@ -126,8 +185,14 @@ export const NotificationMethodEditFormDataService = createInjectable(
             return discordDataFormGroup;
           case 'EMAIL':
             return emailDataFormGroup;
+          case 'NTFY':
+            return ntfyDataFormGroup;
           case 'SLACK':
             return slackDataFormGroup;
+          case 'TEAMS':
+            return teamsDataFormGroup;
+          case 'TELEGRAM':
+            return telegramDataFormGroup;
           default:
             throw `Unsupported type "${type}"`;
         }
