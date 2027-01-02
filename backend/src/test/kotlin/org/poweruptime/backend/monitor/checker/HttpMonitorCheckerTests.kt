@@ -1,7 +1,12 @@
 package org.poweruptime.backend.monitor.checker
 
+import com.sun.net.httpserver.HttpsConfigurator
+import com.sun.net.httpserver.HttpsServer
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import org.poweruptime.backend.core.BaseTestWithReusingContainers
 import org.poweruptime.backend.core.ModelFactory
 import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorChecker
@@ -16,12 +21,20 @@ import org.testcontainers.containers.GenericContainer
 import org.testcontainers.containers.wait.strategy.Wait
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.utility.DockerImageName
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.nio.file.Path
+import java.security.KeyStore
 import java.time.Duration
 import java.time.Instant
 import java.util.Locale
+import javax.net.ssl.KeyManagerFactory
+import javax.net.ssl.SSLContext
 
 class HttpMonitorCheckerTests(@Autowired teamSettingService: TeamSettingService) : BaseTestWithReusingContainers() {
     private fun getHttpBinUrl() = "http://localhost:${httpBin.getMappedPort(80)}"
+
+    private fun getExpiredHttpsUrl() = "https://localhost:${expiredHttpsServer.address.port}"
 
     private val httpMonitorChecker = HttpMonitorChecker(teamSettingService)
 
@@ -45,7 +58,7 @@ class HttpMonitorCheckerTests(@Autowired teamSettingService: TeamSettingService)
         .execute(
             ModelFactory.getTestMonitor(MonitorType.HTTP),
             HttpMonitorDataRecord(
-                url = "https://expired.badssl.com/",
+                url = getExpiredHttpsUrl(),
                 method = HttpMonitorDataMethod.GET,
                 contentType = HttpMonitorDataContentType.JSON,
                 allowedStatusCodeRanges = listOf("200 - 299"),
@@ -60,7 +73,7 @@ class HttpMonitorCheckerTests(@Autowired teamSettingService: TeamSettingService)
         .execute(
             ModelFactory.getTestMonitor(MonitorType.HTTP),
             HttpMonitorDataRecord(
-                url = "https://expired.badssl.com/",
+                url = getExpiredHttpsUrl(),
                 method = HttpMonitorDataMethod.GET,
                 contentType = HttpMonitorDataContentType.JSON,
                 ignoreTLS = true,
@@ -452,6 +465,45 @@ class HttpMonitorCheckerTests(@Autowired teamSettingService: TeamSettingService)
     }
 
     companion object {
+        private const val KEYSTORE_PASSWORD = "password"
+
+        private lateinit var expiredHttpsServer: HttpsServer
+
+        /** A local server, because public sites with a broken certificate are not always reachable. */
+        @BeforeAll
+        @JvmStatic
+        fun startExpiredHttpsServer(@TempDir directory: Path) {
+            val keystore = directory.resolve("expired.p12")
+            val keytool = ProcessBuilder(
+                Path.of(System.getProperty("java.home"), "bin", "keytool").toString(),
+                "-genkeypair", "-alias", "expired", "-keyalg", "EC", "-dname", "CN=localhost",
+                "-startdate", "-2d", "-validity", "1",
+                "-keystore", keystore.toString(), "-storetype", "PKCS12", "-storepass", KEYSTORE_PASSWORD,
+            ).inheritIO().start()
+            check(keytool.waitFor() == 0) { "Could not create the certificate" }
+
+            val keyManagers = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply {
+                init(
+                    KeyStore.getInstance(keystore.toFile(), KEYSTORE_PASSWORD.toCharArray()),
+                    KEYSTORE_PASSWORD.toCharArray(),
+                )
+            }
+            val sslContext = SSLContext.getInstance("TLS").apply { init(keyManagers.keyManagers, null, null) }
+
+            expiredHttpsServer = HttpsServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0).apply {
+                httpsConfigurator = HttpsConfigurator(sslContext)
+                createContext("/") {
+                    it.sendResponseHeaders(200, -1)
+                    it.close()
+                }
+                start()
+            }
+        }
+
+        @AfterAll
+        @JvmStatic
+        fun stopExpiredHttpsServer() = expiredHttpsServer.stop(0)
+
         private val httpBinImageName: DockerImageName = DockerImageName.parse("kennethreitz/httpbin:latest")
 
         @Container
