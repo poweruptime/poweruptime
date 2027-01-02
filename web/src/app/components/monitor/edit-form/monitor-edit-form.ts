@@ -388,9 +388,9 @@ export class MonitorEditForm extends AbstractModelEditFormComponent<
   monitor = input(undefined, {
     transform: (it: BackendType['MonitorMaxResponse'] | undefined) => {
       this.isCreating.set(!it);
-      this.monitorEditFormDataService.pushDataFormGroup.controls.pushId.setValue(
-        nanoid(NANO_ID_SMALL_LENGTH),
-      );
+      // Keeps an existing one, otherwise the address of a push monitor would change with every update from the server
+      const {pushId} = this.monitorEditFormDataService.pushDataFormGroup.controls;
+      if (!pushId.value) pushId.setValue(nanoid(NANO_ID_SMALL_LENGTH));
 
       if (!it) {
         return undefined;
@@ -399,7 +399,8 @@ export class MonitorEditForm extends AbstractModelEditFormComponent<
       // Every status change brings the monitor again, which must not undo what the user has chosen
       if (this.serverType !== it.data._type) {
         this.serverType = it.data._type;
-        this.setFormCheckerType(it.data._type);
+        // Puts the right form in place, so that the data below has somewhere to go
+        this.form.controls.type.setValue(it.data._type);
       }
 
       this.changes.sync({
