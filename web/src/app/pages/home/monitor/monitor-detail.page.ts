@@ -261,8 +261,8 @@ export class MonitorDetailPage {
         return {text: data.url, isUrl: true};
       case 'DNS':
         return {text: `${data.type} ${data.host}`, isUrl: false};
-      case 'PING':
-        return {text: `${data.ip}:${data.port}`, isUrl: false};
+      case 'TCP':
+        return {text: `${data.host}:${data.port}`, isUrl: false};
       default:
         return undefined;
     }

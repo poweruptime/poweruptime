@@ -2123,7 +2123,7 @@ export interface components {
       name: string;
       id: string;
       /** @enum {string} */
-      type: 'DNS' | 'HTTP' | 'PING' | 'PUSH' | 'SSL_CERTIFICATE';
+      type: 'DNS' | 'HTTP' | 'TCP' | 'PUSH' | 'SSL_CERTIFICATE';
       /** @enum {string} */
       status: 'UP' | 'DOWN' | 'PENDING' | 'MAINTENANCE' | 'PAUSED';
     };
@@ -2369,13 +2369,13 @@ export interface components {
     };
     MonitorData: {
       /** @enum {string} */
-      _type: 'DNS' | 'HTTP' | 'PING' | 'PUSH' | 'SSL_CERTIFICATE';
+      _type: 'DNS' | 'HTTP' | 'TCP' | 'PUSH' | 'SSL_CERTIFICATE';
     };
-    PingMonitorDataRecord: Omit<
+    TcpMonitorDataRecord: Omit<
       WithRequired<components['schemas']['MonitorData'], '_type'>,
       '_type'
     > & {
-      ip: string;
+      host: string;
       /** Format: int32 */
       port: number;
     } & {
@@ -2383,7 +2383,7 @@ export interface components {
        * @description discriminator enum property added by openapi-typescript
        * @enum {string}
        */
-      _type: 'PING';
+      _type: 'TCP';
     };
     PushMonitorDataRecord: Omit<
       WithRequired<components['schemas']['MonitorData'], '_type'>,
@@ -2430,7 +2430,7 @@ export interface components {
       data:
         | components['schemas']['DnsMonitorDataRecord']
         | components['schemas']['HttpMonitorDataRecord']
-        | components['schemas']['PingMonitorDataRecord']
+        | components['schemas']['TcpMonitorDataRecord']
         | components['schemas']['PushMonitorDataRecord']
         | components['schemas']['SSLCertificateMonitorDataRecord'];
       notificationMethodIds: string[];
@@ -2449,7 +2449,7 @@ export interface components {
       name: string;
       id: string;
       /** @enum {string} */
-      type: 'DNS' | 'HTTP' | 'PING' | 'PUSH' | 'SSL_CERTIFICATE';
+      type: 'DNS' | 'HTTP' | 'TCP' | 'PUSH' | 'SSL_CERTIFICATE';
       /** @enum {string} */
       status: 'UP' | 'DOWN' | 'PENDING' | 'MAINTENANCE' | 'PAUSED';
       team: components['schemas']['TeamMinResponse'];
@@ -2468,7 +2468,7 @@ export interface components {
       data:
         | components['schemas']['DnsMonitorDataRecord']
         | components['schemas']['HttpMonitorDataRecord']
-        | components['schemas']['PingMonitorDataRecord']
+        | components['schemas']['TcpMonitorDataRecord']
         | components['schemas']['PushMonitorDataRecord']
         | components['schemas']['SSLCertificateMonitorDataRecord'];
       statistics: components['schemas']['PublicMonitorStatistics'];
@@ -2729,7 +2729,7 @@ export interface components {
       data:
         | components['schemas']['DnsMonitorDataRecord']
         | components['schemas']['HttpMonitorDataRecord']
-        | components['schemas']['PingMonitorDataRecord']
+        | components['schemas']['TcpMonitorDataRecord']
         | components['schemas']['PushMonitorDataRecord']
         | components['schemas']['SSLCertificateMonitorDataRecord'];
       notificationMethodIds: string[];
@@ -2965,7 +2965,7 @@ export interface components {
       name: string;
       id: string;
       /** @enum {string} */
-      type: 'DNS' | 'HTTP' | 'PING' | 'PUSH' | 'SSL_CERTIFICATE';
+      type: 'DNS' | 'HTTP' | 'TCP' | 'PUSH' | 'SSL_CERTIFICATE';
       /** @enum {string} */
       status: 'UP' | 'DOWN' | 'PENDING' | 'MAINTENANCE' | 'PAUSED';
       oneDayUptime?: string;
@@ -2992,7 +2992,7 @@ export interface components {
       name: string;
       id: string;
       /** @enum {string} */
-      type: 'DNS' | 'HTTP' | 'PING' | 'PUSH' | 'SSL_CERTIFICATE';
+      type: 'DNS' | 'HTTP' | 'TCP' | 'PUSH' | 'SSL_CERTIFICATE';
       /** @enum {string} */
       status: 'UP' | 'DOWN' | 'PENDING' | 'MAINTENANCE' | 'PAUSED';
       description?: string;
@@ -3068,7 +3068,7 @@ export interface components {
       name: string;
       id: string;
       /** @enum {string} */
-      type: 'DNS' | 'HTTP' | 'PING' | 'PUSH' | 'SSL_CERTIFICATE';
+      type: 'DNS' | 'HTTP' | 'TCP' | 'PUSH' | 'SSL_CERTIFICATE';
       /** @enum {string} */
       status: 'UP' | 'DOWN' | 'PENDING' | 'MAINTENANCE' | 'PAUSED';
       team: components['schemas']['TeamMinResponse'];
@@ -3088,7 +3088,7 @@ export interface components {
       name: string;
       id: string;
       /** @enum {string} */
-      type: 'DNS' | 'HTTP' | 'PING' | 'PUSH' | 'SSL_CERTIFICATE';
+      type: 'DNS' | 'HTTP' | 'TCP' | 'PUSH' | 'SSL_CERTIFICATE';
       /** @enum {string} */
       status: 'UP' | 'DOWN' | 'PENDING' | 'MAINTENANCE' | 'PAUSED';
       team: components['schemas']['TeamMinResponse'];
@@ -3107,7 +3107,7 @@ export interface components {
       data:
         | components['schemas']['DnsMonitorDataRecord']
         | components['schemas']['HttpMonitorDataRecord']
-        | components['schemas']['PingMonitorDataRecord']
+        | components['schemas']['TcpMonitorDataRecord']
         | components['schemas']['PushMonitorDataRecord']
         | components['schemas']['SSLCertificateMonitorDataRecord'];
       statistics: components['schemas']['PublicMonitorStatistics'];
@@ -3815,7 +3815,7 @@ export interface operations {
         name?: string;
         enabledNotificationMethodIds?: string[];
         statuses?: ('UP' | 'DOWN' | 'PENDING' | 'MAINTENANCE' | 'PAUSED')[];
-        types?: ('DNS' | 'HTTP' | 'PING' | 'PUSH' | 'SSL_CERTIFICATE')[];
+        types?: ('DNS' | 'HTTP' | 'TCP' | 'PUSH' | 'SSL_CERTIFICATE')[];
         tags?: string[];
         deleted?: boolean;
       };

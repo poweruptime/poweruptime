@@ -30,7 +30,7 @@ export const MonitorEditFormDataService = createInjectable(
           Validators.required,
           Validators.minLength(Database.MIN_DOMAIN_LENGTH),
           Validators.maxLength(Database.MAX_DOMAIN_LENGTH),
-          Validators.pattern(Database.DOMAIN_REGEX),
+          Validators.pattern(Database.HOST_REGEX),
         ],
       ],
       server: [
@@ -121,15 +121,15 @@ export const MonitorEditFormDataService = createInjectable(
         }
       });
 
-    const pingDataFormGroup = fb.group({
+    const tcpDataFormGroup = fb.group({
       ...baseCheckerProperties,
-      ip: [
+      host: [
         '',
         [
           Validators.required,
-          Validators.minLength(Database.MIN_IPV4_LENGTH),
-          Validators.maxLength(Database.MAX_IPV4_LENGTH),
-          Validators.pattern(Database.IPV4_REGEX),
+          Validators.minLength(Database.MIN_HOST_LENGTH),
+          Validators.maxLength(Database.MAX_HOST_LENGTH),
+          Validators.pattern(Database.HOST_REGEX),
         ],
       ],
       port: [
@@ -172,7 +172,7 @@ export const MonitorEditFormDataService = createInjectable(
     return {
       dnsDataFormGroup,
       httpDataFormGroup,
-      pingDataFormGroup,
+      tcpDataFormGroup,
       pushDataFormGroup,
       sslCertificateDataFormGroup,
       formCheckerFactory: (type: BackendType['MonitorData']['_type']) => {
@@ -181,8 +181,8 @@ export const MonitorEditFormDataService = createInjectable(
             return dnsDataFormGroup;
           case 'HTTP':
             return httpDataFormGroup;
-          case 'PING':
-            return pingDataFormGroup;
+          case 'TCP':
+            return tcpDataFormGroup;
           case 'PUSH':
             return pushDataFormGroup;
           case 'SSL_CERTIFICATE':

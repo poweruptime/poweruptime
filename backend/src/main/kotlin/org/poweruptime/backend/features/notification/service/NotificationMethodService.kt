@@ -260,7 +260,7 @@ private fun NotificationMethodRecord.getTestSubNotification():
         deleted = null,
         name = monitorName,
         teamId = team.id,
-        type = MonitorType.PING,
+        type = MonitorType.TCP,
         testIntervalSeconds = 30,
         upsideDown = false,
         retries = 3,

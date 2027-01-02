@@ -4,9 +4,9 @@ import {MonitorDataType} from '@app/api';
 
 import {MonitorEditFormDnsData} from './monitor-edit-form-dns-data';
 import {MonitorEditFormHttpData} from './monitor-edit-form-http-data';
-import {MonitorEditFormPingData} from './monitor-edit-form-ping-data';
 import {MonitorEditFormPushData} from './monitor-edit-form-push-data';
 import {MonitorEditFormSSLCertificateData} from './monitor-edit-form-ssl-certificate-data';
+import {MonitorEditFormTcpData} from './monitor-edit-form-tcp-data';
 
 /** What a monitor of this type looks at */
 @Component({
@@ -15,8 +15,8 @@ import {MonitorEditFormSSLCertificateData} from './monitor-edit-form-ssl-certifi
       @case ('HTTP') {
         <pu-monitor-edit-form-http-data />
       }
-      @case ('PING') {
-        <pu-monitor-edit-form-ping-data />
+      @case ('TCP') {
+        <pu-monitor-edit-form-tcp-data />
       }
       @case ('DNS') {
         <pu-monitor-edit-form-dns-data />
@@ -34,7 +34,7 @@ import {MonitorEditFormSSLCertificateData} from './monitor-edit-form-ssl-certifi
   imports: [
     MonitorEditFormDnsData,
     MonitorEditFormHttpData,
-    MonitorEditFormPingData,
+    MonitorEditFormTcpData,
     MonitorEditFormPushData,
     MonitorEditFormSSLCertificateData,
   ],

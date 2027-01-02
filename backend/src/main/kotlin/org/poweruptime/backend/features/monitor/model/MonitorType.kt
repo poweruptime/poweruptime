@@ -5,7 +5,7 @@ import org.poweruptime.backend.core.models.ADatabaseEnumConvertable
 object MonitorTypes {
     const val DNS = "DNS"
     const val HTTP = "HTTP"
-    const val PING = "PING"
+    const val TCP = "TCP"
     const val PUSH = "PUSH"
     const val SSL_CERTIFICATE = "SSL_CERTIFICATE"
 }
@@ -17,8 +17,8 @@ enum class MonitorType : ADatabaseEnumConvertable {
     HTTP {
         override val code = MonitorTypes.HTTP
     },
-    PING {
-        override val code = MonitorTypes.PING
+    TCP {
+        override val code = MonitorTypes.TCP
     },
     PUSH {
         override val code = MonitorTypes.PUSH

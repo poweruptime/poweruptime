@@ -183,6 +183,17 @@ databaseChangeLog:
             splitStatements: true
             stripComments: true
   - changeSet:
+      id: 14
+      author: Claude
+      changes:
+        - sqlFile:
+            dbms: postgresql
+            encoding: utf8
+            path: changelog/scripts/14-monitor-types.sql
+            relativeToChangelogFile: true
+            splitStatements: true
+            stripComments: true
+  - changeSet:
       id: 15
       author: Claude
       changes:

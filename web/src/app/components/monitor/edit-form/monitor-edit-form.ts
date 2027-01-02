@@ -49,10 +49,10 @@ import {
 
 /**
  * The most common types first.
- * t(monitor.typeHint.HTTP, monitor.typeHint.PING, monitor.typeHint.SSL_CERTIFICATE, monitor.typeHint.DNS,
+ * t(monitor.typeHint.HTTP, monitor.typeHint.TCP, monitor.typeHint.SSL_CERTIFICATE, monitor.typeHint.DNS,
  * monitor.typeHint.PUSH)
  */
-const types = (['HTTP', 'PING', 'SSL_CERTIFICATE', 'DNS', 'PUSH'] satisfies MonitorDataType[]).map(
+const types = (['HTTP', 'TCP', 'SSL_CERTIFICATE', 'DNS', 'PUSH'] satisfies MonitorDataType[]).map(
   (value) => ({value, label: `monitor.checker.${value}`, hint: `monitor.typeHint.${value}`}),
 );
 

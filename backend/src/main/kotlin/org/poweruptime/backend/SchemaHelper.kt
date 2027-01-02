@@ -17,7 +17,7 @@ import org.poweruptime.backend.features.info.instanceSetting.InstanceSetting
 import org.poweruptime.backend.features.info.versionChecker.VersionCheckMail
 import org.poweruptime.backend.features.monitor.checkers.dns.DnsMonitorData
 import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorData
-import org.poweruptime.backend.features.monitor.checkers.ping.PingMonitorData
+import org.poweruptime.backend.features.monitor.checkers.tcp.TcpMonitorData
 import org.poweruptime.backend.features.monitor.checkers.push.PushMonitorCheckerEntry
 import org.poweruptime.backend.features.monitor.checkers.push.PushMonitorData
 import org.poweruptime.backend.features.monitor.checkers.ssl.SSLCertificateMonitorData
@@ -92,7 +92,7 @@ class SchemaHelper(@Value(Config.DATABASE_DDL_AUTO) private val databaseDDLAuto:
         Monitor,
         DnsMonitorData,
         HttpMonitorData,
-        PingMonitorData,
+        TcpMonitorData,
         PushMonitorData,
         SSLCertificateMonitorData,
         PushMonitorCheckerEntry,

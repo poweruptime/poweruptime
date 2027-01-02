@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonSubTypes
 import com.fasterxml.jackson.annotation.JsonTypeInfo
 import org.poweruptime.backend.features.monitor.checkers.dns.DnsMonitorDataRecord
 import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorDataRecord
-import org.poweruptime.backend.features.monitor.checkers.ping.PingMonitorDataRecord
+import org.poweruptime.backend.features.monitor.checkers.tcp.TcpMonitorDataRecord
 import org.poweruptime.backend.features.monitor.checkers.push.PushMonitorDataRecord
 import org.poweruptime.backend.features.monitor.checkers.ssl.SSLCertificateMonitorDataRecord
 import org.poweruptime.backend.features.monitor.model.MonitorType
@@ -19,7 +19,7 @@ import org.poweruptime.backend.features.monitor.model.MonitorTypes
 @JsonSubTypes(
     JsonSubTypes.Type(value = DnsMonitorDataRecord::class, name = MonitorTypes.DNS),
     JsonSubTypes.Type(value = HttpMonitorDataRecord::class, name = MonitorTypes.HTTP),
-    JsonSubTypes.Type(value = PingMonitorDataRecord::class, name = MonitorTypes.PING),
+    JsonSubTypes.Type(value = TcpMonitorDataRecord::class, name = MonitorTypes.TCP),
     JsonSubTypes.Type(value = PushMonitorDataRecord::class, name = MonitorTypes.PUSH),
     JsonSubTypes.Type(value = SSLCertificateMonitorDataRecord::class, name = MonitorTypes.SSL_CERTIFICATE),
 )

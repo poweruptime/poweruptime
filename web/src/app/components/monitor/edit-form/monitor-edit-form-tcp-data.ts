@@ -11,11 +11,11 @@ import {MonitorEditFormDataService} from './monitor-edit-form-data.service';
 
 @Component({
   template: `
-    <div class="grid gap-6 sm:grid-cols-[minmax(0,1fr)_9rem]" [formGroup]="pingDataFormGroup">
+    <div class="grid gap-6 sm:grid-cols-[minmax(0,1fr)_9rem]" [formGroup]="tcpDataFormGroup">
       <hlm-field>
-        <label for="ip" hlmFieldLabel>{{ 'general.ipAddress' | transloco }}</label>
-        <input id="ip" formControlName="ip" hlmInput placeholder="1.1.1.1" type="text" />
-        <pu-field-errors pattern="form.validation.ipv4" />
+        <label for="host" hlmFieldLabel>{{ 'general.host' | transloco }}</label>
+        <input id="host" formControlName="host" hlmInput placeholder="db.example.com" type="text" />
+        <pu-field-errors pattern="form.validation.host" />
       </hlm-field>
       <hlm-field>
         <label for="port" hlmFieldLabel>{{ 'general.port' | transloco }}</label>
@@ -24,10 +24,10 @@ import {MonitorEditFormDataService} from './monitor-edit-form-data.service';
       </hlm-field>
     </div>
   `,
-  selector: 'pu-monitor-edit-form-ping-data',
+  selector: 'pu-monitor-edit-form-tcp-data',
   imports: [ReactiveFormsModule, TranslocoPipe, FieldErrors, HlmInputImports, HlmFieldImports],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MonitorEditFormPingData {
-  protected readonly pingDataFormGroup = inject(MonitorEditFormDataService).pingDataFormGroup;
+export class MonitorEditFormTcpData {
+  protected readonly tcpDataFormGroup = inject(MonitorEditFormDataService).tcpDataFormGroup;
 }

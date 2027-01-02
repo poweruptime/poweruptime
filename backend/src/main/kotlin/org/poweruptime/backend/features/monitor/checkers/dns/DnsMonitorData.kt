@@ -68,7 +68,7 @@ data class DnsMonitorDataRecord(
         min = Database.MIN_DOMAIN_LENGTH,
         max = Database.MAX_DOMAIN_LENGTH,
     )
-    @get:Pattern(regexp = Database.DOMAIN_REGEX)
+    @get:Pattern(regexp = Database.HOST_REGEX)
     val host: String,
     @get:NotBlank
     @get:Size(

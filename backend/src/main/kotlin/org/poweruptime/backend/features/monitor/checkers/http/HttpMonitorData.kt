@@ -107,7 +107,7 @@ object HttpMonitorData : MonitorDataTable(MonitorType.HTTP) {
 data class HttpMonitorDataRecord(
     @get:NotBlank
     @get:Size(min = Database.MIN_URL_LENGTH, max = Database.MAX_URL_LENGTH)
-    @get:Pattern(regexp = Database.URL_REGEX)
+    @get:Pattern(regexp = Database.LENIENT_URL_REGEX)
     val url: String,
     @get:NotNull
     val method: HttpMonitorDataMethod,

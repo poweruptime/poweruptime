@@ -67,6 +67,9 @@ object Database {
 
     const val URL_REGEX = """^(https?|ftp|file)://[-a-zA-Z0-9+&@#/%?=~_|!:,.;]*[-a-zA-Z0-9+&@#/%=~_|]"""
 
+    /** Also allows characters that browsers and servers accept unescaped, such as `$`, `(` or `'` */
+    const val LENIENT_URL_REGEX = "$URL_REGEX.*"
+
     /** Apprise has its own scheme for every service, such as tgram:// or ntfys:// */
     const val APPRISE_URL_REGEX = """^[a-zA-Z0-9][a-zA-Z0-9+.-]*://\S*$"""
 
@@ -101,6 +104,15 @@ object Database {
     const val IPV4_REGEX = """^((25[0-5]|(2[0-4]|1\d|[1-9]|)\d)\.?\b){4}$"""
     const val MIN_IPV4_LENGTH = 1
     const val MAX_IPV4_LENGTH = 15
+
+    /** A host name, which may be a single label such as the name of a container, an IPv4 or an IPv6 address */
+    const val HOST_REGEX =
+        """^(?:(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?!$)|$)){4}""" +
+            """|(?=.*:.*:)[0-9a-fA-F:]+(?:(?:\d{1,3}\.){3}\d{1,3})?""" +
+            """|(?!(?:.*\.)?\d+\.?$)[a-zA-Z0-9_](?:[a-zA-Z0-9_-]{0,61}[a-zA-Z0-9_])?""" +
+            """(?:\.[a-zA-Z0-9_](?:[a-zA-Z0-9_-]{0,61}[a-zA-Z0-9_])?)*\.?)$"""
+    const val MIN_HOST_LENGTH = 1
+    const val MAX_HOST_LENGTH = 253
 
     const val MIN_PORT = 1L
     const val MAX_PORT = 65535L

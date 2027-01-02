@@ -14,7 +14,7 @@ import {SearchInput} from '../search-input';
 import {Status} from './monitor-status';
 import {StatusFilter} from './status-filter';
 
-const TYPES: MonitorDataType[] = ['HTTP', 'PING', 'DNS', 'PUSH', 'SSL_CERTIFICATE'];
+const TYPES: MonitorDataType[] = ['HTTP', 'TCP', 'DNS', 'PUSH', 'SSL_CERTIFICATE'];
 
 /** Search and status are always visible, the less common filters are in a popover. Put the main action inside */
 @Component({

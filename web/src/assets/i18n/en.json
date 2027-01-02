@@ -162,6 +162,7 @@
       "domain": "Enter a valid domain",
       "email": "Enter a valid {{general.emailAddress}}",
       "file": "Invalid file format.",
+      "host": "Enter a valid host name or IP address",
       "integer": "Only whole numbers are allowed",
       "ipv4": "Enter a valid IPV4 Address",
       "max": "Enter a value of no more than {{max}}",
@@ -237,7 +238,6 @@
     "instance": "Instance",
     "invite": "Invite",
     "invites": "Invites",
-    "ipAddress": "IP-Address",
     "language": "Language",
     "latest": "Latest",
     "loading": "Loading...",
@@ -574,9 +574,9 @@
     "checker": {
       "DNS": "DNS",
       "HTTP": "HTTP",
-      "PING": "Ping (Port)",
       "PUSH": "Push",
-      "SSL_CERTIFICATE": "SSL Certificate"
+      "SSL_CERTIFICATE": "SSL Certificate",
+      "TCP": "TCP port"
     },
     "cloneSuccess": "Successfully cloned the {{general.monitor}}",
     "delete": {
@@ -746,9 +746,9 @@
     "typeHint": {
       "DNS": "Looks up a domain and compares the records.",
       "HTTP": "Requests a website or an API and checks the answer.",
-      "PING": "Checks whether a port of a server can be reached.",
       "PUSH": "Waits for a signal from your script or cron job.",
-      "SSL_CERTIFICATE": "Warns you before a certificate expires."
+      "SSL_CERTIFICATE": "Warns you before a certificate expires.",
+      "TCP": "Checks whether a port of a server can be reached."
     }
   },
   "nav": {

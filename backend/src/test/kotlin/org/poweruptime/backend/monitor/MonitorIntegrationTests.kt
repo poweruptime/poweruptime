@@ -15,7 +15,7 @@ import org.poweruptime.backend.features.monitor.checkers.dns.DnsMonitorDataType
 import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorDataContentType
 import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorDataMethod
 import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorDataRecord
-import org.poweruptime.backend.features.monitor.checkers.ping.PingMonitorDataRecord
+import org.poweruptime.backend.features.monitor.checkers.tcp.TcpMonitorDataRecord
 import org.poweruptime.backend.features.monitor.checkers.push.PushMonitorDataRecord
 import org.poweruptime.backend.features.monitor.checkers.ssl.SSLCertificateMonitorDataRecord
 import org.poweruptime.backend.features.monitor.dto.MonitorFullResponse
@@ -51,8 +51,8 @@ class MonitorIntegrationTests(
             ignoreTLS = true,
             allowedStatusCodeRanges = listOf("200 - 299"),
         ),
-        PingMonitorDataRecord(
-            ip = "1.1.1.1",
+        TcpMonitorDataRecord(
+            host = "1.1.1.1",
             port = 80,
         ),
         PushMonitorDataRecord(

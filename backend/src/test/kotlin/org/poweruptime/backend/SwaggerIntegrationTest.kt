@@ -96,9 +96,9 @@ class SwaggerEnabledIntegrationTest(@Autowired private val mockMvc: MockMvc) : B
             mapOf(
                 "DNS" to "#/components/schemas/DnsMonitorDataRecord",
                 "HTTP" to "#/components/schemas/HttpMonitorDataRecord",
-                "PING" to "#/components/schemas/PingMonitorDataRecord",
                 "PUSH" to "#/components/schemas/PushMonitorDataRecord",
                 "SSL_CERTIFICATE" to "#/components/schemas/SSLCertificateMonitorDataRecord",
+                "TCP" to "#/components/schemas/TcpMonitorDataRecord",
             ),
         )
         assertThat(mappings["NotificationMethodData"]).isEqualTo(

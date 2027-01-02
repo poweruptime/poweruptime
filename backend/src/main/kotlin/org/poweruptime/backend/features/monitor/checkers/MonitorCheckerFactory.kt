@@ -2,7 +2,7 @@ package org.poweruptime.backend.features.monitor.checkers
 
 import org.poweruptime.backend.features.monitor.checkers.dns.DnsMonitorChecker
 import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorChecker
-import org.poweruptime.backend.features.monitor.checkers.ping.PingMonitorChecker
+import org.poweruptime.backend.features.monitor.checkers.tcp.TcpMonitorChecker
 import org.poweruptime.backend.features.monitor.checkers.push.PushMonitorChecker
 import org.poweruptime.backend.features.monitor.checkers.ssl.SSLCertificateMonitorChecker
 import org.poweruptime.backend.features.monitor.domain.PushMonitorCheckerEntryRepository
@@ -16,7 +16,7 @@ class MonitorCheckerFactory(teamSettingService: TeamSettingService, val monitorD
     private val checkers = listOf(
         DnsMonitorChecker(),
         HttpMonitorChecker(teamSettingService),
-        PingMonitorChecker(),
+        TcpMonitorChecker(),
         PushMonitorChecker(
             pushMonitorCheckerEntryRepository = PushMonitorCheckerEntryRepository(),
             teamSettingService,

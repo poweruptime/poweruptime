@@ -9,7 +9,7 @@ export type MonitorDataType = BackendType['MonitorData']['_type'];
 /**
  * t(monitor.checker.DNS)
  * t(monitor.checker.HTTP)
- * t(monitor.checker.PING)
+ * t(monitor.checker.TCP)
  * t(monitor.checker.PUSH)
  * t(monitor.checker.SSL_CERTIFICATE)
  */
@@ -23,8 +23,8 @@ export const MONITOR_CHECKER_DATA_TYPES = [
     value: 'HTTP',
   },
   {
-    label: 'monitor.checker.PING',
-    value: 'PING',
+    label: 'monitor.checker.TCP',
+    value: 'TCP',
   },
   {
     label: 'monitor.checker.PUSH',
@@ -171,6 +171,12 @@ export class Database {
   static readonly MIN_IPV4_LENGTH: number = 1;
   static readonly MAX_IPV4_LENGTH: number = 15;
   static readonly IPV4_REGEX = /^((25[0-5]|(2[0-4]|1\d|[1-9]|)\d)\.?\b){4}$/;
+
+  /** A host name, which may be a single label such as the name of a container, an IPv4 or an IPv6 address */
+  static readonly HOST_REGEX =
+    /^(?:(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?!$)|$)){4}|(?=.*:.*:)[0-9a-fA-F:]+(?:(?:\d{1,3}\.){3}\d{1,3})?|(?!(?:.*\.)?\d+\.?$)[a-zA-Z0-9_](?:[a-zA-Z0-9_-]{0,61}[a-zA-Z0-9_])?(?:\.[a-zA-Z0-9_](?:[a-zA-Z0-9_-]{0,61}[a-zA-Z0-9_])?)*\.?)$/;
+  static readonly MIN_HOST_LENGTH: number = 1;
+  static readonly MAX_HOST_LENGTH: number = 253;
 
   static readonly MIN_PORT: number = 1;
   static readonly MAX_PORT: number = 65535;

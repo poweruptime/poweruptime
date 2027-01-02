@@ -18,7 +18,7 @@ async function prepare(page: Page, name: string, others = 0) {
         name: monitorName,
         testIntervalSeconds: 3600,
         upsideDown: false,
-        data: {_type: 'PING', ip: '127.0.0.1', port: 80},
+        data: {_type: 'TCP', host: '127.0.0.1', port: 80},
         notificationMethodIds: [],
         tags: [],
       },

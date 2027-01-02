@@ -162,6 +162,7 @@
       "domain": "Gib eine gültige Domain ein",
       "email": "Gib eine gültige {{general.emailAddress}} ein",
       "file": "Ungültiges Dateiformat.",
+      "host": "Gib einen gültigen Hostnamen oder eine gültige IP-Adresse ein",
       "integer": "Nur ganze Zahlen erlaubt",
       "ipv4": "Gib eine gültige IPv4-Adresse ein",
       "max": "Maximal {{max}} Zeichen",
@@ -237,7 +238,6 @@
     "instance": "Instanz",
     "invite": "Einladen",
     "invites": "Einladungen",
-    "ipAddress": "IP-Adresse",
     "language": "Sprache",
     "latest": "Neueste",
     "loading": "Laden …",
@@ -572,9 +572,9 @@
     "checker": {
       "DNS": "DNS",
       "HTTP": "HTTP",
-      "PING": "Ping (Port)",
       "PUSH": "Push",
-      "SSL_CERTIFICATE": "SSL-Zertifikat"
+      "SSL_CERTIFICATE": "SSL-Zertifikat",
+      "TCP": "TCP-Port"
     },
     "cloneSuccess": "{{general.monitor}} erfolgreich geklont",
     "delete": {
@@ -746,9 +746,9 @@
     "typeHint": {
       "DNS": "Fragt eine Domain ab und vergleicht die Einträge.",
       "HTTP": "Ruft eine Website oder API auf und prüft die Antwort.",
-      "PING": "Prüft, ob ein Port eines Servers erreichbar ist.",
       "PUSH": "Wartet auf ein Signal deines Skripts oder Cronjobs.",
-      "SSL_CERTIFICATE": "Warnt dich, bevor ein Zertifikat abläuft."
+      "SSL_CERTIFICATE": "Warnt dich, bevor ein Zertifikat abläuft.",
+      "TCP": "Prüft, ob ein Port eines Servers erreichbar ist."
     }
   },
   "nav": {
