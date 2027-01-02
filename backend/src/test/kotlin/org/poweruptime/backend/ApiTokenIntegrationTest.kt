@@ -278,6 +278,29 @@ class ApiTokenIntegrationTest(
 
     @Test
     @ClearInitDatabase
+    fun `latest check results need their own scope and stay in the team of the token, also for system admins`() {
+        transaction {
+            CheckResult.insert {
+                it[monitorId] =
+                    Monitor.selectAll().where { Monitor.publicId eq TEAM_2_MONITOR }.single()[Monitor.id].value
+                it[status] = MonitorStatus.UP
+            }
+            User.update({ User.publicId eq MockUsers.USER1 }) { it[role] = SystemRole.ADMIN }
+        }
+        val url = "/v1/check-result/latest?monitorIds=$TEAM_1_MONITOR,$TEAM_2_MONITOR&size=1"
+
+        call(url, token(ApiTokenScope.CHECK_RESULT_READ)).andExpect {
+            status { isOk() }
+            jsonPath("$[*].monitorId", contains(TEAM_1_MONITOR))
+        }
+        call(url, token(ApiTokenScope.MONITOR_READ)).andExpect {
+            status { isForbidden() }
+            jsonPath("$.codeName") { value("API_TOKEN_SCOPE_MISSING") }
+        }
+    }
+
+    @Test
+    @ClearInitDatabase
     fun `read scope can not write`() {
         call("/v1/monitor/$TEAM_1_MONITOR/pause", token(ApiTokenScope.MONITOR_READ), HttpMethod.PUT)
             .andExpect { status { isForbidden() } }

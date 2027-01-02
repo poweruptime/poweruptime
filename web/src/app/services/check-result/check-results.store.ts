@@ -91,10 +91,13 @@ export const CheckResultsStore = signalStore(
     monitorId: string | undefined;
     teamId: string | undefined;
     showDuplicates: boolean;
+    /** Page of the rows, which is the previous one until the requested page is there */
+    shownPage: number;
   }>({
     monitorId: undefined,
     teamId: undefined,
     showDuplicates: true,
+    shownPage: 0,
   }),
   withRequestStatus(),
   withEntities<CheckResult>(),
@@ -141,7 +144,7 @@ export const CheckResultsStore = signalStore(
             );
             // The backend decides which result refills the page or where the moved row belongs.
             if (!matches || sortKeyChanged(existing, checkResult, store.sortBy())) refresh$.next();
-          } else if (isLivePage() && matchesQuery(checkResult, query)) {
+          } else if (isLivePage() && store.shownPage() === 0 && matchesQuery(checkResult, query)) {
             if (query.hasNotification === undefined) {
               patchState(
                 store,
@@ -181,6 +184,7 @@ export const CheckResultsStore = signalStore(
             patchState(store, setPending(), isOtherPage ? {} : removeAllEntities(), {
               monitorId: query.monitorId,
               teamId: query.teamId,
+              shownPage: isOtherPage ? store.shownPage() : query.page,
             });
           }),
           switchMap((query) =>
@@ -214,12 +218,20 @@ export const CheckResultsStore = signalStore(
                           setAllEntities(results),
                           setTotalElements(response.numberOfItems),
                           setFulfilled(),
+                          {shownPage: query.page},
                         );
                         // Pushes from here on are newer than this snapshot. A failed or cancelled request
                         // keeps the map, so the next request still reconciles them.
                         if (pendingUpdates === updates) pendingUpdates = undefined;
                       },
-                      error: (error) => patchState(store, setError(error)),
+                      error: (error) =>
+                        patchState(
+                          store,
+                          setError(error),
+                          // Rows of another page would look like the requested one
+                          store.shownPage() === query.page ? {} : removeAllEntities(),
+                          {shownPage: query.page},
+                        ),
                     }),
                   );
                 }),

@@ -81,7 +81,7 @@ fun CheckResult.findLatestByMonitorPublicIds(
 ): Map<String, List<CheckResultRecord>> {
     val latest = selectAll()
         .where { Monitor.id eq monitorId }
-        .orderBy(createdAt, SortOrder.DESC)
+        .orderBy(createdAt to SortOrder.DESC, id to SortOrder.DESC)
         .limit(limit)
         .alias("latest")
 
@@ -92,6 +92,7 @@ fun CheckResult.findLatestByMonitorPublicIds(
         .orderBy(
             latest[monitorId] to SortOrder.ASC,
             latest[createdAt] to SortOrder.DESC,
+            latest[id] to SortOrder.DESC,
         ).groupBy({ it[Monitor.publicId] }) {
             rowToCheckResultRecord(it, latest)
         }

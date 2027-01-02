@@ -18,6 +18,7 @@ export const PushService = createInjectable(() => {
   const authStore = inject(AuthStore);
   const reconnected = new Subject<void>();
   let wasConnected = false;
+  let hasFailed = false;
 
   const sse$ = toObservable(authStore.accessToken).pipe(
     switchMap((accessToken) =>
@@ -36,9 +37,10 @@ export const PushService = createInjectable(() => {
             },
             ['message'],
             () => {
-              if (wasConnected) reconnected.next();
+              if (wasConnected || hasFailed) reconnected.next();
               wasConnected = true;
             },
+            () => (hasFailed = true),
           ).pipe(retry({delay: 3000}))
         : EMPTY,
     ),
@@ -48,7 +50,7 @@ export const PushService = createInjectable(() => {
   );
 
   return {
-    /** Not for the first connection, because the data of the page is loaded at the same time */
+    /** Pushes may have been missed. Not if the first try connects, the page loads its data at the same time */
     reconnected$: reconnected.asObservable(),
     checkResults$: sse$.pipe(
       filter((it) => it.type === 'CHECK_RESULT'),

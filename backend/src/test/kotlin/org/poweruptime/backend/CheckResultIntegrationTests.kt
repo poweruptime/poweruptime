@@ -19,13 +19,16 @@ private const val TEAM_2_MONITOR = "pbP9gekfhG44"
 
 class CheckResultIntegrationTests(@Autowired val mockMvc: MockMvc, @Autowired val monitorService: MonitorService) :
     BaseTestWithReusingContainers() {
-    private fun insertCheck(publicMonitorId: String, secondsFromNow: Long, pingMs: Long) {
+    private fun insertCheck(publicMonitorId: String, secondsFromNow: Long, pingMs: Long) =
+        insertCheck(publicMonitorId, Instant.now().plusSeconds(secondsFromNow), pingMs)
+
+    private fun insertCheck(publicMonitorId: String, createdAt: Instant, pingMs: Long) {
         val monitorId = monitorService.getByPublicId(publicMonitorId).id
         transaction {
             CheckResult.insert {
                 it[CheckResult.monitorId] = monitorId
                 it[status] = MonitorStatus.UP
-                it[createdAt] = Instant.now().plusSeconds(secondsFromNow)
+                it[CheckResult.createdAt] = createdAt
                 it[CheckResult.pingMs] = pingMs
             }
         }
@@ -54,6 +57,19 @@ class CheckResultIntegrationTests(@Autowired val mockMvc: MockMvc, @Autowired va
             jsonPath("$.length()") { value(2) }
             jsonPath("$[?(@.monitorId == '$TEAM_1_MONITOR')].checkResults[*].pingMs", contains(3, 2))
             jsonPath("$[?(@.monitorId == '$TEAM_1_OTHER_MONITOR')].checkResults[0].pingMs") { value(9) }
+        }
+    }
+
+    @Test
+    @MockUser
+    @ClearInitDatabase
+    fun `latest prefers the check that was saved last if they were created at the same time`() {
+        val createdAt = Instant.now().plusSeconds(60)
+        (1L..3L).forEach { insertCheck(TEAM_1_MONITOR, createdAt, pingMs = it) }
+
+        latest(TEAM_1_MONITOR).andExpect {
+            status { isOk() }
+            jsonPath("$[0].checkResults[*].pingMs", contains(3, 2))
         }
     }
 

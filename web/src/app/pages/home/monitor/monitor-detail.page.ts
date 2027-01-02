@@ -17,7 +17,13 @@ import {CheckResultList, MonitorStatus, NotificationList} from '@app/components/
 import {MonitorDetail} from '@app/components/monitor/detail';
 import {IsTeamAdmin} from '@app/directives';
 import {DurationPipe, MonitorCheckerDataValueLabelPipe} from '@app/pipes';
-import {InfiniteMonitorsStore, MonitorActionStore, MonitorDetailStore} from '@app/services';
+import {
+  InfiniteMonitorsStore,
+  MonitorActionStore,
+  MonitorDetailStore,
+  MonitorsSearchStore,
+  MonitorsStore,
+} from '@app/services';
 import {injectBreadcrumbName} from '@app/services/breadcrumb.service';
 
 import {MonitorEditPage} from './monitor-edit.page';
@@ -74,9 +80,11 @@ import {MonitorEditPage} from './monitor-edit.page';
               </div>
             </div>
 
+            <!-- Details that are still loading could bring back the status from before the click -->
             <div *isTeamAdmin hlmButtonGroup>
               @if (monitor.status === 'PAUSED') {
                 <button
+                  [disabled]="!details"
                   (click)="monitorActionStore.start(_monitorId)"
                   variant="outline"
                   hlmBtn
@@ -86,6 +94,7 @@ import {MonitorEditPage} from './monitor-edit.page';
                 </button>
               } @else {
                 <button
+                  [disabled]="!details"
                   (click)="monitorActionStore.pause(_monitorId)"
                   hlmBtn
                   variant="outline"
@@ -225,12 +234,18 @@ export class MonitorDetailPage {
 
   protected readonly monitorDetailStore = inject(MonitorDetailStore);
   protected readonly monitorActionStore = inject(MonitorActionStore);
-  private readonly monitorsStore = inject(InfiniteMonitorsStore);
+  /** Search results, the list next to it, or the table it was opened from on a phone */
+  private readonly listStores = [
+    inject(MonitorsSearchStore, {optional: true}),
+    inject(MonitorsStore, {optional: true}),
+    inject(InfiniteMonitorsStore),
+  ];
 
-  /** The list next to it already knows the name and the status while the details are loading */
-  protected readonly listedMonitor = computed(
-    (): BackendType['MonitorResponse'] | undefined =>
-      this.monitorsStore.entityMap()[this.monitorId()],
+  /** The list already knows the name and the status while the details are loading */
+  protected readonly listedMonitor = computed((): BackendType['MonitorResponse'] | undefined =>
+    this.listStores
+      .map((store) => store?.entityMap()[this.monitorId()])
+      .find((monitor) => monitor !== undefined),
   );
 
   readonly tab = linkedQueryParam<string>('tab', {

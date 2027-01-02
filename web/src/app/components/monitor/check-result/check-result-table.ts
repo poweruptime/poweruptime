@@ -217,7 +217,7 @@ export class CheckResultTable {
 
   protected readonly durations = computed(() => {
     const results = this.checkResultsStore.entities();
-    const isFirstPage = this.checkResultsStore.page() === 0;
+    const isFirstPage = this.checkResultsStore.shownPage() === 0;
     return new Map(
       results.map(({id, createdAt}, index) => {
         const next = results[index - 1]?.createdAt;

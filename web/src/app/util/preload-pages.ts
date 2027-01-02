@@ -2,7 +2,7 @@ import {isPlatformBrowser} from '@angular/common';
 import {ApplicationRef, Injectable, PLATFORM_ID, inject} from '@angular/core';
 import {PreloadingStrategy, Route} from '@angular/router';
 
-import {Observable, catchError, defer, firstValueFrom, from, of} from 'rxjs';
+import {Observable, catchError, defer, from, lastValueFrom, of} from 'rxjs';
 
 import {AuthStore} from '@app/services';
 
@@ -33,8 +33,14 @@ export class PreloadPages implements PreloadingStrategy {
       this.queue = this.queue
         .then(() => this.application.whenStable())
         .then(() => idle())
-        // The click on the page tries it again
-        .then(() => firstValueFrom(load().pipe(catchError(() => of(null))), {defaultValue: null}));
+        .then(() => {
+          // The click on the page tries it again
+          const loaded = lastValueFrom(load().pipe(catchError(() => of(null))), {
+            defaultValue: null,
+          });
+          // It also loads the children, which line up behind it, so waiting for it would never end
+          return route.loadChildren ? null : loaded;
+        });
       return from(this.queue);
     });
   }
