@@ -121,7 +121,7 @@ class AppriseSender(
         .convert(body)
 
     private fun mapStatusToNotificationType(status: MonitorStatus): AppriseNotificationType = when (status) {
-        MonitorStatus.UP -> AppriseNotificationType.INFO
+        MonitorStatus.UP -> AppriseNotificationType.SUCCESS
         MonitorStatus.DOWN -> AppriseNotificationType.FAILURE
         MonitorStatus.MAINTENANCE -> AppriseNotificationType.INFO
         else -> throw IllegalArgumentException("Invalid status: $status")

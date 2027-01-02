@@ -67,6 +67,9 @@ object Database {
 
     const val URL_REGEX = """^(https?|ftp|file)://[-a-zA-Z0-9+&@#/%?=~_|!:,.;]*[-a-zA-Z0-9+&@#/%=~_|]"""
 
+    /** Apprise has its own scheme for every service, such as tgram:// or ntfys:// */
+    const val APPRISE_URL_REGEX = """^[a-zA-Z][a-zA-Z0-9+.-]*://\S+$"""
+
     const val MIN_STATUS_CODES = 1
     const val STATUS_CODE_REGEX = """^\d{3}\s*-\s*\d{3}${'$'}"""
 

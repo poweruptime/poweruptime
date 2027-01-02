@@ -119,6 +119,9 @@ export class Database {
   static readonly URL_REGEX =
     /^(https?|ftp|file):\/\/[-a-zA-Z0-9+&@#/%?=~_|!:,.;]*[-a-zA-Z0-9+&@#/%=~_|]/;
 
+  /** Apprise has its own scheme for every service, such as tgram:// or ntfys:// */
+  static readonly APPRISE_URL_REGEX = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\/\S+$/;
+
   static readonly MIN_STATUS_CODES = 1;
   static readonly STATUS_CODE_REGEX = /^\d{3}\s*-\s*\d{3}$/;
 

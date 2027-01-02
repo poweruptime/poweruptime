@@ -44,6 +44,6 @@ object AppriseNotificationMethodData : NotificationMethodDataTable(NotificationM
 data class AppriseNotificationMethodDataRecord(
     @get:NotBlank
     @get:Size(min = Database.MIN_URL_LENGTH, max = Database.MAX_URL_LENGTH)
-    @get:Pattern(regexp = Database.URL_REGEX)
+    @get:Pattern(regexp = Database.APPRISE_URL_REGEX)
     val url: String,
 ) : NotificationMethodData(NotificationMethodType.APPRISE)

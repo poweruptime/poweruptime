@@ -2867,7 +2867,7 @@ export interface components {
       body: string;
       title: string;
       /** @enum {string} */
-      type: 'info' | 'warning' | 'failure';
+      type: 'info' | 'success' | 'warning' | 'failure';
       /** @enum {string} */
       format: 'text' | 'markdown' | 'html';
     };

@@ -21,7 +21,7 @@ export const NotificationMethodEditFormDataService = createInjectable(
         '',
         [
           Validators.required,
-          Validators.pattern(Database.URL_REGEX),
+          Validators.pattern(Database.APPRISE_URL_REGEX),
           Validators.minLength(Database.MIN_URL_LENGTH),
           Validators.maxLength(Database.MAX_URL_LENGTH),
         ],

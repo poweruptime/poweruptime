@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.poweruptime.backend.configuration.puObjectMapper
 import org.poweruptime.backend.core.BaseTestWithReusingContainers
 import org.poweruptime.backend.core.ModelFactory
 import org.poweruptime.backend.features.monitor.model.CheckResultRecord
@@ -24,6 +25,7 @@ import org.poweruptime.backend.features.notification.model.NotificationMethodRec
 import org.poweruptime.backend.features.notification.model.NotificationRecord
 import org.poweruptime.backend.features.notification.model.SubNotificationJoinMethodNotificationCheckResultAndMonitorRecord
 import org.poweruptime.backend.features.notification.model.SubNotificationRecord
+import org.poweruptime.backend.features.notification.notificationMethods.apprise.AppriseNotificationMethodDataRecord
 import org.poweruptime.backend.features.notification.notificationMethods.slack.SlackNotificationMethodDataRecord
 import org.poweruptime.backend.features.notification.service.INotificationMethodDataService
 import org.poweruptime.backend.features.notification.service.NotificationTemplateService
@@ -310,6 +312,75 @@ class AppriseIntegrationTests(
                 mockNotificationMethodDataService.getLastType(),
             )
         }
+    }
+
+    @Nested
+    @DisplayName("severity")
+    inner class Severity {
+        @Test
+        fun `a recovery is a success`() = assertSeverity(MonitorStatus.UP, "success")
+
+        @Test
+        fun `an outage is a failure`() = assertSeverity(MonitorStatus.DOWN, "failure")
+
+        @Test
+        fun `a maintenance is informational`() = assertSeverity(MonitorStatus.MAINTENANCE, "info")
+
+        private fun assertSeverity(status: MonitorStatus, expected: String) {
+            val result = appriseSender.send(testJoin(status, NotificationMethodType.SLACK))
+
+            assertNull(result.error)
+            assertEquals(expected, puObjectMapper.readTree(receivedNotifications.single()).path("type").asString())
+        }
+    }
+
+    @Nested
+    @DisplayName("Apprise urls")
+    inner class AppriseUrls {
+        @Test
+        fun `a service scheme is delivered`() = assertDelivered("")
+
+        @Test
+        fun `a service scheme with a query is delivered`() = assertDelivered("/path?+X-Test=a%3Db==&method=post")
+
+        private fun assertDelivered(suffix: String) {
+            mockNotificationMethodDataService.withDefaultReturnValue(
+                AppriseNotificationMethodDataRecord(
+                    url = "json://host.testcontainers.internal:${notificationReceiver.address.port}$suffix",
+                ),
+            )
+
+            val result = appriseSender.send(testJoin(MonitorStatus.DOWN, NotificationMethodType.APPRISE))
+
+            assertNull(result.error)
+            assertNotNull(result.sentAt)
+            assertEquals(1, receivedNotifications.size)
+        }
+    }
+
+    private fun testJoin(
+        status: MonitorStatus,
+        type: NotificationMethodType,
+    ): SubNotificationJoinMethodNotificationCheckResultAndMonitorRecord {
+        val monitor = ModelFactory.getTestMonitor(status = status)
+        val checkResult = ModelFactory.getTestCheckResult(monitorId = monitor.id, status = status)
+        val method = ModelFactory.getTestNotificationMethod(type = type, teamId = 1UL)
+        val notification = ModelFactory.getTestNotification(
+            checkResultId = checkResult.id,
+            publicCheckResultId = checkResult.publicId,
+            monitorId = monitor.id,
+            status = status,
+        )
+        return createSubNotificationJoin(
+            subNotification = ModelFactory.getTestSubNotification(
+                notificationId = notification.id,
+                methodId = method.id,
+            ),
+            method = method,
+            notification = notification,
+            checkResult = checkResult,
+            monitor = monitor,
+        )
     }
 
     @Nested

@@ -10,16 +10,14 @@ class AppriseNotificationMethodDataAppriseConverter :
     override fun convert(notificationMethodData: NotificationMethodData): NotificationMethodDataAppriseDto {
         val data = notificationMethodData as AppriseNotificationMethodDataRecord
 
-        val urlParts = data.url.split("?")
-        val queryExtras = urlParts.last().split("&")
-
+        // The query was written by the user and is already encoded
         return NotificationMethodDataAppriseDto(
-            url = urlParts.first(),
-            extras = queryExtras.associate {
-                val queryParam = it.split("=")
-
-                queryParam.first() to queryParam.last()
-            },
+            url = data.url.substringBefore("?"),
+            extras = data.url
+                .substringAfter("?", "")
+                .split("&")
+                .filter { it.isNotEmpty() }
+                .associate { it.substringBefore("=") to it.substringAfter("=", "") },
         )
     }
 }
