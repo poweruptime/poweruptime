@@ -178,12 +178,26 @@ node {
 }
 
 val emailPnpmInstall = tasks.register<PnpmInstallTask>("emailPnpmInstall") {
-    args.set(listOf("--ignore-scripts", "--filter", "emails"))
+    // Without the optimistic check, pnpm also restores a deleted emails/node_modules
+    args.set(listOf("--ignore-scripts", "--filter", "emails", "--config.optimistic-repeat-install=false"))
+
+    // The task itself only tracks the root package.json and the lockfile
+    inputs.files(rootDir.resolve("emails/package.json"), rootDir.resolve("pnpm-workspace.yaml"))
+
+    // By default the whole root node_modules is an output, so Gradle hashes every file of all workspace packages.
+    // pnpm's own state file is enough to notice a changed or deleted node_modules.
+    nodeModulesOutputFilter { include(".modules.yaml") }
+    // Missing if the emails package is not installed, e.g. after an install of only the web package
+    outputs.file(rootDir.resolve("emails/node_modules/.bin/email"))
 }
 
 val exportEmails = tasks.register<PnpmTask>("exportEmails") {
     inputs.dir(rootDir.resolve("emails/emails"))
-    inputs.files(rootDir.resolve("package.json"), rootDir.resolve("pnpm-lock.yaml"))
+    inputs.files(
+        rootDir.resolve("package.json"),
+        rootDir.resolve("emails/package.json"),
+        rootDir.resolve("pnpm-lock.yaml"),
+    )
     outputs.dir(projectDir.resolve("src/main/resources/templates/html"))
     dependsOn(emailPnpmInstall)
     pnpmCommand.addAll("run", "emails:export")
