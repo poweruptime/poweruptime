@@ -1,4 +1,4 @@
-import {debounceTime, pipe, switchMap, tap} from 'rxjs';
+import {pipe, switchMap, tap} from 'rxjs';
 
 import {tapResponse} from '@ngrx/operators';
 import {patchState, signalStore, withMethods, withState} from '@ngrx/signals';
@@ -9,6 +9,7 @@ import {BackendType, injectAPI} from '@app/api';
 
 import {
   PaginationDto,
+  debounceTyping,
   setError,
   setFulfilled,
   setPending,
@@ -53,7 +54,7 @@ export const UsersStore = signalStore(
     >(
       pipe(
         tap(() => patchState(store, setPending())),
-        debounceTime(275),
+        debounceTyping(({search}) => search),
         switchMap((query) =>
           api
             .get('/v1/user', {

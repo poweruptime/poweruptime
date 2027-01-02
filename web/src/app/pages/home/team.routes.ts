@@ -3,6 +3,8 @@ import {Routes} from '@angular/router';
 import {unsavedChangesGuard} from '@app/form';
 import {teamSelectedGuard} from '@app/guards/team-selected.guard';
 
+import {ROUTES as SELECTED_TEAM_ROUTES} from './selected-team.routes';
+
 export const ROUTES: Routes = [
   {
     path: '',
@@ -30,6 +32,6 @@ export const ROUTES: Routes = [
     path: ':teamId',
     canActivate: [teamSelectedGuard],
     loadComponent: () => import('./home.layout').then((c) => c.HomeLayout),
-    loadChildren: () => import('./selected-team.routes').then((r) => r.ROUTES),
+    children: SELECTED_TEAM_ROUTES,
   },
 ];

@@ -120,9 +120,10 @@ export class MonitorEditPage {
   }));
 
   constructor() {
+    // Known from the address, the team itself may still be loading
     this.defaultNotificationMethodsStore.load(
       computed(() => ({
-        teamId: this.selectedTeamStore.selectedTeamId(),
+        teamId: this.selectedTeamStore.storageSelectedTeamId(),
         page: 0,
         size: 200,
         sort: ['name_asc'],
@@ -132,7 +133,7 @@ export class MonitorEditPage {
 
     this.tagsStore.load(
       computed(() => ({
-        teamId: this.selectedTeamStore.selectedTeamId(),
+        teamId: this.selectedTeamStore.storageSelectedTeamId(),
         name: this.searchTag(),
       })),
     );
@@ -141,6 +142,6 @@ export class MonitorEditPage {
   protected readonly renew = () => this.version.update((it) => it + 1);
 
   protected leave() {
-    void this.router.navigate(['/t', this.selectedTeamStore.selectedTeamId(), 'm']);
+    void this.router.navigate(['/t', this.selectedTeamStore.storageSelectedTeamId(), 'm']);
   }
 }

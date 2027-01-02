@@ -75,7 +75,7 @@ export const StatusChangesStore = signalStore(
 
           return merge(
             timer(0, REFRESH_INTERVAL_MS),
-            pushService.connected$,
+            pushService.reconnected$,
             pushService.checkResults$.pipe(
               filter((it) => it.monitor.id === monitorId && it.status !== it.previousStatus),
             ),

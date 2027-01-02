@@ -1,6 +1,6 @@
 import {computed} from '@angular/core';
 
-import {debounceTime, forkJoin, map, pipe, switchMap, tap} from 'rxjs';
+import {forkJoin, map, pipe, switchMap, tap} from 'rxjs';
 
 import {translate} from '@jsverse/transloco';
 import {tapResponse} from '@ngrx/operators';
@@ -14,6 +14,7 @@ import {injectConfirmDeleteDialog$, injectConfirmDialog$} from '@app/components'
 
 import {
   PaginationDto,
+  debounceTyping,
   setError,
   setFulfilled,
   setPending,
@@ -58,7 +59,7 @@ export const TeamsStore = signalStore(
       >(
         pipe(
           tap(() => patchState(store, setPending())),
-          debounceTime(275),
+          debounceTyping(({name}) => name),
           switchMap((query) =>
             api
               .get('/v1/team', {

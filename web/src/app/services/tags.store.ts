@@ -1,4 +1,4 @@
-import {debounceTime, pipe, switchMap, tap} from 'rxjs';
+import {pipe, switchMap, tap} from 'rxjs';
 
 import {tapResponse} from '@ngrx/operators';
 import {patchState, signalStore, withMethods} from '@ngrx/signals';
@@ -6,7 +6,13 @@ import {setAllEntities, withEntities} from '@ngrx/signals/entities';
 import {rxMethod} from '@ngrx/signals/rxjs-interop';
 
 import {BackendType, injectAPI} from '@app/api';
-import {setError, setFulfilled, setPending, withRequestStatus} from '@app/services/store-features';
+import {
+  debounceTyping,
+  setError,
+  setFulfilled,
+  setPending,
+  withRequestStatus,
+} from '@app/services/store-features';
 
 export const TagsStore = signalStore(
   withRequestStatus(),
@@ -20,7 +26,7 @@ export const TagsStore = signalStore(
     }>(
       pipe(
         tap(() => patchState(store, setPending())),
-        debounceTime(275),
+        debounceTyping(({name}) => name),
         switchMap((query) =>
           api
             .get('/v1/tag', {

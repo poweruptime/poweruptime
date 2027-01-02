@@ -5,7 +5,14 @@ import {isMobileGuard} from '@app/guards/is-mobile.guard';
 import {isSystemAdmin} from '@app/guards/is-system-admin.guard';
 import {MonitorsDashboardStore, MonitorsStore, TagsStore} from '@app/services';
 import {environment} from '@app/util';
+import {NO_PRELOAD} from '@app/util/preload-pages';
 
+import {ROUTES as INSTANCE_SETTINGS_ROUTES} from './instance-settings/instance-settings.routes';
+import {ROUTES as MONITOR_DETAIL_ROUTES} from './monitor/monitor-detail.routes';
+import {ROUTES as PROFILE_ROUTES} from './profile/profile.routes';
+import {ROUTES as TEAM_ROUTES} from './team.routes';
+
+/** The routes are one file, because every further file would wait for the one before. Only the pages load lazily. */
 export const ROUTES: Routes = [
   {
     path: '',
@@ -19,7 +26,7 @@ export const ROUTES: Routes = [
         children: [
           {
             path: ':monitorId',
-            loadChildren: () => import('./monitor/monitor-detail.routes').then((r) => r.ROUTES),
+            children: MONITOR_DETAIL_ROUTES,
           },
           {
             path: '',
@@ -37,7 +44,7 @@ export const ROUTES: Routes = [
         children: [
           {
             path: ':monitorId',
-            loadChildren: () => import('./monitor/monitor-detail.routes').then((r) => r.ROUTES),
+            children: MONITOR_DETAIL_ROUTES,
           },
           {
             path: '',
@@ -55,16 +62,16 @@ export const ROUTES: Routes = [
         data: {
           breadcrumb: 'nav.instanceSettings',
         },
-        loadChildren: () =>
-          import('./instance-settings/instance-settings.routes').then((r) => r.ROUTES),
+        children: INSTANCE_SETTINGS_ROUTES,
       },
       {
         path: 'profile',
         data: {breadcrumb: 'profile.settings'},
-        loadChildren: () => import('./profile/profile.routes').then((r) => r.ROUTES),
+        children: PROFILE_ROUTES,
       },
       {
         path: 'dev',
+        data: NO_PRELOAD,
         canActivate: [() => environment.channel === 'dev'],
         loadComponent: () => import('./dev.page').then((c) => c.DevPage),
       },
@@ -77,6 +84,6 @@ export const ROUTES: Routes = [
   },
   {
     path: 't',
-    loadChildren: () => import('./team.routes').then((it) => it.ROUTES),
+    children: TEAM_ROUTES,
   },
 ];
