@@ -1,18 +1,19 @@
 package org.poweruptime.backend.features.authentication.model
 
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.dao.id.ULongIdTable
+import org.poweruptime.backend.core.models.BigintIdTable
 import org.poweruptime.backend.core.models.HasModifiers
+import org.poweruptime.backend.core.models.bigint
 import org.poweruptime.backend.core.models.createdAt
 import org.poweruptime.backend.core.models.updatedAt
 import org.poweruptime.backend.core.utils.Database
 import java.time.Instant
 
-object MFABackupCode : ULongIdTable("mfa_backup_code"), HasModifiers {
+object MFABackupCode : BigintIdTable("mfa_backup_code"), HasModifiers {
     override val createdAt = createdAt()
     override val updatedAt = updatedAt()
 
-    val mfaId = ulong("mfa_id").references(MFA.id).index()
+    val mfaId = bigint("mfa_id").references(MFA.id).index()
 
     val codeHash = varchar("code_hash", Database.MAX_BCRYPT_LENGTH)
 

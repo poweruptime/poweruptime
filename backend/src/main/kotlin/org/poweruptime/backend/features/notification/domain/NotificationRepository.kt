@@ -14,7 +14,7 @@ import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.select
 import org.poweruptime.backend.core.domain.Page
-import org.poweruptime.backend.core.domain.pageQueryA
+import org.poweruptime.backend.core.domain.pageQuery
 import org.poweruptime.backend.core.dto.Pageable
 import org.poweruptime.backend.features.fileUpload.File
 import org.poweruptime.backend.features.monitor.model.Monitor
@@ -37,7 +37,7 @@ fun Notification.deleteByTeamIdAndOlderThan(teamId: ULong, before: Instant): Int
 }
 
 @Suppress("LongMethod")
-suspend fun Notification.findAll(
+fun Notification.findAll(
     pageable: Pageable,
     monitorId: ULong?,
     teamId: ULong?,
@@ -45,23 +45,7 @@ suspend fun Notification.findAll(
     statuses: List<MonitorStatus>?,
     start: Instant?,
     end: Instant?,
-): Page<NotificationJoinMonitorAndTeamRecord> = pageQueryA(
-    pageable,
-    sort = {
-        when (it) {
-            "status" -> Notification.status
-            "createdAt" -> Notification.createdAt
-            else -> null
-        }
-    },
-    map = {
-        NotificationJoinMonitorAndTeamRecord(
-            notification = rowToNotificationRecord(it),
-            monitor = Monitor.rowToMonitorRecord(it),
-            team = Team.rowToTeamRecord(it),
-        )
-    },
-) {
+): Page<NotificationJoinMonitorAndTeamRecord> {
     var selectColumns = columns + Monitor.columns + Team.columns + File.columns
 
     val query = when {
@@ -110,5 +94,22 @@ suspend fun Notification.findAll(
         query.andWhere { Monitor.deleted.isNull() }
     }
 
-    query
+    return pageQuery(
+        query,
+        pageable,
+        sort = {
+            when (it) {
+                "status" -> Notification.status
+                "createdAt" -> Notification.createdAt
+                else -> null
+            }
+        },
+        map = {
+            NotificationJoinMonitorAndTeamRecord(
+                notification = rowToNotificationRecord(it),
+                monitor = Monitor.rowToMonitorRecord(it),
+                team = Team.rowToTeamRecord(it),
+            )
+        },
+    )
 }

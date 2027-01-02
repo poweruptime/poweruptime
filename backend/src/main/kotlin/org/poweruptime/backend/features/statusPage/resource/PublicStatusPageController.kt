@@ -13,7 +13,9 @@ import org.poweruptime.backend.features.statusPage.domain.findByStatusPage
 import org.poweruptime.backend.features.statusPage.dto.PublicStatusPageResponse
 import org.poweruptime.backend.features.statusPage.model.StatusPageGroup
 import org.poweruptime.backend.features.statusPage.model.StatusPageGroupMonitor
+import org.poweruptime.backend.features.statusPage.model.StatusPageGroupMonitorJoinMonitorRecord
 import org.poweruptime.backend.features.statusPage.model.StatusPageGroupRecord
+import org.poweruptime.backend.features.statusPage.model.StatusPageRecord
 import org.poweruptime.backend.features.statusPage.service.StatusPageService
 import org.springframework.http.HttpStatus
 import org.springframework.transaction.annotation.Transactional
@@ -30,9 +32,9 @@ class PublicStatusPageController(
 ) {
     private fun getStatusPageGroupsMonitorsAndCheckResults(
         statusPageId: ULong,
+        monitors: List<StatusPageGroupMonitorJoinMonitorRecord>,
     ): List<Pair<StatusPageGroupRecord, List<PublicMonitorMinResponse>>> {
         val groups = StatusPageGroup.findByStatusPage(statusPageId)
-        val monitors = StatusPageGroupMonitor.findByStatusPage(statusPageId)
         val monitorIds = monitors.map { it.monitor.id }
 
         val checkResultsPerMonitor = checkResultStatisticsService.getLastByMonitorIds(monitorIds, 35)
@@ -57,6 +59,25 @@ class PublicStatusPageController(
         }
     }
 
+    private fun StatusPageRecord.toResponse(): PublicStatusPageResponse {
+        val monitors = StatusPageGroupMonitor.findByStatusPage(id)
+        val maintenance = maintenanceService.findPublicByStatusPageMonitorIds(monitors.map { it.monitor.id })
+
+        return PublicStatusPageResponse(
+            statusPage = this,
+            groups = getStatusPageGroupsMonitorsAndCheckResults(id, monitors),
+            upcomingMaintenances = maintenance.upcoming.map { (maintenance, monitors) ->
+                PublicMaintenanceResponse(maintenance, monitors)
+            },
+            activeMaintenances = maintenance.active.map { (maintenance, monitors) ->
+                PublicMaintenanceResponse(maintenance, monitors)
+            },
+            completedMaintenances = maintenance.completed.map { (maintenance, monitors) ->
+                PublicMaintenanceResponse(maintenance, monitors)
+            },
+        )
+    }
+
     @Operation(
         summary = "Get status page",
     )
@@ -64,25 +85,8 @@ class PublicStatusPageController(
     @ResponseStatus(HttpStatus.OK)
     fun get(@PathVariable slug: String): PublicStatusPageResponse = statusPageService
         .findBySlug(slug)
-        ?.let {
-            val groups = getStatusPageGroupsMonitorsAndCheckResults(it.id)
-            val maintenance = maintenanceService.findPublicByStatusPageMonitorIds(
-                StatusPageGroupMonitor.findByStatusPage(it.id).map { groupMonitor -> groupMonitor.monitor.id },
-            )
-            PublicStatusPageResponse(
-                statusPage = it,
-                groups = groups,
-                upcomingMaintenances = maintenance.upcoming.map { (maintenance, monitors) ->
-                    PublicMaintenanceResponse(maintenance, monitors)
-                },
-                activeMaintenances = maintenance.active.map { (maintenance, monitors) ->
-                    PublicMaintenanceResponse(maintenance, monitors)
-                },
-                completedMaintenances = maintenance.completed.map { (maintenance, monitors) ->
-                    PublicMaintenanceResponse(maintenance, monitors)
-                },
-            )
-        }.orThrowNotFound("Status page not found")
+        ?.toResponse()
+        .orThrowNotFound("Status page not found")
 
     @Operation(
         summary = "Get slug by domain",
@@ -91,23 +95,6 @@ class PublicStatusPageController(
     @ResponseStatus(HttpStatus.OK)
     fun getByDomain(@PathVariable domain: String): PublicStatusPageResponse = statusPageService
         .findByDomainName(domain)
-        ?.let {
-            val groups = getStatusPageGroupsMonitorsAndCheckResults(it.id)
-            val maintenance = maintenanceService.findPublicByStatusPageMonitorIds(
-                StatusPageGroupMonitor.findByStatusPage(it.id).map { groupMonitor -> groupMonitor.monitor.id },
-            )
-            PublicStatusPageResponse(
-                statusPage = it,
-                groups = groups,
-                upcomingMaintenances = maintenance.upcoming.map { (maintenance, monitors) ->
-                    PublicMaintenanceResponse(maintenance, monitors)
-                },
-                activeMaintenances = maintenance.active.map { (maintenance, monitors) ->
-                    PublicMaintenanceResponse(maintenance, monitors)
-                },
-                completedMaintenances = maintenance.completed.map { (maintenance, monitors) ->
-                    PublicMaintenanceResponse(maintenance, monitors)
-                },
-            )
-        }.orThrowNotFound("Status page not found")
+        ?.toResponse()
+        .orThrowNotFound("Status page not found")
 }

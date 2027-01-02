@@ -1,9 +1,10 @@
 package org.poweruptime.backend.features.notification.model
 
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.dao.id.ULongIdTable
+import org.poweruptime.backend.core.models.BigintIdTable
 import org.poweruptime.backend.core.models.HasModifiers
 import org.poweruptime.backend.core.models.HasPublicId
+import org.poweruptime.backend.core.models.bigint
 import org.poweruptime.backend.core.models.createdAt
 import org.poweruptime.backend.core.models.enumerationByCode
 import org.poweruptime.backend.core.models.nanoId
@@ -19,14 +20,14 @@ import org.poweruptime.backend.features.monitor.model.MonitorStatus
 import org.poweruptime.backend.features.team.model.TeamRecord
 import java.time.Instant
 
-object Notification : ULongIdTable("notification"), HasPublicId, HasModifiers {
+object Notification : BigintIdTable("notification"), HasPublicId, HasModifiers {
     override val publicId = nanoId("public_id", NANO_ID_DEFAULT_LENGTH)
     override val createdAt = createdAt()
     override val updatedAt = updatedAt()
 
-    val checkResultId = ulong("check_result_id").references(CheckResult.id).index().uniqueIndex()
-    val monitorId = ulong("monitor_id").references(Monitor.id).index()
-    val maintenanceId = ulong("maintenance_id").references(Maintenance.id).nullable().index()
+    val checkResultId = bigint("check_result_id").references(CheckResult.id).index().uniqueIndex()
+    val monitorId = bigint("monitor_id").references(Monitor.id).index()
+    val maintenanceId = bigint("maintenance_id").references(Maintenance.id).nullable().index()
     val publicCheckResultId = varchar("public_check_result_id", NANO_ID_MAX_LENGTH)
 
     val status = enumerationByCode<MonitorStatus>("status")

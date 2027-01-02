@@ -4,6 +4,7 @@ import org.jetbrains.exposed.v1.core.Alias
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.Table
 import org.poweruptime.backend.core.models.HasModifiers
+import org.poweruptime.backend.core.models.bigint
 import org.poweruptime.backend.core.models.createdAt
 import org.poweruptime.backend.core.models.enumerationByCode
 import org.poweruptime.backend.core.models.updatedAt
@@ -18,10 +19,10 @@ object TeamUser : Table("team_user"), HasModifiers {
 
     val role = enumerationByCode<TeamRole>("role")
 
-    val teamId = ulong("team_id").references(Team.id).index()
-    val userId = ulong("user_id").references(User.id).index()
+    val teamId = bigint("team_id").references(Team.id).index()
+    val userId = bigint("user_id").references(User.id).index()
 
-    val inviterId = ulong("inviter_id").references(User.id).nullable()
+    val inviterId = bigint("inviter_id").references(User.id).nullable()
 
     override val primaryKey: PrimaryKey = PrimaryKey(teamId, userId)
 

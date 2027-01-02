@@ -1,10 +1,10 @@
 package org.poweruptime.backend.features.info.versionChecker
 
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.dao.id.ULongIdTable
+import org.poweruptime.backend.core.models.BigintIdTable
 import org.poweruptime.backend.core.utils.Database
 
-object VersionCheckMail : ULongIdTable("version_check_mail") {
+object VersionCheckMail : BigintIdTable("version_check_mail") {
     val puVersion = varchar("pu_version", Database.MAX_PU_VERSION_LENGTH).uniqueIndex()
 }
 

@@ -1,7 +1,7 @@
 package org.poweruptime.backend.features.fileUpload
 
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.dao.id.ULongIdTable
+import org.poweruptime.backend.core.models.BigintIdTable
 import org.poweruptime.backend.core.models.HasModifiers
 import org.poweruptime.backend.core.models.HasPublicId
 import org.poweruptime.backend.core.models.createdAt
@@ -11,7 +11,7 @@ import org.poweruptime.backend.core.utils.Database
 import org.poweruptime.backend.core.utils.NANO_ID_MAX_LENGTH
 import java.time.Instant
 
-object File : ULongIdTable("file"), HasPublicId, HasModifiers {
+object File : BigintIdTable("file"), HasPublicId, HasModifiers {
     override val publicId = nanoId("file_id", NANO_ID_MAX_LENGTH)
     override val createdAt = createdAt()
     override val updatedAt = updatedAt()

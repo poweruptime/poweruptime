@@ -1,6 +1,5 @@
 package org.poweruptime.backend.features.monitor.service
 
-import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
@@ -97,19 +96,17 @@ class MonitorService(
         types: List<MonitorType>? = null,
         tags: List<String>? = null,
         deleted: Boolean = false,
-    ): Page<MonitorRecordJoinTeamRecord> = runBlocking {
-        Monitor.findAll(
-            pageable = pageable,
-            teamId = teamId,
-            userId = userId,
-            name = name,
-            enabledNotificationMethodIds = enabledNotificationMethodIds,
-            statuses = statuses,
-            types = types,
-            tags = tags,
-            deleted = deleted,
-        )
-    }
+    ): Page<MonitorRecordJoinTeamRecord> = Monitor.findAll(
+        pageable = pageable,
+        teamId = teamId,
+        userId = userId,
+        name = name,
+        enabledNotificationMethodIds = enabledNotificationMethodIds,
+        statuses = statuses,
+        types = types,
+        tags = tags,
+        deleted = deleted,
+    )
 
     @Transactional
     fun create(dto: CreateMonitorDto): MonitorRecordWithDataJoinTeamRecord {

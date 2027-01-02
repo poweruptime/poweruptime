@@ -1,6 +1,7 @@
 package org.poweruptime.backend.features.monitor.domain
 
 import org.jetbrains.exposed.v1.core.JoinType
+import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.alias
 import org.jetbrains.exposed.v1.core.and
@@ -9,131 +10,20 @@ import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.core.isNotNull
-import org.jetbrains.exposed.v1.core.isNull
-import org.jetbrains.exposed.v1.core.leftJoin
 import org.jetbrains.exposed.v1.core.less
-import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.neq
-import org.jetbrains.exposed.v1.jdbc.andWhere
+import org.jetbrains.exposed.v1.jdbc.Query
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
-import org.poweruptime.backend.core.domain.Page
-import org.poweruptime.backend.core.domain.pageQueryA
-import org.poweruptime.backend.core.dto.Pageable
-import org.poweruptime.backend.features.fileUpload.File
+import org.poweruptime.backend.features.monitor.model.CheckMeasurementRecord
 import org.poweruptime.backend.features.monitor.model.CheckResult
-import org.poweruptime.backend.features.monitor.model.CheckResultJoinMonitorAndTeamRecord
 import org.poweruptime.backend.features.monitor.model.CheckResultRecord
 import org.poweruptime.backend.features.monitor.model.Monitor
 import org.poweruptime.backend.features.monitor.model.MonitorStatus
 import org.poweruptime.backend.features.monitor.model.rowToCheckResultRecord
-import org.poweruptime.backend.features.monitor.model.rowToMonitorRecord
-import org.poweruptime.backend.features.notification.model.Notification
-import org.poweruptime.backend.features.team.model.Team
-import org.poweruptime.backend.features.team.model.TeamUser
-import org.poweruptime.backend.features.team.model.rowToTeamRecord
 import java.time.Instant
 import javax.naming.directory.InvalidAttributesException
-
-@Suppress("LongMethod")
-suspend fun CheckResult.findAll(
-    pageable: Pageable,
-    onlyChanges: Boolean,
-    monitorId: ULong?,
-    teamId: ULong?,
-    userId: ULong?,
-    statuses: List<MonitorStatus>?,
-    hasNotification: Boolean?,
-    start: Instant?,
-    end: Instant?,
-): Page<CheckResultJoinMonitorAndTeamRecord> = pageQueryA(
-    pageable,
-    sort = {
-        when (it) {
-            "status" -> CheckResult.status
-            "pickedUpAt" -> CheckResult.pickedUpAt
-            "checkedAt" -> CheckResult.checkedAt
-            "createdAt" -> CheckResult.createdAt
-            else -> null
-        }
-    },
-    map = {
-        CheckResultJoinMonitorAndTeamRecord(
-            checkResult = rowToCheckResultRecord(it),
-            monitor = Monitor.rowToMonitorRecord(it),
-            team = Team.rowToTeamRecord(it),
-        )
-    },
-) {
-    var selectColumns = columns + Monitor.columns + Team.columns + File.columns
-
-    val query = when {
-        monitorId != null -> {
-            innerJoin(Monitor).innerJoin(Team)
-                .leftJoin(File, { File.id }, { Team.imageId })
-                .select(selectColumns)
-        }
-
-        teamId != null -> {
-            Team
-                .leftJoin(File, { File.id }, { Team.imageId })
-                .innerJoin(Monitor)
-                .innerJoin(CheckResult)
-                .select(selectColumns)
-        }
-
-        userId != null -> {
-            selectColumns = selectColumns + TeamUser.userId
-            TeamUser
-                .innerJoin(Team)
-                .leftJoin(File, { File.id }, { Team.imageId })
-                .innerJoin(Monitor)
-                .innerJoin(CheckResult)
-                .select(selectColumns)
-        }
-
-        else -> error("teamId or monitorId or userId needs to be provided")
-    }
-
-    when {
-        monitorId != null -> query.andWhere { Monitor.id eq monitorId }
-        teamId != null -> query.andWhere { Team.id eq teamId }
-        userId != null -> query.andWhere { TeamUser.userId eq userId }
-    }
-
-    statuses?.ifEmpty { null }?.let {
-        query.andWhere { CheckResult.status inList it }
-    }
-
-    if (onlyChanges) {
-        // Maintenance notices have the status MAINTENANCE, but the status of the monitor stays the same.
-        query.andWhere {
-            (CheckResult.status neq CheckResult.previousStatus) and (CheckResult.maintenanceNotice eq false)
-        }
-    }
-
-    hasNotification?.let {
-        query
-            .adjustColumnSet {
-                leftJoin(Notification, { CheckResult.id }, { Notification.checkResultId })
-            }.adjustSelect {
-                selectColumns = selectColumns + Notification.id
-                select(selectColumns)
-            }.andWhere {
-                if (it) Notification.id.isNotNull() else Notification.id.isNull()
-            }
-    }
-
-    start?.let { query.andWhere { CheckResult.createdAt greaterEq it } }
-    end?.let { query.andWhere { CheckResult.createdAt lessEq it } }
-
-    if (teamId != null || userId != null) {
-        query.andWhere { Monitor.deleted.isNull() }
-    }
-
-    query
-}
 
 fun CheckResult.findLastByMonitorId(monitorId: ULong, limit: Int): List<CheckResultRecord> = selectAll()
     .where {
@@ -186,22 +76,13 @@ fun CheckResult.findByMonitorIdAndPickedUpBetween(
     monitorId: ULong,
     start: Instant,
     end: Instant,
-): List<CheckResultRecord> = selectAll()
-    .where {
-        (pickedUpAt greaterEq start) and
-            (pickedUpAt less end) and
-            (CheckResult.monitorId eq monitorId) and
-            (maintenanceNotice eq false)
-    }.orderBy(pickedUpAt, SortOrder.ASC)
-    .map {
-        rowToCheckResultRecord(it)
-    }
+): List<CheckMeasurementRecord> = findByMonitorIdAndPickedUpBetween(listOf(monitorId), start, end)[monitorId].orEmpty()
 
 fun CheckResult.findByMonitorIdAndPickedUpBetween(
     monitorId: List<ULong>,
     start: Instant,
     end: Instant,
-): Map<ULong, List<CheckResultRecord>> = selectAll()
+): Map<ULong, List<CheckMeasurementRecord>> = selectMeasurements()
     .where {
         (pickedUpAt greaterEq start) and
             (pickedUpAt less end) and
@@ -209,7 +90,7 @@ fun CheckResult.findByMonitorIdAndPickedUpBetween(
             (maintenanceNotice eq false)
     }.orderBy(pickedUpAt, SortOrder.ASC)
     .map {
-        rowToCheckResultRecord(it)
+        rowToCheckMeasurementRecord(it)
     }.groupBy { it.monitorId }
 
 fun CheckResult.findLastOppositeByMonitorIdAndStatus(monitorId: ULong, status: MonitorStatus): CheckResultRecord? =
@@ -225,8 +106,10 @@ fun CheckResult.findLastOppositeByMonitorIdAndStatus(monitorId: ULong, status: M
                         "Check result status not allowed to be $status",
                     )
                 }
-                ) and (CheckResult.monitorId eq monitorId) and (CheckResult.status neq CheckResult.previousStatus)
-        }.orderBy(createdAt, SortOrder.DESC_NULLS_LAST)
+                ) and (CheckResult.monitorId eq monitorId) and
+                // The same condition as in the index check_result_changes. Notices are never UP or DOWN.
+                (CheckResult.status neq CheckResult.previousStatus) and (maintenanceNotice eq false)
+        }.orderBy(createdAt, SortOrder.DESC)
         .limit(1)
         .firstOrNull()
         ?.let {
@@ -237,7 +120,7 @@ fun CheckResult.findByStatusUpMonitorIdAndPickedUpBetween(
     monitorId: ULong,
     start: Instant,
     end: Instant,
-): List<CheckResultRecord> = selectAll()
+): List<CheckMeasurementRecord> = selectMeasurements()
     .where {
         (status eq MonitorStatus.UP) and
             (pickedUpAt greaterEq start) and
@@ -245,8 +128,19 @@ fun CheckResult.findByStatusUpMonitorIdAndPickedUpBetween(
             (CheckResult.monitorId eq monitorId)
     }.orderBy(pickedUpAt, SortOrder.ASC)
     .map {
-        rowToCheckResultRecord(it)
+        rowToCheckMeasurementRecord(it)
     }
+
+/** Any other column would have to be read from the table instead of the index. */
+private fun CheckResult.selectMeasurements(): Query = select(monitorId, status, previousStatus, pickedUpAt, pingMs)
+
+private fun CheckResult.rowToCheckMeasurementRecord(row: ResultRow) = CheckMeasurementRecord(
+    monitorId = row[monitorId],
+    status = row[status],
+    previousStatus = row[previousStatus],
+    pickedUpAt = row[pickedUpAt],
+    pingMs = row[pingMs],
+)
 
 fun CheckResult.deleteByTeamIdAndOlderThan(teamId: ULong, before: Instant): Int = deleteWhere {
     CheckResult.monitorId inSubQuery (

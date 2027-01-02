@@ -2,10 +2,11 @@ package org.poweruptime.backend.features.monitor.model
 
 import kotlinx.serialization.json.Json
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.dao.id.ULongIdTable
 import org.jetbrains.exposed.v1.json.json
+import org.poweruptime.backend.core.models.BigintIdTable
 import org.poweruptime.backend.core.models.HasModifiers
 import org.poweruptime.backend.core.models.HasPublicId
+import org.poweruptime.backend.core.models.bigint
 import org.poweruptime.backend.core.models.createdAt
 import org.poweruptime.backend.core.models.enumerationByCode
 import org.poweruptime.backend.core.models.nanoId
@@ -14,12 +15,12 @@ import org.poweruptime.backend.core.utils.Database
 import org.poweruptime.backend.core.utils.NANO_ID_MAX_LENGTH
 import java.time.Instant
 
-object CheckResultLogEntry : ULongIdTable("check_result_log_entry"), HasModifiers, HasPublicId {
+object CheckResultLogEntry : BigintIdTable("check_result_log_entry"), HasModifiers, HasPublicId {
     override val publicId = nanoId("public_id", NANO_ID_MAX_LENGTH)
     override val createdAt = createdAt()
     override val updatedAt = updatedAt()
 
-    val checkResultId = ulong("check_result_id").references(CheckResult.id).index()
+    val checkResultId = bigint("check_result_id").references(CheckResult.id).index()
 
     val stage = enumerationByCode<CheckResultLogStage>("stage")
     val level = enumerationByCode<CheckResultLogEntryLevel>("level")

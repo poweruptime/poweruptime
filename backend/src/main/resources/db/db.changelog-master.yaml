@@ -171,3 +171,14 @@ databaseChangeLog:
                   name: monitor_id
               - column:
                   name: picked_up_at
+  - changeSet:
+      id: 13
+      author: Claude
+      changes:
+        - sqlFile:
+            dbms: postgresql
+            encoding: utf8
+            path: changelog/scripts/13-performance.sql
+            relativeToChangelogFile: true
+            splitStatements: true
+            stripComments: true

@@ -1,12 +1,13 @@
 package org.poweruptime.backend.features.maintenance.model
 
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.dao.id.ULongIdTable
 import org.jetbrains.exposed.v1.javatime.timestamp
+import org.poweruptime.backend.core.models.BigintIdTable
 import org.poweruptime.backend.core.models.HasModifiers
 import org.poweruptime.backend.core.models.HasName
 import org.poweruptime.backend.core.models.HasPublicId
 import org.poweruptime.backend.core.models.HasSoftDelete
+import org.poweruptime.backend.core.models.bigint
 import org.poweruptime.backend.core.models.createdAt
 import org.poweruptime.backend.core.models.enumerationByCode
 import org.poweruptime.backend.core.models.name
@@ -20,14 +21,14 @@ import org.poweruptime.backend.features.monitor.model.rowToMonitorRecord
 import org.poweruptime.backend.features.team.model.Team
 import java.time.Instant
 
-object Maintenance : ULongIdTable("maintenance"), HasPublicId, HasModifiers, HasSoftDelete, HasName {
+object Maintenance : BigintIdTable("maintenance"), HasPublicId, HasModifiers, HasSoftDelete, HasName {
     override val publicId = nanoId("public_id", NANO_ID_SMALL_LENGTH)
     override val createdAt = createdAt()
     override val updatedAt = updatedAt()
     override val deleted = softDelete()
     override val name = name("title")
 
-    val teamId = ulong("team_id").references(Team.id).index()
+    val teamId = bigint("team_id").references(Team.id).index()
     val internalDescription = text("description").nullable()
     val publicDescription = text("public_description").nullable()
     val startsAt = timestamp("starts_at").index()
@@ -45,18 +46,18 @@ object Maintenance : ULongIdTable("maintenance"), HasPublicId, HasModifiers, Has
     val endedNotifiedAt = timestamp("ended_notified_at").nullable()
 }
 
-object MaintenanceUpdate : ULongIdTable("maintenance_update"), HasPublicId {
+object MaintenanceUpdate : BigintIdTable("maintenance_update"), HasPublicId {
     override val publicId = nanoId("public_id", NANO_ID_SMALL_LENGTH)
-    val maintenanceId = ulong("maintenance_id").references(Maintenance.id)
+    val maintenanceId = bigint("maintenance_id").references(Maintenance.id)
     val publishedAt = timestamp("published_at")
     val body = text("body")
 }
 
 data class MaintenanceUpdateRecord(val id: String, val publishedAt: Instant, val body: String)
 
-object MaintenanceMonitor : ULongIdTable("maintenance_monitor") {
-    val maintenanceId = ulong("maintenance_id").references(Maintenance.id).index()
-    val monitorId = ulong("monitor_id").references(Monitor.id).index()
+object MaintenanceMonitor : BigintIdTable("maintenance_monitor") {
+    val maintenanceId = bigint("maintenance_id").references(Maintenance.id).index()
+    val monitorId = bigint("monitor_id").references(Monitor.id).index()
 }
 
 data class MaintenanceRecord(

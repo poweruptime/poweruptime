@@ -1,9 +1,10 @@
 package org.poweruptime.backend.features.authentication.model
 
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.dao.id.ULongIdTable
+import org.poweruptime.backend.core.models.BigintIdTable
 import org.poweruptime.backend.core.models.HasModifiers
 import org.poweruptime.backend.core.models.HasPublicId
+import org.poweruptime.backend.core.models.bigint
 import org.poweruptime.backend.core.models.createdAt
 import org.poweruptime.backend.core.models.nanoId
 import org.poweruptime.backend.core.models.updatedAt
@@ -11,12 +12,12 @@ import org.poweruptime.backend.core.utils.Database
 import org.poweruptime.backend.core.utils.NANO_ID_DEFAULT_LENGTH
 import java.time.Instant
 
-object Session : ULongIdTable("session"), HasPublicId, HasModifiers {
+object Session : BigintIdTable("session"), HasPublicId, HasModifiers {
     override val publicId = nanoId("public_id", NANO_ID_DEFAULT_LENGTH)
     override val createdAt = createdAt()
     override val updatedAt = updatedAt()
 
-    val userId = ulong("user_id").references(User.id).index()
+    val userId = bigint("user_id").references(User.id).index()
 
     val description = varchar("description", Database.MAX_SESSION_DESCRIPTION_LENGTH)
     val valid = bool("valid").clientDefault { true }
@@ -44,11 +45,11 @@ fun Session.rowToSessionRecord(row: ResultRow): SessionRecord = SessionRecord(
     valid = row[valid],
 )
 
-object RefreshToken : ULongIdTable("refresh_token"), HasModifiers {
+object RefreshToken : BigintIdTable("refresh_token"), HasModifiers {
     override val createdAt = createdAt()
     override val updatedAt = updatedAt()
 
-    val sessionId = ulong("session_id").references(Session.id).index()
+    val sessionId = bigint("session_id").references(Session.id).index()
 
     val token = varchar("token", Database.MAX_REFRESH_TOKEN_LENGTH)
     val valid = bool("valid").clientDefault { true }

@@ -1,10 +1,11 @@
 package org.poweruptime.backend.features.statusPage.model
 
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.dao.id.ULongIdTable
+import org.poweruptime.backend.core.models.BigintIdTable
 import org.poweruptime.backend.core.models.HasModifiers
 import org.poweruptime.backend.core.models.HasPosition
 import org.poweruptime.backend.core.models.HasPublicId
+import org.poweruptime.backend.core.models.bigint
 import org.poweruptime.backend.core.models.createdAt
 import org.poweruptime.backend.core.models.name
 import org.poweruptime.backend.core.models.nanoId
@@ -13,13 +14,13 @@ import org.poweruptime.backend.core.models.updatedAt
 import org.poweruptime.backend.core.utils.NANO_ID_DEFAULT_LENGTH
 import java.time.Instant
 
-object StatusPageGroup : ULongIdTable("status_page_group"), HasPublicId, HasModifiers, HasPosition {
+object StatusPageGroup : BigintIdTable("status_page_group"), HasPublicId, HasModifiers, HasPosition {
     override val publicId = nanoId("public_id", NANO_ID_DEFAULT_LENGTH)
     override val createdAt = createdAt()
     override val updatedAt = updatedAt()
     override val position = position()
 
-    val statusPageId = ulong("status_page_id").references(StatusPage.id).index()
+    val statusPageId = bigint("status_page_id").references(StatusPage.id).index()
 
     val name = name().nullable()
     val description = text("description").nullable()

@@ -1,8 +1,9 @@
 package org.poweruptime.backend.features.monitor.model
 
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.dao.id.ULongIdTable
 import org.jetbrains.exposed.v1.javatime.date
+import org.poweruptime.backend.core.models.BigintIdTable
+import org.poweruptime.backend.core.models.bigint
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -15,8 +16,8 @@ import java.time.LocalDate
 const val PRECISION = 6
 const val PRECISION_SCALE = 3
 
-object HistoricalDayUptime : ULongIdTable("historical_day_uptime") {
-    val monitorId = ulong("monitor_id").references(Monitor.id).index()
+object HistoricalDayUptime : BigintIdTable("historical_day_uptime") {
+    val monitorId = bigint("monitor_id").references(Monitor.id).index()
 
     val date = date("date")
 
