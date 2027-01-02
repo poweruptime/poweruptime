@@ -683,6 +683,19 @@
         },
         "certificateExpiry": "Check the expiry date",
         "certificateExpiryHint": "The monitor counts as down when the certificate is about to expire.",
+        "domain": {
+          "description": "Whether the registration of the domain is about to end.",
+          "expiry": "Check the expiry date",
+          "expiryHint": "The monitor counts as down when the domain is about to expire.",
+          "status": {
+            "KNOWN": "{{domain}} expires on {{date}}.",
+            "NOT_FOUND": "The registry doesn't know {{domain}}. We can't warn you about it.",
+            "NOT_PUBLISHED": "The registry doesn't publish when {{domain}} expires. We can't warn you about it.",
+            "NO_DOMAIN": "This address has no registered domain, so there is nothing to check.",
+            "UNREACHABLE": "We can't reach the registry of {{domain}} right now and will keep trying."
+          },
+          "title": "Domain"
+        },
         "ignoreTLS": "Accept invalid certificates",
         "ignoreTLSHint": "For self-signed certificates. Not recommended for public websites.",
         "maxRedirects": {

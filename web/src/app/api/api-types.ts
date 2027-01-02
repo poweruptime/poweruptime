@@ -1541,6 +1541,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/monitor/domain-expiry': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get when the domain of a host expires
+     * @description <b>Required auth:</b> Tells in advance if a monitor can check it
+     */
+    get: operations['getDomainExpiry'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/monitor/dashboard': {
     parameters: {
       query?: never;
@@ -2410,6 +2430,9 @@ export interface components {
       certificateExpiry: boolean;
       /** Format: int64 */
       certificateValidDaysLeft?: number;
+      domainExpiry: boolean;
+      /** Format: int64 */
+      domainValidDaysLeft?: number;
       body?: string;
       searchTerm?: string;
       searchTermInverted: boolean;
@@ -3446,6 +3469,13 @@ export interface components {
         | components['schemas']['TcpMonitorDataRecord']
         | components['schemas']['WebSocketMonitorDataRecord'];
       statistics: components['schemas']['PublicMonitorStatistics'];
+    };
+    DomainExpiryResponse: {
+      /** @enum {string} */
+      status: 'KNOWN' | 'NO_DOMAIN' | 'NOT_PUBLISHED' | 'NOT_FOUND' | 'UNREACHABLE';
+      domain?: string;
+      /** Format: date-time */
+      expiresAt?: string;
     };
     PaginatedResponseMaintenanceResponse: {
       /** Format: int64 */
@@ -6151,6 +6181,28 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  getDomainExpiry: {
+    parameters: {
+      query: {
+        host: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['DomainExpiryResponse'];
+        };
       };
     };
   };

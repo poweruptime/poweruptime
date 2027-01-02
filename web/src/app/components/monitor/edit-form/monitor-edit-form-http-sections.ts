@@ -22,6 +22,7 @@ import {DaysLeftField} from './days-left-field';
 import {HttpHeadersInput} from './http-headers-input';
 import {HttpJsonAssertionsInput} from './http-json-assertions-input';
 import {MonitorEditFormDataService} from './monitor-edit-form-data.service';
+import {MonitorEditFormHttpDomain} from './monitor-edit-form-http-domain';
 
 /**
  * t(monitor.edit.http.statusCodes.pattern, monitor.edit.http.statusCodes.range, monitor.edit.http.statusCodes.order)
@@ -259,6 +260,8 @@ function statusCodeRange({value}: AbstractControl<string>): ValidationErrors | n
           </pu-setting-row>
         </div>
       </pu-form-section>
+
+      <pu-monitor-edit-form-http-domain />
     </div>
   `,
   selector: 'pu-monitor-edit-form-http-sections',
@@ -272,6 +275,7 @@ function statusCodeRange({value}: AbstractControl<string>): ValidationErrors | n
     FormSection,
     HttpHeadersInput,
     HttpJsonAssertionsInput,
+    MonitorEditFormHttpDomain,
     PasswordShowButton,
     SettingRow,
     HlmFieldImports,

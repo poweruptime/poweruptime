@@ -70,6 +70,8 @@ class MonitorIntegrationTests(
             contentType = HttpMonitorDataContentType.JSON,
             ignoreTLS = true,
             allowedStatusCodeRanges = listOf("200 - 299"),
+            domainExpiry = true,
+            domainValidDaysLeft = 30,
         ),
         HttpMonitorDataRecord(
             url = "https://example.com/api(1)",
@@ -136,6 +138,21 @@ class MonitorIntegrationTests(
         assertThat(since).isNotNull()
         assertThat(save(push.copy(gracePeriodSeconds = 60))).isEqualTo(since)
         assertThat(save(push.copy(cron = "0 3 * * *"))).isAfter(since)
+    }
+
+    @Test
+    @MockAdmin
+    fun `tells if the expiry of a domain can be checked`() {
+        mockMvc.get("/v1/monitor/domain-expiry?host=10.0.0.1").andExpect {
+            status { isOk() }
+            jsonPath("$.status") { value("NO_DOMAIN") }
+            jsonPath("$.domain") { value(null) }
+        }
+    }
+
+    @Test
+    fun `only users can look up domains`() {
+        mockMvc.get("/v1/monitor/domain-expiry?host=10.0.0.1").andExpect { status { is4xxClientError() } }
     }
 
     @Nested
@@ -526,6 +543,8 @@ class MonitorIntegrationTests(
             expect("""$http, "jsonAssertions": [{"path": "a", "operator": "LESS_THAN", "value": "b"}]""", 400)
             expect("""$http, "jsonAssertions": [{"path": "a", "operator": "LESS_THAN"}]""", 400)
             expect("""$http, "maxResponseTimeMs": 0""", 400)
+            expect("""$http, "domainExpiry": true, "domainValidDaysLeft": 30""", 201)
+            expect("""$http, "domainExpiry": true, "domainValidDaysLeft": 0""", 400)
             expect("""$http, "authType": "BEARER", "bearerToken": "a"""", 201)
             expect("""$http, "authType": "BEARER"""", 400)
             expect("""$http, "authType": "BASIC", "basicAuthDataUsername": "a"""", 400)

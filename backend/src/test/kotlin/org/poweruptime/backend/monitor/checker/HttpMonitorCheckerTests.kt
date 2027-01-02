@@ -10,6 +10,7 @@ import org.junit.jupiter.api.io.TempDir
 import org.poweruptime.backend.core.BaseTestWithReusingContainers
 import org.poweruptime.backend.core.ModelFactory
 import org.poweruptime.backend.core.createTestSslContext
+import org.poweruptime.backend.features.monitor.checkers.domain.DomainExpiryLookup
 import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorChecker
 import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorDataAuthType
 import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorDataContentType
@@ -34,7 +35,7 @@ class HttpMonitorCheckerTests(@Autowired teamSettingService: TeamSettingService)
 
     private fun getExpiredHttpsUrl() = "https://localhost:${expiredHttpsServer.address.port}"
 
-    private val httpMonitorChecker = HttpMonitorChecker(teamSettingService)
+    private val httpMonitorChecker = HttpMonitorChecker(teamSettingService, DomainExpiryLookup())
 
     @Test
     fun `test if simple works`(): Unit = httpMonitorChecker

@@ -15,6 +15,10 @@ import org.poweruptime.backend.core.utils.addBasicAuthString
 import org.poweruptime.backend.features.monitor.checkers.CheckResultDto
 import org.poweruptime.backend.features.monitor.checkers.MonitorChecker
 import org.poweruptime.backend.features.monitor.checkers.MonitoringResultHandler
+import org.poweruptime.backend.features.monitor.checkers.domain.DomainExpiry
+import org.poweruptime.backend.features.monitor.checkers.domain.DomainExpiryLookup
+import org.poweruptime.backend.features.monitor.checkers.domain.checkDomainExpiry
+import org.poweruptime.backend.features.monitor.checkers.domain.registeredDomainOf
 import org.poweruptime.backend.features.monitor.checkers.ssl.SSLCertificateMonitorChecker
 import org.poweruptime.backend.features.monitor.checkers.ssl.SSLCertificateMonitorDataRecord
 import org.poweruptime.backend.features.monitor.core.MonitorData
@@ -29,14 +33,55 @@ import org.springframework.http.client.HttpComponentsClientHttpRequestFactory
 import org.springframework.web.client.RestClient
 import org.springframework.web.client.RestClientResponseException
 import org.springframework.web.client.toEntity
+import org.springframework.web.util.UriComponentsBuilder
 import tools.jackson.core.JacksonException
 
-class HttpMonitorChecker(private val teamSettingService: TeamSettingService) : MonitorChecker(MonitorType.HTTP) {
+class HttpMonitorChecker(
+    private val teamSettingService: TeamSettingService,
+    private val domainExpiryLookup: DomainExpiryLookup,
+) : MonitorChecker(MonitorType.HTTP) {
     private val logger = KotlinLogging.logger {}
 
     override fun execute(monitor: MonitorRecord, data: MonitorData): CheckResultDto {
         data as HttpMonitorDataRecord
 
+        // First, because an expired domain also breaks everything else
+        val domain = if (data.domainExpiry) checkDomain(monitor, data) else null
+        if (domain?.isUp == false) return domain
+
+        val website = checkWebsite(monitor, data)
+        // Nobody should rely on a check that isn't possible
+        return if (website.isUp && domain != null) website.copy(message = domain.message) else website
+    }
+
+    /** Only fails if the domain expires. Returns null if there is nothing to say about it. */
+    private fun checkDomain(monitor: MonitorRecord, data: HttpMonitorDataRecord): CheckResultDto? {
+        val result = MonitoringResultHandler()
+        fun unknown(reason: String) = result.success("Domain expiry unknown", "Domain expiry unknown: $reason")
+
+        val host = try {
+            UriComponentsBuilder.fromUriString(data.url).build().host
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+        val domain = host?.let(::registeredDomainOf)
+            ?: return unknown("${host ?: data.url} doesn't belong to a registered domain")
+
+        return when (val answer = domainExpiryLookup.lookUpOrUnknown(domain)) {
+            is DomainExpiry.Unknown -> unknown(answer.message)
+
+            is DomainExpiry.Expires ->
+                result
+                    .checkDomainExpiry(
+                        domain,
+                        answer.at,
+                        data.domainValidDaysLeft,
+                        teamSettingService.getTimeZone(monitor.teamId),
+                    ).takeUnless { it.isUp }
+        }
+    }
+
+    private fun checkWebsite(monitor: MonitorRecord, data: HttpMonitorDataRecord): CheckResultDto {
         if (data.certificateExpiry) {
             val certificateExpiryResult = SSLCertificateMonitorChecker(
                 teamSettingService,
