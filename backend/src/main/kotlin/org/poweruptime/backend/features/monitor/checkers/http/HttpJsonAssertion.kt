@@ -1,5 +1,6 @@
 package org.poweruptime.backend.features.monitor.checkers.http
 
+import com.fasterxml.jackson.annotation.JsonIgnore
 import com.jayway.jsonpath.InvalidPathException
 import com.jayway.jsonpath.JsonPath
 import com.jayway.jsonpath.PathNotFoundException
@@ -8,6 +9,7 @@ import jakarta.validation.Constraint
 import jakarta.validation.ConstraintValidator
 import jakarta.validation.ConstraintValidatorContext
 import jakarta.validation.Payload
+import jakarta.validation.constraints.AssertTrue
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
@@ -41,6 +43,13 @@ data class HttpJsonAssertion(
     @get:Size(max = Database.MAX_JSON_ASSERTION_VALUE_LENGTH)
     val value: String? = null,
 ) {
+    @get:JsonIgnore
+    @get:AssertTrue(message = "Only numbers can be greater or less than others")
+    val isComparable: Boolean get() = when (operator) {
+        HttpJsonAssertionOperator.GREATER_THAN, HttpJsonAssertionOperator.LESS_THAN -> value?.toNumberOrNull() != null
+        else -> true
+    }
+
     /** Returns what is wrong, or null if the answer is as expected */
     fun findProblem(json: ReadContext): String? {
         val compiled = JsonPath.compile(path)
@@ -69,11 +78,13 @@ data class HttpJsonAssertion(
 
 private fun Any?.toNumber(): BigDecimal? = (this as? Number)?.toString()?.toBigDecimalOrNull()
 
+private fun String.toNumberOrNull(): BigDecimal? = trim().toBigDecimalOrNull()
+
 /** Null if one of them is not a number */
 private fun Any?.compareToNumber(expected: String): Int? {
     // Many APIs write numbers as texts
-    val actual = toNumber() ?: (this as? String)?.toBigDecimalOrNull() ?: return null
-    return expected.toBigDecimalOrNull()?.let { actual.compareTo(it) }
+    val actual = toNumber() ?: (this as? String)?.toNumberOrNull() ?: return null
+    return expected.toNumberOrNull()?.let { actual.compareTo(it) }
 }
 
 private fun Any?.isEqualTo(expected: String): Boolean =

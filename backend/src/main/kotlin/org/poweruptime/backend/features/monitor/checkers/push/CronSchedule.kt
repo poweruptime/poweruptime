@@ -6,11 +6,12 @@ import jakarta.validation.ConstraintValidatorContext
 import jakarta.validation.Payload
 import org.springframework.scheduling.support.CronExpression
 import java.time.Duration
+import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import kotlin.reflect.KClass
 
-/** How far to look back, from often to rarely running schedules. The last one finds the 29th of February. */
-private val lookBacks = listOf(1L, 7L, 32L, 366L, 366L * 9).map(Duration::ofDays)
+/** How far to look back first, from often to rarely running schedules */
+private val lookBacks = listOf(1L, 7L, 32L, 366L).map(Duration::ofDays)
 
 /** When a job should run, in the common form with five fields: minute, hour, day of month, month and day of week */
 class CronSchedule(expression: String) {
@@ -21,15 +22,19 @@ class CronSchedule(expression: String) {
         require(expression.trim().split(whitespace).size == FIELDS) { "A cron expression has five fields" }
     }
 
-    /** The last time the job should have run until [time], or null if it never did */
-    fun previous(time: ZonedDateTime): ZonedDateTime? = lookBacks.firstNotNullOfOrNull { lookBack ->
-        generateSequence(next(time.minus(lookBack))) { next(it) }
-            .takeWhile { !it.isAfter(time) }
-            .lastOrNull()
-    }
+    /** The last time the job should have run between [since] and [time], or null if there was none */
+    fun previous(time: ZonedDateTime, since: ZonedDateTime): ZonedDateTime? = lookBacks
+        .asSequence()
+        .map { time.minus(it) }
+        .takeWhile { it.isAfter(since) }
+        // The next run is searched after a time, but one at the same time counts
+        .plus(since.minusNanos(1))
+        .firstNotNullOfOrNull { start ->
+            generateSequence(next(start)) { next(it) }.takeWhile { !it.isAfter(time) }.lastOrNull()
+        }
 
-    /** Some never run, such as on the 31st of February */
-    fun isPossible(): Boolean = next(ZonedDateTime.now()) != null
+    /** Some never run, such as on the 31st of February, or in the hour that a time zone skips */
+    fun isPossible(from: ZonedDateTime): Boolean = next(from) != null
 
     private fun next(time: ZonedDateTime): ZonedDateTime? = cron.next(time)
 
@@ -51,5 +56,7 @@ annotation class CronSyntax(
 
 class CronSyntaxValidator : ConstraintValidator<CronSyntax, String> {
     override fun isValid(value: String?, context: ConstraintValidatorContext): Boolean =
-        value == null || runCatching { CronSchedule(value).isPossible() }.getOrDefault(false)
+        value == null || runCatching { CronSchedule(value).isPossible(ZonedDateTime.now(ZoneOffset.UTC)) }.getOrDefault(
+            false,
+        )
 }

@@ -96,6 +96,9 @@ class GrpcMonitorCheckerTest {
         withServer(answerWith(byteArrayOf())) { port ->
             assertThat(check(port).message).isEqualTo("The health is UNKNOWN")
         }
+        withServer(answerWith(byteArrayOf(8, 1, 8, 2))) { port ->
+            assertThat(check(port).message).isEqualTo("The answer is not a valid health status")
+        }
         withServer(answerWith(ByteArray(5 * 1024 * 1024))) { port ->
             assertThat(check(port).message).isEqualTo("The answer of the server is too long")
         }

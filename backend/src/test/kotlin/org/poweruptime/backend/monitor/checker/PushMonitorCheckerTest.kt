@@ -224,4 +224,13 @@ class PushMonitorCheckerTest(@Autowired private val teamSettingService: TeamSett
             assertThat(it.title).isEqualTo("Waiting for the first scheduled push")
         }
     }
+
+    @Test
+    fun `test if an old monitor waits for the first push of a new schedule`() {
+        val data = PushMonitorDataRecord(getPushId(), cron = cronOf(Duration.ofHours(2)))
+        fun checkWithSince(ago: Duration) = checkPush(data.copy(cronSince = Instant.now().minus(ago)), null)
+
+        assertThat(checkWithSince(Duration.ofHours(1)).title).isEqualTo("Waiting for the first scheduled push")
+        assertThat(checkWithSince(Duration.ofHours(3)).title).isEqualTo("No push detected since last run")
+    }
 }

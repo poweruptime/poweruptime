@@ -126,6 +126,7 @@ class ServiceMonitorCheckerTest {
         answerWith(0x20, 2, 0, 3).expectError("Connection refused")
         answerWith(*"HTTP".toByteArray()).expectError("No MQTT broker")
         answerWith(0x20, 9, 0, 0).expectError("No MQTT broker")
+        answerWith(0x20, 2, 1, 0).expectError("No MQTT broker")
     }
 
     private fun closedPort() = withTestServer({}) { it }

@@ -84,6 +84,9 @@ class SmtpMonitorCheckerTest {
         withTestServer({ it.writeTest("HTTP/1.1 400 Bad Request\r\n") }) { port ->
             assertThat(check(port).message).startsWith("The answer is not from a mail server")
         }
+        withTestServer({ it.writeTest("550-rejected\r\n220 ready\r\n") }) { port ->
+            assertThat(check(port).isUp).isFalse()
+        }
         withTestServer({}) { port -> assertThat(check(port).title).isEqualTo("Connection error") }
     }
 

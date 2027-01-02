@@ -180,7 +180,11 @@ export class HttpJsonAssertionsInput extends RowsInput<Assertion> {
     });
     row.controls.operator.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => row.controls.value.updateValueAndValidity());
+      .subscribe((operator) => {
+        // Nobody sees the value any more
+        if (operator === 'EXISTS') row.controls.value.reset('');
+        else row.controls.value.updateValueAndValidity();
+      });
     return row;
   }
 }

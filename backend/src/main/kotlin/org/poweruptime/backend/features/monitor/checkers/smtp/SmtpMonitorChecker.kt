@@ -96,7 +96,8 @@ class SmtpMonitorChecker(private val teamSettingService: TeamSettingService) : M
         do {
             val line = readLine()
             lines += line
-            if (lines.size > MAX_REPLY_LINES || !replyRegex.matches(line)) {
+            val isSameCode = line.take(CODE_LENGTH) == lines.first().take(CODE_LENGTH)
+            if (lines.size > MAX_REPLY_LINES || !replyRegex.matches(line) || !isSameCode) {
                 throw IOException("The answer is not from a mail server: '$line'")
             }
         } while (line.getOrNull(CODE_LENGTH) == '-')

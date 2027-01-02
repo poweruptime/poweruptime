@@ -75,6 +75,11 @@ const setRequired = (control: AbstractControl, isRequired: boolean) => {
   control.updateValueAndValidity();
 };
 
+/** Fields that nobody sees must not keep the form from being saved, and are of no use to the server */
+const clearUnless = (control: AbstractControl, isVisible: boolean) => {
+  if (!isVisible) control.reset(undefined);
+};
+
 /** One of them is only missing if there is something in the other one */
 const requireWith = (control: AbstractControl, other: AbstractControl) =>
   other.valueChanges.pipe(takeUntilDestroyed()).subscribe((value) => setRequired(control, !!value));
@@ -174,7 +179,14 @@ export const MonitorEditFormDataService = createInjectable(
       setRequired(basicAuthDataUsername, type === 'BASIC');
       setRequired(basicAuthDataPassword, type === 'BASIC');
       setRequired(bearerToken, type === 'BEARER');
+      clearUnless(basicAuthDataUsername, type === 'BASIC');
+      clearUnless(basicAuthDataPassword, type === 'BASIC');
+      clearUnless(bearerToken, type === 'BEARER');
     });
+
+    httpDataFormGroup.controls.certificateExpiry.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((isOn) => clearUnless(httpDataFormGroup.controls.certificateValidDaysLeft, isOn));
 
     const tcpDataFormGroup = fb.group({...baseCheckerProperties, ...server(80)});
     const icmpDataFormGroup = fb.group({...baseCheckerProperties, host: server(0).host});
@@ -185,6 +197,11 @@ export const MonitorEditFormDataService = createInjectable(
       ignoreTLS: [false],
       certificateValidDaysLeft: daysLeft(),
     });
+    smtpDataFormGroup.controls.security.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((security) =>
+        clearUnless(smtpDataFormGroup.controls.certificateValidDaysLeft, security !== 'NONE'),
+      );
     const grpcDataFormGroup = fb.group({
       ...baseCheckerProperties,
       ...server(443),

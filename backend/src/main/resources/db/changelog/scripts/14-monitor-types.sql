@@ -18,7 +18,8 @@ alter table monitor_data_http
 
 alter table monitor_data_push
     add column push_grace_period_seconds bigint,
-    add column push_cron varchar(100);
+    add column push_cron varchar(100),
+    add column push_cron_since timestamp;
 
 create table monitor_data_icmp
 (

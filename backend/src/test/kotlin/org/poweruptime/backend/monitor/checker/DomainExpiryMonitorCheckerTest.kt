@@ -91,7 +91,7 @@ class DomainExpiryMonitorCheckerTest {
         answers["/com/domain/example.com"] = 500 to ""
         assertThat(checkNextDay().isUp).isTrue()
 
-        answers["/com/domain/example.com"] = 404 to ""
+        answers["/com/domain/example.com"] = 404 to " ".repeat(5 * 1024 * 1024)
         assertThat(checkNextDay().title).isEqualTo("Domain not found")
         answers["/com/domain/example.com"] = 500 to ""
         assertThat(checkNextDay().isUp).isFalse()

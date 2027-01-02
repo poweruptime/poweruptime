@@ -64,6 +64,11 @@ test('creates an HTTP monitor with headers and expected values', async ({page}, 
   await page.getByRole('button', {name: 'Create monitor'}).click();
   await expect(page.getByText('This field is required')).toHaveCount(3);
 
+  // What is not visible any more can't keep it from being saved
+  await page.locator('#certificateExpiry').click();
+  await page.fill('#certificateValidDaysLeft', '0');
+  await page.locator('#certificateExpiry').click();
+
   await page.fill('#header0-name', 'X-Api-Key');
   await page.fill('#header0-value', 'secret');
   await page.fill('#json0-path', '$.queue');

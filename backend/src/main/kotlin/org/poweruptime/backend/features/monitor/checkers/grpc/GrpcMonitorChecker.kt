@@ -164,10 +164,13 @@ class GrpcMonitorChecker : MonitorChecker(MonitorType.GRPC) {
         val isComplete = body.size >= MESSAGE_HEADER_LENGTH &&
             body[0].toInt() == 0 &&
             ByteBuffer.wrap(body, 1, Int.SIZE_BYTES).getInt() == body.size - MESSAGE_HEADER_LENGTH
-        if (!isComplete) throw IOException("The answer is not a valid gRPC message")
-
-        val isStatus = body.size >= MESSAGE_HEADER_LENGTH + 2 && body[MESSAGE_HEADER_LENGTH].toInt() == 0x08
-        val value = if (isStatus) body[MESSAGE_HEADER_LENGTH + 1].toInt() else 0
+        val message = body.drop(MESSAGE_HEADER_LENGTH).map { it.toInt() }
+        val value = when {
+            !isComplete -> null
+            message.isEmpty() -> 0
+            message.size == 2 && message[0] == 0x08 -> message[1]
+            else -> null
+        } ?: throw IOException("The answer is not a valid health status")
         return ServingStatus.entries.getOrElse(value) { ServingStatus.UNKNOWN }
     }
 

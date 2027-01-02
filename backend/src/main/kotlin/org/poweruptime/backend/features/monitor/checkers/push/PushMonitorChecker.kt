@@ -34,12 +34,19 @@ open class PushMonitorChecker(
         val since = if (data.cron == null) {
             Instant.now().minusSeconds(monitor.testIntervalSeconds + gracePeriodSeconds)
         } else {
-            // The last run whose push may not be missing any more
-            CronSchedule(data.cron)
-                .previous(Instant.now().minusSeconds(gracePeriodSeconds).atZone(timeZone))
-                ?.toInstant()
-                ?.takeIf { it >= monitor.createdAt }
-                ?: return result.success("Waiting for the first scheduled push")
+            val schedule = CronSchedule(data.cron)
+            val now = Instant.now().atZone(timeZone)
+            // The last run whose push may not be missing any more. Nobody could push for the ones before the schedule.
+            schedule
+                .previous(
+                    time = now.minusSeconds(gracePeriodSeconds),
+                    since = (data.cronSince ?: monitor.createdAt).atZone(timeZone),
+                )?.toInstant()
+                ?: return if (schedule.isPossible(now)) {
+                    result.success("Waiting for the first scheduled push")
+                } else {
+                    result.error("Schedule never runs", "'${data.cron}' has no next run in the time zone $timeZone")
+                }
         }
 
         val entry = pushMonitorCheckerEntryRepository.getLatestByPushIdAndBetweenNowAndThen(

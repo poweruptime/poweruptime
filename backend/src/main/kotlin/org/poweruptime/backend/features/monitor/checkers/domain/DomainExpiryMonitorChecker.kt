@@ -32,6 +32,8 @@ private val timeout = Duration.ofSeconds(8)
 
 /** Far more than any of them needs */
 private const val MAX_RESPONSE_BYTES = 4L * 1024 * 1024
+private val limitedBodyHandler =
+    HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofString(), MAX_RESPONSE_BYTES)
 
 /**
  * Asks the registry of a domain when it expires, with RDAP, the successor of WHOIS.
@@ -158,7 +160,14 @@ class DomainExpiryMonitorChecker(
                 .newBuilder(URI(url))
                 .header("Accept", "application/rdap+json, application/json")
                 .build(),
-            HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofString(), MAX_RESPONSE_BYTES),
+            { response ->
+                // Whatever is on such a page, the domain is gone
+                if (response.statusCode() == HttpURLConnection.HTTP_NOT_FOUND) {
+                    HttpResponse.BodySubscribers.replacing("")
+                } else {
+                    limitedBodyHandler.apply(response)
+                }
+            },
         )
         return try {
             // The timeout of a request ends with its headers, this one includes the body

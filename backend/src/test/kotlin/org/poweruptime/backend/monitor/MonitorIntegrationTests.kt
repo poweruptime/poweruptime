@@ -3,6 +3,9 @@ package org.poweruptime.backend.monitor
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.containsInAnyOrder
 import org.hamcrest.Matchers.hasItem
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -24,6 +27,7 @@ import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorDataMet
 import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorDataRecord
 import org.poweruptime.backend.features.monitor.checkers.icmp.IcmpMonitorDataRecord
 import org.poweruptime.backend.features.monitor.checkers.mqtt.MqttMonitorDataRecord
+import org.poweruptime.backend.features.monitor.checkers.push.PushMonitorData
 import org.poweruptime.backend.features.monitor.checkers.push.PushMonitorDataRecord
 import org.poweruptime.backend.features.monitor.checkers.rabbitmq.RabbitMQMonitorDataRecord
 import org.poweruptime.backend.features.monitor.checkers.redis.RedisMonitorDataRecord
@@ -110,6 +114,29 @@ class MonitorIntegrationTests(
         RabbitMQMonitorDataRecord("queue", 5672, "/", "user", "secret"),
         MqttMonitorDataRecord("broker", 1883, "user", "secret", tls = true),
     )
+
+    @Test
+    @MockAdmin
+    @ClearInitDatabase
+    fun `only changes of its schedule let a push monitor start over`() {
+        val monitorId = "6XSKoPbRhSsb"
+        fun save(data: PushMonitorDataRecord): Instant? {
+            mockMvc.put("/v1/monitor") {
+                contentType = MediaType.APPLICATION_JSON
+                content = ModelFactory.getUpdateMonitorDto(monitorId, data).toJSON()
+            }.andExpect { status { isOk() } }
+            return transaction {
+                PushMonitorData.selectAll().where { PushMonitorData.pushId eq data.pushId }
+                    .single()[PushMonitorData.cronSince]
+            }
+        }
+
+        val push = PushMonitorDataRecord(RandomGenerator.nanoId(NANO_ID_SMALL_LENGTH), cron = "0 2 * * *")
+        val since = save(push)
+        assertThat(since).isNotNull()
+        assertThat(save(push.copy(gracePeriodSeconds = 60))).isEqualTo(since)
+        assertThat(save(push.copy(cron = "0 3 * * *"))).isAfter(since)
+    }
 
     @Nested
     inner class NotificationMethodsOfMonitor(
@@ -495,6 +522,9 @@ class MonitorIntegrationTests(
             expect("""$http, "headers": [{"name": "a b", "value": "c"}]""", 400)
             expect("""$http, "headers": [{"name": "a", "value": "b\r\nc: d"}]""", 400)
             expect("""$http, "jsonAssertions": [{"path": "$.[", "operator": "EXISTS"}]""", 400)
+            expect("""$http, "jsonAssertions": [{"path": "a", "operator": "LESS_THAN", "value": " 5 "}]""", 201)
+            expect("""$http, "jsonAssertions": [{"path": "a", "operator": "LESS_THAN", "value": "b"}]""", 400)
+            expect("""$http, "jsonAssertions": [{"path": "a", "operator": "LESS_THAN"}]""", 400)
             expect("""$http, "maxResponseTimeMs": 0""", 400)
             expect("""$http, "authType": "BEARER", "bearerToken": "a"""", 201)
             expect("""$http, "authType": "BEARER"""", 400)

@@ -140,6 +140,7 @@ class HttpMonitorExpectationTest {
         expectDown("$.tags", HttpJsonAssertionOperator.CONTAINS, "c")
         expectUp("$.status", HttpJsonAssertionOperator.CONTAINS, "o")
         expectUp("$.count", HttpJsonAssertionOperator.GREATER_THAN, "2.5")
+        expectUp("$.count", HttpJsonAssertionOperator.GREATER_THAN, " 2.5 ")
         expectDown("$.count", HttpJsonAssertionOperator.GREATER_THAN, "3")
         expectUp("$.asText", HttpJsonAssertionOperator.LESS_THAN, "11")
         expectDown("$.status", HttpJsonAssertionOperator.LESS_THAN, "11")

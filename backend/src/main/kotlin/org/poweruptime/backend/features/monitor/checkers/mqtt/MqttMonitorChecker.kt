@@ -35,9 +35,9 @@ class MqttMonitorChecker : MonitorChecker(MonitorType.MQTT) {
                 if (data.tls) broker.startTls(createSslContext(data.ignoreTLS), verifyHost = !data.ignoreTLS)
 
                 broker.write(connectPacket(data))
-                // Type, length, whether there is a session, and the result
+                // Type, length, whether there is a session (never, because a clean one was asked for), and the result
                 val (type, length, flags, code) = broker.readBytes(CONNACK_LENGTH).map { it.toInt() and 0xff }
-                if (type != CONNACK || length != CONNACK_LENGTH - 2 || flags > 1) {
+                if (type != CONNACK || length != CONNACK_LENGTH - 2 || flags != 0) {
                     return@use result.error("No MQTT broker", "The answer is not from an MQTT broker")
                 }
 
