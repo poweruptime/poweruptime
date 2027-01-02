@@ -151,6 +151,8 @@ class ServiceMonitorCheckerTest {
         @BeforeAll
         @JvmStatic
         fun start() {
+            // Docker sometimes reports the ports too late if many containers start at once
+            containers.forEach { it.withStartupAttempts(3) }
             Startables.deepStart(containers).join()
         }
 
