@@ -95,10 +95,20 @@ class SwaggerEnabledIntegrationTest(@Autowired private val mockMvc: MockMvc) : B
         assertThat(mappings["MonitorData"]).isEqualTo(
             mapOf(
                 "DNS" to "#/components/schemas/DnsMonitorDataRecord",
+                "DOMAIN_EXPIRY" to "#/components/schemas/DomainExpiryMonitorDataRecord",
+                "GRPC" to "#/components/schemas/GrpcMonitorDataRecord",
                 "HTTP" to "#/components/schemas/HttpMonitorDataRecord",
+                "ICMP" to "#/components/schemas/IcmpMonitorDataRecord",
+                "MQTT" to "#/components/schemas/MqttMonitorDataRecord",
+                "MYSQL" to "#/components/schemas/MysqlMonitorDataRecord",
+                "POSTGRESQL" to "#/components/schemas/PostgresqlMonitorDataRecord",
                 "PUSH" to "#/components/schemas/PushMonitorDataRecord",
+                "RABBITMQ" to "#/components/schemas/RabbitMQMonitorDataRecord",
+                "REDIS" to "#/components/schemas/RedisMonitorDataRecord",
+                "SMTP" to "#/components/schemas/SmtpMonitorDataRecord",
                 "SSL_CERTIFICATE" to "#/components/schemas/SSLCertificateMonitorDataRecord",
                 "TCP" to "#/components/schemas/TcpMonitorDataRecord",
+                "WEBSOCKET" to "#/components/schemas/WebSocketMonitorDataRecord",
             ),
         )
         assertThat(mappings["NotificationMethodData"]).isEqualTo(

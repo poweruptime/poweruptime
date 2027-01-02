@@ -133,6 +133,21 @@ object Database {
     const val MIN_HOST_LENGTH = 1
     const val MAX_HOST_LENGTH = 253
 
+    /** With at least two labels. Names with other characters have to be written in their ASCII form, e.g. `xn--...` */
+    const val REGISTERED_DOMAIN_REGEX =
+        """^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])$"""
+
+    const val WEBSOCKET_URL_REGEX = """^wss?://\S+$"""
+
+    const val MAX_GRPC_SERVICE_LENGTH = 255
+    const val MAX_VIRTUAL_HOST_LENGTH = 255
+
+    const val MAX_DATABASE_NAME_LENGTH = 128
+
+    /** The name becomes a part of the connection URL, which must not get other options that way */
+    const val DATABASE_NAME_REGEX = """^[a-zA-Z0-9_$.-]+$"""
+    const val MAX_SQL_QUERY_LENGTH = 4096
+
     const val MIN_PORT = 1L
     const val MAX_PORT = 65535L
 

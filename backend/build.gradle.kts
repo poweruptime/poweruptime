@@ -62,7 +62,9 @@ dependencies {
 
     // Database stuff
     implementation("org.liquibase:liquibase-core:5.0.5")
-    runtimeOnly("org.postgresql:postgresql:42.7.15")
+    implementation("org.postgresql:postgresql:42.7.15")
+    // MySQL monitors
+    implementation("org.mariadb.jdbc:mariadb-java-client")
 
     implementation("com.zaxxer:HikariCP:7.1.0")
 
@@ -119,6 +121,11 @@ dependencies {
     testImplementation("org.testcontainers:rabbitmq:1.21.4")
 
     testImplementation("com.icegreen:greenmail-junit5:2.1.18")
+
+    // A server for the gRPC monitors
+    testImplementation("io.grpc:grpc-netty-shaded:1.86.0")
+    testImplementation("io.grpc:grpc-protobuf:1.86.0")
+    testImplementation("io.grpc:grpc-services:1.86.0")
 }
 
 tasks.withType<Test> {
@@ -266,7 +273,14 @@ tasks.processTestResources {
 
 tasks.test {
     dependsOn(addLiquibaseTestdataInitChange)
-    jvmArgs("-XX:+EnableDynamicAgentLoading")
+    jvmArgs("-XX:+EnableDynamicAgentLoading", "--enable-native-access=ALL-UNNAMED")
+}
+
+tasks.bootJar {
+    manifest {
+        // Pings call the system directly
+        attributes("Enable-Native-Access" to "ALL-UNNAMED")
+    }
 }
 
 tasks.register<BootRun>("seed") {

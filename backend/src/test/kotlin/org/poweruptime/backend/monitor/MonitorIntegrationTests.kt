@@ -13,6 +13,8 @@ import org.poweruptime.backend.core.utils.RandomGenerator
 import org.poweruptime.backend.features.info.instanceSetting.InstanceSettingService
 import org.poweruptime.backend.features.monitor.checkers.dns.DnsMonitorDataRecord
 import org.poweruptime.backend.features.monitor.checkers.dns.DnsMonitorDataType
+import org.poweruptime.backend.features.monitor.checkers.domain.DomainExpiryMonitorDataRecord
+import org.poweruptime.backend.features.monitor.checkers.grpc.GrpcMonitorDataRecord
 import org.poweruptime.backend.features.monitor.checkers.http.HttpHeader
 import org.poweruptime.backend.features.monitor.checkers.http.HttpJsonAssertion
 import org.poweruptime.backend.features.monitor.checkers.http.HttpJsonAssertionOperator
@@ -20,9 +22,18 @@ import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorDataAut
 import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorDataContentType
 import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorDataMethod
 import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorDataRecord
-import org.poweruptime.backend.features.monitor.checkers.tcp.TcpMonitorDataRecord
+import org.poweruptime.backend.features.monitor.checkers.icmp.IcmpMonitorDataRecord
+import org.poweruptime.backend.features.monitor.checkers.mqtt.MqttMonitorDataRecord
 import org.poweruptime.backend.features.monitor.checkers.push.PushMonitorDataRecord
+import org.poweruptime.backend.features.monitor.checkers.rabbitmq.RabbitMQMonitorDataRecord
+import org.poweruptime.backend.features.monitor.checkers.redis.RedisMonitorDataRecord
+import org.poweruptime.backend.features.monitor.checkers.smtp.SmtpMonitorDataRecord
+import org.poweruptime.backend.features.monitor.checkers.smtp.SmtpMonitorDataSecurity
+import org.poweruptime.backend.features.monitor.checkers.sql.MysqlMonitorDataRecord
+import org.poweruptime.backend.features.monitor.checkers.sql.PostgresqlMonitorDataRecord
 import org.poweruptime.backend.features.monitor.checkers.ssl.SSLCertificateMonitorDataRecord
+import org.poweruptime.backend.features.monitor.checkers.tcp.TcpMonitorDataRecord
+import org.poweruptime.backend.features.monitor.checkers.websocket.WebSocketMonitorDataRecord
 import org.poweruptime.backend.features.monitor.dto.MonitorFullResponse
 import org.poweruptime.backend.features.monitor.service.CheckResultService
 import org.poweruptime.backend.features.notification.NotificationListener
@@ -88,6 +99,16 @@ class MonitorIntegrationTests(
             url = "https://dafnik.me",
             validDaysLeft = 30,
         ),
+        IcmpMonitorDataRecord(host = "::1"),
+        DomainExpiryMonitorDataRecord(domain = "example.com", validDaysLeft = 30),
+        SmtpMonitorDataRecord("mail", 587, SmtpMonitorDataSecurity.STARTTLS, certificateValidDaysLeft = 7),
+        WebSocketMonitorDataRecord("wss://example.com/chat", listOf(HttpHeader("X-Token", "a")), ignoreTLS = true),
+        GrpcMonitorDataRecord("grpc", 50051, service = "a.b.C", tls = true),
+        PostgresqlMonitorDataRecord("db", 5432, "app", "user", "secret", "SELECT 2", tls = true, ignoreTLS = true),
+        MysqlMonitorDataRecord("db", 3306, username = "user"),
+        RedisMonitorDataRecord("cache", 6379, password = "secret"),
+        RabbitMQMonitorDataRecord("queue", 5672, "/", "user", "secret"),
+        MqttMonitorDataRecord("broker", 1883, "user", "secret", tls = true),
     )
 
     @Nested
@@ -475,6 +496,9 @@ class MonitorIntegrationTests(
             expect("""$http, "headers": [{"name": "a", "value": "b\r\nc: d"}]""", 400)
             expect("""$http, "jsonAssertions": [{"path": "$.[", "operator": "EXISTS"}]""", 400)
             expect("""$http, "maxResponseTimeMs": 0""", 400)
+            expect(""""_type": "DOMAIN_EXPIRY", "domain": "com"""", 400)
+            expect(""""_type": "WEBSOCKET", "url": "https://a.at"""", 400)
+            expect(""""_type": "MYSQL", "host": "a", "port": 1, "username": "a", "database": "a?b=c"""", 400)
             expect("""$push, "cron": "0 2 * *"""", 400)
             expect("""$push, "gracePeriodSeconds": 0""", 400)
         }

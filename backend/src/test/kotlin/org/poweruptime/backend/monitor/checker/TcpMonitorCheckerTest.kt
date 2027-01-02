@@ -85,8 +85,10 @@ class TcpMonitorCheckerTest {
     @Test
     fun `test which hosts are valid`() {
         val regex = Database.HOST_REGEX.toRegex()
-        val valid = listOf("1.1.1.1", "::1", "2001:db8::1", "::ffff:1.2.3.4", "db", "my_db-1", "Example.com", "a.b.")
-        val invalid = listOf("", "256.1.1.1", "1.2.3", "1234", "-a.com", "a..b", "a b", "http://a.com", "a.com:80", "a/b")
+        val valid = listOf("1.1.1.1", "::1", "2001:db8::1", "::ffff:1.2.3.4") +
+            listOf("db", "my_db-1", "Example.com", "a.b.")
+        val invalid =
+            listOf("", "256.1.1.1", "1.2.3", "1234", "-a.com", "a..b", "a b", "http://a.com", "a.com:80", "a/b")
         assertThat(valid).allMatch { regex.matches(it) }
         assertThat(invalid).noneMatch { regex.matches(it) }
     }
