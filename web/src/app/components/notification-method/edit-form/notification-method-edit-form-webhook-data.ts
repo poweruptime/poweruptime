@@ -14,20 +14,33 @@ import {NotificationMethodEditFormDataService} from './notification-method-edit-
  * t(notificationMethod.edit.apprise.url, notificationMethod.edit.apprise.urlHelp,
  * notificationMethod.edit.discord.url, notificationMethod.edit.discord.urlHelp,
  * notificationMethod.edit.discord.displayName, notificationMethod.edit.slack.url,
- * notificationMethod.edit.slack.urlHelp, notificationMethod.edit.slack.displayName)
+ * notificationMethod.edit.slack.urlHelp, notificationMethod.edit.slack.displayName,
+ * notificationMethod.edit.teams.url, notificationMethod.edit.teams.urlHelp, notificationMethod.edit.teams.urlInvalid)
  */
 const senders = {
   APPRISE: {
     key: 'notificationMethod.edit.apprise',
-    help: 'https://github.com/caronc/apprise/wiki',
+    help: 'https://appriseit.com/services/',
+    pattern: 'form.validation.url',
+    hasDisplayName: false,
   },
   DISCORD: {
     key: 'notificationMethod.edit.discord',
     help: 'https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks',
+    pattern: 'form.validation.url',
+    hasDisplayName: true,
   },
   SLACK: {
     key: 'notificationMethod.edit.slack',
     help: 'https://api.slack.com/messaging/webhooks',
+    pattern: 'form.validation.url',
+    hasDisplayName: true,
+  },
+  TEAMS: {
+    key: 'notificationMethod.edit.teams',
+    help: 'https://support.microsoft.com/en-us/workflows/send-messages-in-teams-using-incoming-webhooks',
+    pattern: 'notificationMethod.edit.teams.urlInvalid',
+    hasDisplayName: false,
   },
 } as const;
 
@@ -42,9 +55,9 @@ const senders = {
         <p hlmFieldDescription>
           <transloco [key]="it.key + '.urlHelp'" [params]="{webhookHelpUrl: it.help}" />
         </p>
-        <pu-field-errors pattern="form.validation.url" />
+        <pu-field-errors [pattern]="it.pattern" />
       </hlm-field>
-      @if (type() !== 'APPRISE') {
+      @if (it.hasDisplayName) {
         <hlm-field class="max-w-md">
           <label for="displayName" hlmFieldLabel>{{ it.key + '.displayName' | transloco }}</label>
           <input

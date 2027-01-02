@@ -35,15 +35,25 @@ import {NotificationMethodEditTemplate} from './notification-method-edit-templat
 
 /**
  * t(notificationMethod.senderHint.EMAIL, notificationMethod.senderHint.SLACK, notificationMethod.senderHint.DISCORD,
- * notificationMethod.senderHint.APPRISE)
+ * notificationMethod.senderHint.TEAMS, notificationMethod.senderHint.TELEGRAM, notificationMethod.senderHint.NTFY,
+ * notificationMethod.senderHint.WEBHOOK, notificationMethod.senderHint.APPRISE)
  */
-const types = (['EMAIL', 'SLACK', 'DISCORD', 'APPRISE'] satisfies NotificationMethodDataType[]).map(
-  (value) => ({
-    value,
-    label: `notificationMethod.sender.${value}`,
-    hint: `notificationMethod.senderHint.${value}`,
-  }),
-);
+const types = (
+  [
+    'EMAIL',
+    'SLACK',
+    'DISCORD',
+    'TEAMS',
+    'TELEGRAM',
+    'NTFY',
+    'WEBHOOK',
+    'APPRISE',
+  ] satisfies NotificationMethodDataType[]
+).map((value) => ({
+  value,
+  label: `notificationMethod.sender.${value}`,
+  hint: `notificationMethod.senderHint.${value}`,
+}));
 
 // i(bootstrapChatLeftText, bootstrapGrid, bootstrapSend)
 @Component({

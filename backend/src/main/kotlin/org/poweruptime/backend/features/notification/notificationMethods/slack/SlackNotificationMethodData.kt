@@ -11,6 +11,7 @@ import org.poweruptime.backend.core.utils.Database
 import org.poweruptime.backend.features.notification.core.NotificationMethodType
 import org.poweruptime.backend.features.notification.model.NotificationMethodData
 import org.poweruptime.backend.features.notification.model.NotificationMethodDataTable
+import org.poweruptime.backend.features.notification.model.redactedUrl
 
 object SlackNotificationMethodData : NotificationMethodDataTable(NotificationMethodType.SLACK) {
     val url = varchar("slack_url", Database.MAX_URL_LENGTH)
@@ -52,4 +53,6 @@ data class SlackNotificationMethodDataRecord(
     val url: String,
     @get:Size(min = Database.MIN_DISCORD_DISPLAY_NAME_LENGTH, max = Database.MAX_DISCORD_DISPLAY_NAME_LENGTH)
     val displayName: String? = null,
-) : NotificationMethodData(NotificationMethodType.SLACK)
+) : NotificationMethodData(NotificationMethodType.SLACK) {
+    override fun redacted(): SlackNotificationMethodDataRecord = copy(url = url.redactedUrl())
+}

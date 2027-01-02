@@ -2210,7 +2210,21 @@ export interface components {
     };
     NotificationMethodData: {
       /** @enum {string} */
-      _type: 'APPRISE' | 'DISCORD' | 'EMAIL' | 'SLACK';
+      _type: 'APPRISE' | 'DISCORD' | 'EMAIL' | 'NTFY' | 'SLACK' | 'TEAMS' | 'TELEGRAM' | 'WEBHOOK';
+    };
+    NtfyNotificationMethodDataRecord: Omit<
+      WithRequired<components['schemas']['NotificationMethodData'], '_type'>,
+      '_type'
+    > & {
+      serverUrl: string;
+      topic: string;
+      accessToken?: string;
+    } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      _type: 'NTFY';
     };
     SlackNotificationMethodDataRecord: Omit<
       WithRequired<components['schemas']['NotificationMethodData'], '_type'>,
@@ -2225,6 +2239,31 @@ export interface components {
        */
       _type: 'SLACK';
     };
+    TeamsNotificationMethodDataRecord: Omit<
+      WithRequired<components['schemas']['NotificationMethodData'], '_type'>,
+      '_type'
+    > & {
+      url: string;
+    } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      _type: 'TEAMS';
+    };
+    TelegramNotificationMethodDataRecord: Omit<
+      WithRequired<components['schemas']['NotificationMethodData'], '_type'>,
+      '_type'
+    > & {
+      botToken: string;
+      chatId: string;
+    } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      _type: 'TELEGRAM';
+    };
     UpdateNotificationMethodDto: {
       id: string;
       name: string;
@@ -2232,12 +2271,30 @@ export interface components {
         | components['schemas']['AppriseNotificationMethodDataRecord']
         | components['schemas']['DiscordNotificationMethodDataRecord']
         | components['schemas']['EmailNotificationMethodDataRecord']
-        | components['schemas']['SlackNotificationMethodDataRecord'];
+        | components['schemas']['NtfyNotificationMethodDataRecord']
+        | components['schemas']['SlackNotificationMethodDataRecord']
+        | components['schemas']['TeamsNotificationMethodDataRecord']
+        | components['schemas']['TelegramNotificationMethodDataRecord']
+        | components['schemas']['WebhookNotificationMethodDataRecord'];
       useByDefault: boolean;
       monitorIds: string[];
       testSend: boolean;
       titleTemplate?: string;
       bodyTemplate?: string;
+    };
+    WebhookNotificationMethodDataRecord: Omit<
+      WithRequired<components['schemas']['NotificationMethodData'], '_type'>,
+      '_type'
+    > & {
+      url: string;
+      secret?: string;
+      headers?: string[];
+    } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      _type: 'WEBHOOK';
     };
     NotificationMethodResponse: {
       id: string;
@@ -2245,12 +2302,16 @@ export interface components {
       /** Format: date-time */
       deleted?: string;
       /** @enum {string} */
-      type: 'APPRISE' | 'DISCORD' | 'EMAIL' | 'SLACK';
+      type: 'APPRISE' | 'DISCORD' | 'EMAIL' | 'NTFY' | 'SLACK' | 'TEAMS' | 'TELEGRAM' | 'WEBHOOK';
       data:
         | components['schemas']['AppriseNotificationMethodDataRecord']
         | components['schemas']['DiscordNotificationMethodDataRecord']
         | components['schemas']['EmailNotificationMethodDataRecord']
-        | components['schemas']['SlackNotificationMethodDataRecord'];
+        | components['schemas']['NtfyNotificationMethodDataRecord']
+        | components['schemas']['SlackNotificationMethodDataRecord']
+        | components['schemas']['TeamsNotificationMethodDataRecord']
+        | components['schemas']['TelegramNotificationMethodDataRecord']
+        | components['schemas']['WebhookNotificationMethodDataRecord'];
       useByDefault: boolean;
       titleTemplate?: string;
       bodyTemplate?: string;
@@ -2418,7 +2479,7 @@ export interface components {
       id: string;
       name: string;
       /** @enum {string} */
-      type: 'APPRISE' | 'DISCORD' | 'EMAIL' | 'SLACK';
+      type: 'APPRISE' | 'DISCORD' | 'EMAIL' | 'NTFY' | 'SLACK' | 'TEAMS' | 'TELEGRAM' | 'WEBHOOK';
     };
     PingAnalysis: {
       /** Format: int64 */
@@ -2642,7 +2703,11 @@ export interface components {
         | components['schemas']['AppriseNotificationMethodDataRecord']
         | components['schemas']['DiscordNotificationMethodDataRecord']
         | components['schemas']['EmailNotificationMethodDataRecord']
-        | components['schemas']['SlackNotificationMethodDataRecord'];
+        | components['schemas']['NtfyNotificationMethodDataRecord']
+        | components['schemas']['SlackNotificationMethodDataRecord']
+        | components['schemas']['TeamsNotificationMethodDataRecord']
+        | components['schemas']['TelegramNotificationMethodDataRecord']
+        | components['schemas']['WebhookNotificationMethodDataRecord'];
       useByDefault: boolean;
       monitorIds: string[];
       testSend: boolean;
@@ -2867,7 +2932,7 @@ export interface components {
       body: string;
       title: string;
       /** @enum {string} */
-      type: 'info' | 'warning' | 'failure';
+      type: 'info' | 'success' | 'warning' | 'failure';
       /** @enum {string} */
       format: 'text' | 'markdown' | 'html';
     };
@@ -2992,7 +3057,7 @@ export interface components {
     };
     NotificationMethodTemplateResponse: {
       /** @enum {string} */
-      type: 'APPRISE' | 'DISCORD' | 'EMAIL' | 'SLACK';
+      type: 'APPRISE' | 'DISCORD' | 'EMAIL' | 'NTFY' | 'SLACK' | 'TEAMS' | 'TELEGRAM' | 'WEBHOOK';
       titleTemplate: string;
       bodyTemplate: string;
       /** @enum {string} */
@@ -3634,7 +3699,9 @@ export interface operations {
         sort?: components['schemas']['sort'];
         teamId: string;
         name?: string;
-        types?: ('APPRISE' | 'DISCORD' | 'EMAIL' | 'SLACK')[];
+        types?: (
+          'APPRISE' | 'DISCORD' | 'EMAIL' | 'NTFY' | 'SLACK' | 'TEAMS' | 'TELEGRAM' | 'WEBHOOK'
+        )[];
         useByDefault?: boolean;
         deleted?: boolean;
       };
@@ -4969,7 +5036,9 @@ export interface operations {
         notificationId?: string;
         monitorId?: string;
         teamId?: string;
-        methods?: ('APPRISE' | 'DISCORD' | 'EMAIL' | 'SLACK')[];
+        methods?: (
+          'APPRISE' | 'DISCORD' | 'EMAIL' | 'NTFY' | 'SLACK' | 'TEAMS' | 'TELEGRAM' | 'WEBHOOK'
+        )[];
         statuses?: ('UP' | 'DOWN' | 'PENDING' | 'MAINTENANCE' | 'PAUSED')[];
       };
       header?: never;
@@ -5675,7 +5744,7 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
-        type: 'APPRISE' | 'DISCORD' | 'EMAIL' | 'SLACK';
+        type: 'APPRISE' | 'DISCORD' | 'EMAIL' | 'NTFY' | 'SLACK' | 'TEAMS' | 'TELEGRAM' | 'WEBHOOK';
       };
       cookie?: never;
     };

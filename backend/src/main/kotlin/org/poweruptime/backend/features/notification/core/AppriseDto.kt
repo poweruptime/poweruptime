@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonValue
 
 enum class AppriseNotificationType(val value: String) {
     INFO("info"),
+    SUCCESS("success"),
     WARNING("warning"),
     FAILURE("failure"),
     ;

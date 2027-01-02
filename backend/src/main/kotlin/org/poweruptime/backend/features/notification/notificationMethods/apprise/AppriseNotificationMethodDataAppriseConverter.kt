@@ -3,6 +3,7 @@ package org.poweruptime.backend.features.notification.notificationMethods.appris
 import org.poweruptime.backend.features.notification.core.NotificationMethodDataAppriseConverter
 import org.poweruptime.backend.features.notification.core.NotificationMethodDataAppriseDto
 import org.poweruptime.backend.features.notification.core.NotificationMethodType
+import org.poweruptime.backend.features.notification.core.queryParameters
 import org.poweruptime.backend.features.notification.model.NotificationMethodData
 
 class AppriseNotificationMethodDataAppriseConverter :
@@ -10,16 +11,10 @@ class AppriseNotificationMethodDataAppriseConverter :
     override fun convert(notificationMethodData: NotificationMethodData): NotificationMethodDataAppriseDto {
         val data = notificationMethodData as AppriseNotificationMethodDataRecord
 
-        val urlParts = data.url.split("?")
-        val queryExtras = urlParts.last().split("&")
-
+        // The query was written by the user and is already encoded
         return NotificationMethodDataAppriseDto(
-            url = urlParts.first(),
-            extras = queryExtras.associate {
-                val queryParam = it.split("=")
-
-                queryParam.first() to queryParam.last()
-            },
+            url = data.url.substringBefore("?"),
+            extras = data.url.queryParameters(),
         )
     }
 }

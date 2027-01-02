@@ -106,7 +106,11 @@ class SwaggerEnabledIntegrationTest(@Autowired private val mockMvc: MockMvc) : B
                 "APPRISE" to "#/components/schemas/AppriseNotificationMethodDataRecord",
                 "DISCORD" to "#/components/schemas/DiscordNotificationMethodDataRecord",
                 "EMAIL" to "#/components/schemas/EmailNotificationMethodDataRecord",
+                "NTFY" to "#/components/schemas/NtfyNotificationMethodDataRecord",
                 "SLACK" to "#/components/schemas/SlackNotificationMethodDataRecord",
+                "TEAMS" to "#/components/schemas/TeamsNotificationMethodDataRecord",
+                "TELEGRAM" to "#/components/schemas/TelegramNotificationMethodDataRecord",
+                "WEBHOOK" to "#/components/schemas/WebhookNotificationMethodDataRecord",
             ),
         )
 

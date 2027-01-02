@@ -67,6 +67,28 @@ object Database {
 
     const val URL_REGEX = """^(https?|ftp|file)://[-a-zA-Z0-9+&@#/%?=~_|!:,.;]*[-a-zA-Z0-9+&@#/%=~_|]"""
 
+    /** Apprise has its own scheme for every service, such as tgram:// or ntfys:// */
+    const val APPRISE_URL_REGEX = """^[a-zA-Z0-9][a-zA-Z0-9+.-]*://\S*$"""
+
+    const val MAX_TELEGRAM_BOT_TOKEN_LENGTH = 128
+    const val TELEGRAM_BOT_TOKEN_REGEX = """^\d+:[A-Za-z0-9_-]+$"""
+    const val MAX_TELEGRAM_CHAT_ID_LENGTH = 64
+
+    /** The id or @name of a chat, optionally followed by the id of a topic in it */
+    const val TELEGRAM_CHAT_ID_REGEX = """^(-?\d+|@[A-Za-z0-9_]+)(:\d+)?$"""
+
+    /** Only webhooks of a workflow, Microsoft has shut down the older connectors */
+    const val TEAMS_URL_REGEX = """^https://\S+/workflows/\S+[?&]sig=\S+$"""
+
+    const val NTFY_SERVER_URL_REGEX = """^https?://[^\s/?#]+/?$"""
+    const val MAX_NTFY_TOPIC_LENGTH = 64
+    const val NTFY_TOPIC_REGEX = """^[A-Za-z0-9_-]+$"""
+    const val MAX_NTFY_ACCESS_TOKEN_LENGTH = 128
+
+    const val WEBHOOK_URL_REGEX = """^https?://\S+$"""
+    const val MAX_WEBHOOK_SECRET_LENGTH = 512
+    const val HEADER_NAME_REGEX = """^[\w!#${'$'}%&'*+.^`|~-]+${'$'}"""
+
     const val MIN_STATUS_CODES = 1
     const val STATUS_CODE_REGEX = """^\d{3}\s*-\s*\d{3}${'$'}"""
 
