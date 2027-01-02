@@ -87,6 +87,7 @@ object Database {
 
     const val WEBHOOK_URL_REGEX = """^https?://\S+$"""
     const val MAX_WEBHOOK_SECRET_LENGTH = 512
+    const val HEADER_NAME_REGEX = """^[\w!#${'$'}%&'*+.^`|~-]+${'$'}"""
 
     const val MIN_STATUS_CODES = 1
     const val STATUS_CODE_REGEX = """^\d{3}\s*-\s*\d{3}${'$'}"""

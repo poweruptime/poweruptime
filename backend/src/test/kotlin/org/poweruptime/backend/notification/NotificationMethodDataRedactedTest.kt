@@ -31,10 +31,10 @@ class NotificationMethodDataRedactedTest {
         val data = WebhookNotificationMethodDataRecord(
             "https://test.at",
             null,
-            listOf("Bearer geheim", "X-Team: geheim"),
+            listOf("Bearer geheim", "Bearer geheim:x", "X-Team: geheim"),
         )
 
-        assertThat(data.redacted().headers).containsExactly("********", "X-Team: ********")
+        assertThat(data.redacted().headers).containsExactly("********", "********", "X-Team: ********")
     }
 
     @Test

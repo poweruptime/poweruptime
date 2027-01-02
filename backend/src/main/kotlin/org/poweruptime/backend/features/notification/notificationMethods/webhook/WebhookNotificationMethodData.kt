@@ -65,7 +65,10 @@ data class WebhookNotificationMethodDataRecord(
     override fun redacted(): WebhookNotificationMethodDataRecord = copy(
         url = url.redactedUrl(),
         secret = secret?.let { REDACTED },
-        // Without a colon, the whole text can be a token
-        headers = headers?.map { if (":" in it) "${it.substringBefore(":")}: $REDACTED" else REDACTED },
+        headers = headers?.map { header ->
+            // The API also accepts other texts, and those can be a token from the start
+            val name = header.substringBefore(":", "")
+            if (Regex(Database.HEADER_NAME_REGEX).matches(name)) "$name: $REDACTED" else REDACTED
+        },
     )
 }
