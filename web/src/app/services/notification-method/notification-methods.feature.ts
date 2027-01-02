@@ -1,6 +1,6 @@
 import {computed} from '@angular/core';
 
-import {debounceTime, filter, map, pipe, switchMap, tap} from 'rxjs';
+import {filter, map, pipe, switchMap, tap} from 'rxjs';
 
 import {tapResponse} from '@ngrx/operators';
 import {patchState, signalStoreFeature, withComputed, withMethods, withState} from '@ngrx/signals';
@@ -10,6 +10,7 @@ import {rxMethod} from '@ngrx/signals/rxjs-interop';
 import {BackendType, injectAPI} from '@app/api';
 import {
   PaginationDto,
+  debounceTyping,
   resetSelection,
   setError,
   setFulfilled,
@@ -89,7 +90,7 @@ export function withNotificationMethodsLoad() {
         pipe(
           filter(({teamId}) => !!teamId),
           tap(({teamId}) => patchState(store, setPending(), {teamId})),
-          debounceTime(275),
+          debounceTyping(({search}) => search),
           switchMap(({teamId, search, ...query}) =>
             api
               .get('/v1/notification-method', {

@@ -40,12 +40,7 @@ import {injectBreadcrumbName} from '@app/services/breadcrumb.service';
             {{ 'statusPage.edit.open' | transloco }}
           </a>
         </pu-page-header>
-        <hlm-tabs
-          class="w-full gap-6"
-          [tab]="tab()"
-          (tabActivated)="
-            tab.set($event); $event === 'preview' ? publicStatusPagePage.reload() : undefined
-          ">
+        <hlm-tabs class="w-full gap-6" [tab]="tab()" (tabActivated)="tab.set($event)">
           <hlm-tabs-list [attr.aria-label]="statusPage.name">
             <button class="gap-1.5 px-3" hlmTabsTrigger="edit" type="button">
               <ng-icon class="text-[length:--spacing(4)]" name="bootstrapPencil" />
@@ -80,10 +75,10 @@ import {injectBreadcrumbName} from '@app/services/breadcrumb.service';
               {{ 'statusPage.edit.previewHint' | transloco }}
             </p>
             <div class="bg-background rounded-xl border p-4 sm:p-8">
-              <pu-public-status-page-page
-                #publicStatusPagePage
-                [statusPageSlug]="statusPage.slug"
-                preview />
+              <!-- A new one each time, so that it shows what is saved by now -->
+              @if (tab() === 'preview') {
+                <pu-public-status-page-page [statusPageSlug]="statusPage.slug" preview />
+              }
             </div>
           </div>
         </hlm-tabs>
@@ -139,6 +134,10 @@ export class StatusPageEditPage {
   }
 
   protected leave() {
-    void this.router.navigate(['/t', this.selectedTeamStore.selectedTeamId(), 'status-pages']);
+    void this.router.navigate([
+      '/t',
+      this.selectedTeamStore.storageSelectedTeamId(),
+      'status-pages',
+    ]);
   }
 }

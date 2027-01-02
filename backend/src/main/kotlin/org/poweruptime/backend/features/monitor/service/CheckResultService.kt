@@ -14,6 +14,7 @@ import org.poweruptime.backend.features.monitor.domain.deleteByTeamIdAndOlderTha
 import org.poweruptime.backend.features.monitor.domain.findAll
 import org.poweruptime.backend.features.monitor.domain.findByStatusUpMonitorIdAndPickedUpBetween
 import org.poweruptime.backend.features.monitor.domain.findLastOppositeByMonitorIdAndStatus
+import org.poweruptime.backend.features.monitor.domain.findLatestByMonitorPublicIds
 import org.poweruptime.backend.features.monitor.model.CheckMeasurementRecord
 import org.poweruptime.backend.features.monitor.model.CheckResult
 import org.poweruptime.backend.features.monitor.model.CheckResultJoinMonitorAndTeamRecord
@@ -60,6 +61,11 @@ class CheckResultService(private val cacheManager: CacheManager) {
 
     fun getLastOppositeByMonitorIdAndStatus(monitorId: ULong, status: MonitorStatus): CheckResultRecord? =
         CheckResult.findLastOppositeByMonitorIdAndStatus(monitorId, status)
+
+    fun getLatestByMonitorPublicIds(
+        publicMonitorIds: Collection<String>,
+        limit: Int,
+    ): Map<String, List<CheckResultRecord>> = CheckResult.findLatestByMonitorPublicIds(publicMonitorIds, limit)
 
     fun getAllPaginated(
         pageable: Pageable,

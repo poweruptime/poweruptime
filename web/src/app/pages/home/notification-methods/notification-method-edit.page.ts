@@ -103,7 +103,7 @@ export class NotificationMethodEditPage {
   protected leave() {
     void this.router.navigate([
       '/t',
-      this.selectedTeamStore.selectedTeamId(),
+      this.selectedTeamStore.storageSelectedTeamId(),
       'notification-methods',
     ]);
   }

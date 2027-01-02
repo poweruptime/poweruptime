@@ -1,6 +1,6 @@
 import {computed} from '@angular/core';
 
-import {debounceTime, filter, forkJoin, map, pipe, switchMap, tap} from 'rxjs';
+import {filter, forkJoin, map, pipe, switchMap, tap} from 'rxjs';
 
 import {translate} from '@jsverse/transloco';
 import {tapResponse} from '@ngrx/operators';
@@ -13,6 +13,7 @@ import {BackendType, injectAPI} from '@app/api';
 import {injectConfirmDeleteDialog$, injectConfirmDialog$} from '@app/components';
 import {
   PaginationDto,
+  debounceTyping,
   resetSelection,
   setError,
   setFulfilled,
@@ -62,7 +63,7 @@ export const StatusPagesStore = signalStore(
         pipe(
           filter(({teamId}) => !!teamId),
           tap(({teamId}) => patchState(store, setPending(), {teamId})),
-          debounceTime(275),
+          debounceTyping(({search}) => search),
           switchMap(({teamId, search, ...query}) =>
             api
               .get('/v1/status-page', {

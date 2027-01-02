@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotNull
+import jakarta.validation.constraints.Size
 import org.poweruptime.backend.configuration.BEARER_AUTH
 import org.poweruptime.backend.core.REQUIRED_AUTH
 import org.poweruptime.backend.core.SYSTEM_ROLE_ADMIN
@@ -27,8 +28,12 @@ import org.poweruptime.backend.features.authentication.permission.Permission
 import org.poweruptime.backend.features.authentication.permission.PermissionsService
 import org.poweruptime.backend.features.authentication.permission.TEAM_MEMBER
 import org.poweruptime.backend.features.authentication.permission.throwIfNotPartOf
+import org.poweruptime.backend.features.authentication.service.isAdmin
+import org.poweruptime.backend.features.authentication.service.publicUserId
 import org.poweruptime.backend.features.authentication.service.userId
+import org.poweruptime.backend.features.monitor.dto.CheckResultMinResponse
 import org.poweruptime.backend.features.monitor.dto.CheckResultResponse
+import org.poweruptime.backend.features.monitor.dto.LatestCheckResultsResponse
 import org.poweruptime.backend.features.monitor.dto.PingTimelineResponse
 import org.poweruptime.backend.features.monitor.model.MonitorStatus
 import org.poweruptime.backend.features.monitor.service.CheckResultService
@@ -45,6 +50,8 @@ import org.springframework.web.bind.annotation.*
 import java.time.ZonedDateTime
 
 const val TWO_DAYS_IN_MINUTES = 2880L
+const val MAX_LATEST_MONITORS = 100
+const val MAX_LATEST_CHECK_RESULTS = 100L
 
 @RestController
 @RequestMapping("/v1/check-result")
@@ -106,6 +113,33 @@ class CheckResultController(
                 end = end?.plusDays(1)?.toInstant(),
             ).toDto {
                 CheckResultResponse(it)
+            }
+    }
+
+    @Operation(
+        summary = "Get the latest check results of several monitors",
+        security = [SecurityRequirement(name = BEARER_AUTH)],
+        description = "$REQUIRED_AUTH $SYSTEM_ROLE_ADMIN | $TEAM_MEMBER. Newest first. " +
+            "Monitors that do not exist, have no check results or are not accessible are left out.",
+    )
+    @RequiresApiTokenScope(ApiTokenScope.CHECK_RESULT_READ)
+    @GetMapping("/latest")
+    @ResponseStatus(HttpStatus.OK)
+    fun getLatest(
+        auth: Authentication,
+        @RequestParam("monitorIds") @Size(min = 1, max = MAX_LATEST_MONITORS) publicMonitorIds: List<String>,
+        @RequestParam("size") @Min(1) @Max(MAX_LATEST_CHECK_RESULTS) size: Int = 22,
+    ): List<LatestCheckResultsResponse> {
+        val visibleMonitorIds = if (auth.isAdmin()) {
+            publicMonitorIds
+        } else {
+            permissionsService.filterPartOf(auth.publicUserId(), publicMonitorIds, Permission.Monitor)
+        }
+
+        return checkResultService
+            .getLatestByMonitorPublicIds(visibleMonitorIds, size)
+            .map { (publicMonitorId, checkResults) ->
+                LatestCheckResultsResponse(publicMonitorId, checkResults.map { CheckResultMinResponse(it) })
             }
     }
 

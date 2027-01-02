@@ -23,18 +23,22 @@ import {NotificationList} from './notification/notification-list';
         </button>
       </hlm-tabs-list>
       <div hlmTabsContent="notifications">
-        <section hlmCard>
-          <div hlmCardContent>
-            <pu-notification-list [teamId]="teamId()" [monitorId]="monitorId()" />
-          </div>
-        </section>
+        <ng-template hlmTabsContentLazy>
+          <section hlmCard>
+            <div hlmCardContent>
+              <pu-notification-list [teamId]="teamId()" [monitorId]="monitorId()" />
+            </div>
+          </section>
+        </ng-template>
       </div>
       <div hlmTabsContent="checkResults">
-        <section hlmCard>
-          <div hlmCardContent>
-            <pu-check-result-list [teamId]="teamId()" [monitorId]="monitorId()" />
-          </div>
-        </section>
+        <ng-template hlmTabsContentLazy>
+          <section hlmCard>
+            <div hlmCardContent>
+              <pu-check-result-list [teamId]="teamId()" [monitorId]="monitorId()" />
+            </div>
+          </section>
+        </ng-template>
       </div>
     </hlm-tabs>
   `,

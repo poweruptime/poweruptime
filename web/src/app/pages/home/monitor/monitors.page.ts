@@ -123,14 +123,18 @@ export class MonitorsPage {
     );
 
     this.monitorsSearchStore.load(
-      computed(() => ({
-        ...this.monitorsSearchStore.pageable(),
-        teamId: this.teamId() ?? undefined,
-        search: this.monitorsSearchStore.searchFilter() ?? undefined,
-        statuses: this.monitorsSearchStore.statusesFilter() ?? undefined,
-        types: this.monitorsSearchStore.typesFilter() ?? undefined,
-        tags: this.monitorsSearchStore.tagsFilter() ?? undefined,
-      })),
+      computed(() =>
+        this.monitorsSearchStore.isSearching()
+          ? {
+              ...this.monitorsSearchStore.pageable(),
+              teamId: this.teamId() ?? undefined,
+              search: this.monitorsSearchStore.searchFilter() ?? undefined,
+              statuses: this.monitorsSearchStore.statusesFilter() ?? undefined,
+              types: this.monitorsSearchStore.typesFilter() ?? undefined,
+              tags: this.monitorsSearchStore.tagsFilter() ?? undefined,
+            }
+          : undefined,
+      ),
     );
 
     this.tagsStore.load(

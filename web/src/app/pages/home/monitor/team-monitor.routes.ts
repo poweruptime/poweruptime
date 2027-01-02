@@ -3,6 +3,7 @@ import {Routes} from '@angular/router';
 import {unsavedChangesGuard} from '@app/form';
 
 import {MonitorDetailStore} from '../../../services';
+import {ROUTES as MONITOR_DETAIL_ROUTES} from './monitor-detail.routes';
 
 export const ROUTES: Routes = [
   {
@@ -14,6 +15,6 @@ export const ROUTES: Routes = [
   },
   {
     path: ':monitorId',
-    loadChildren: () => import('./monitor-detail.routes').then((r) => r.ROUTES),
+    children: MONITOR_DETAIL_ROUTES,
   },
 ];

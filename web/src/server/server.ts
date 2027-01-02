@@ -139,10 +139,8 @@ export async function app() {
             'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0',
           );
         } else if (/\.json$/.test(pathName)) {
-          res.setHeader(
-            'Cache-Control',
-            'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0',
-          );
+          // Translations: asks every time, but only loads them again after an update
+          res.setHeader('Cache-Control', 'no-cache');
         } else if (/\.(css|js)$/.test(pathName)) {
           res.setHeader('Cache-Control', 'public, max-age=31449600');
         } else {

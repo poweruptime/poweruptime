@@ -1,4 +1,4 @@
-import {debounceTime, pipe, switchMap, tap} from 'rxjs';
+import {pipe, switchMap, tap} from 'rxjs';
 
 import {tapResponse} from '@ngrx/operators';
 import {patchState, signalStore, withMethods, withState} from '@ngrx/signals';
@@ -25,7 +25,6 @@ export const CheckResultsPingStore = signalStore(
     }>(
       pipe(
         tap(({monitorId}) => patchState(store, setPending(), {monitorId})),
-        debounceTime(275),
         switchMap((query) =>
           api.get('/v1/check-result/ping', {params: {query}}).pipe(
             tapResponse({

@@ -12,11 +12,18 @@ import {HlmSkeletonImports} from '@spartan-ng/helm/skeleton';
 import {HlmTabsImports} from '@spartan-ng/helm/tabs';
 import {linkedQueryParam} from 'ngxtension/linked-query-param';
 
+import {BackendType} from '@app/api';
 import {CheckResultList, MonitorStatus, NotificationList} from '@app/components/monitor';
 import {MonitorDetail} from '@app/components/monitor/detail';
 import {IsTeamAdmin} from '@app/directives';
 import {DurationPipe, MonitorCheckerDataValueLabelPipe} from '@app/pipes';
-import {MonitorActionStore, MonitorDetailStore} from '@app/services';
+import {
+  InfiniteMonitorsStore,
+  MonitorActionStore,
+  MonitorDetailStore,
+  MonitorsSearchStore,
+  MonitorsStore,
+} from '@app/services';
 import {injectBreadcrumbName} from '@app/services/breadcrumb.service';
 
 import {MonitorEditPage} from './monitor-edit.page';
@@ -28,7 +35,8 @@ import {MonitorEditPage} from './monitor-edit.page';
     <hlm-tabs [tab]="tab()" (tabActivated)="tab.set($event)">
       <!-- 1px wider on both sides, because cards draw their border outside of their box -->
       <header class="bg-background sticky top-0 z-50 -mx-px mb-4 grid gap-3 border-b px-px">
-        @if (monitorDetailStore.monitor(); as monitor) {
+        @let details = monitorDetailStore.monitor();
+        @if (details ?? listedMonitor(); as monitor) {
           <div class="flex flex-wrap justify-between gap-4">
             <div class="grid min-w-0 gap-1">
               <div class="flex flex-wrap items-center gap-3">
@@ -41,11 +49,11 @@ import {MonitorEditPage} from './monitor-edit.page';
                 class="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                 <a
                   [routerLink]="[]"
-                  [queryParams]="{'search.type': monitor.data._type}"
+                  [queryParams]="{'search.type': monitor.type}"
                   hlmBadge
                   variant="outline"
                   queryParamsHandling="merge">
-                  {{ monitor.data._type | monitorCheckerDataValueLabel | transloco }}
+                  {{ monitor.type | monitorCheckerDataValueLabel | transloco }}
                 </a>
                 @if (target(); as target) {
                   @if (target.isUrl) {
@@ -60,19 +68,23 @@ import {MonitorEditPage} from './monitor-edit.page';
                     <span>{{ target.text }}</span>
                   }
                 }
-                <span>
-                  {{
-                    'monitor.details.check'
-                      | transloco
-                        : {testIntervalDuration: monitor.testIntervalSeconds * 1000 | duration}
-                  }}
-                </span>
+                @if (details) {
+                  <span>
+                    {{
+                      'monitor.details.check'
+                        | transloco
+                          : {testIntervalDuration: details.testIntervalSeconds * 1000 | duration}
+                    }}
+                  </span>
+                }
               </div>
             </div>
 
+            <!-- Details that are still loading could bring back the status from before the click -->
             <div *isTeamAdmin hlmButtonGroup>
-              @if (monitorDetailStore.monitor()?.status === 'PAUSED') {
+              @if (monitor.status === 'PAUSED') {
                 <button
+                  [disabled]="!details"
                   (click)="monitorActionStore.start(_monitorId)"
                   variant="outline"
                   hlmBtn
@@ -82,6 +94,7 @@ import {MonitorEditPage} from './monitor-edit.page';
                 </button>
               } @else {
                 <button
+                  [disabled]="!details"
                   (click)="monitorActionStore.pause(_monitorId)"
                   hlmBtn
                   variant="outline"
@@ -162,25 +175,33 @@ import {MonitorEditPage} from './monitor-edit.page';
       </header>
 
       <div hlmTabsContent="overview">
-        <pu-monitor-detail [monitorId]="_monitorId" />
+        <ng-template hlmTabsContentLazy>
+          <pu-monitor-detail [monitorId]="_monitorId" />
+        </ng-template>
       </div>
       <div hlmTabsContent="notifications">
-        <section hlmCard>
-          <div hlmCardContent>
-            <pu-notification-list [monitorId]="_monitorId" />
-          </div>
-        </section>
+        <ng-template hlmTabsContentLazy>
+          <section hlmCard>
+            <div hlmCardContent>
+              <pu-notification-list [monitorId]="_monitorId" />
+            </div>
+          </section>
+        </ng-template>
       </div>
       <div hlmTabsContent="checkResults">
-        <section hlmCard>
-          <div hlmCardContent>
-            <pu-check-result-list [monitorId]="_monitorId" />
-          </div>
-        </section>
+        <ng-template hlmTabsContentLazy>
+          <section hlmCard>
+            <div hlmCardContent>
+              <pu-check-result-list [monitorId]="_monitorId" />
+            </div>
+          </section>
+        </ng-template>
       </div>
       <div hlmTabsContent="settings">
-        <!-- The navigation of the form sticks below the header -->
-        <pu-monitor-edit-page class="block [--sticky-top:9rem]" isEditing />
+        <ng-template hlmTabsContentLazy>
+          <!-- The navigation of the form sticks below the header -->
+          <pu-monitor-edit-page class="block [--sticky-top:9rem]" isEditing />
+        </ng-template>
       </div>
     </hlm-tabs>
   `,
@@ -213,6 +234,19 @@ export class MonitorDetailPage {
 
   protected readonly monitorDetailStore = inject(MonitorDetailStore);
   protected readonly monitorActionStore = inject(MonitorActionStore);
+  /** Search results, the list next to it, or the table it was opened from on a phone */
+  private readonly listStores = [
+    inject(MonitorsSearchStore, {optional: true}),
+    inject(MonitorsStore, {optional: true}),
+    inject(InfiniteMonitorsStore),
+  ];
+
+  /** The list already knows the name and the status while the details are loading */
+  protected readonly listedMonitor = computed((): BackendType['MonitorResponse'] | undefined =>
+    this.listStores
+      .map((store) => store?.entityMap()[this.monitorId()])
+      .find((monitor) => monitor !== undefined),
+  );
 
   readonly tab = linkedQueryParam<string>('tab', {
     defaultValue: 'overview',
@@ -236,6 +270,6 @@ export class MonitorDetailPage {
 
   constructor() {
     this.monitorDetailStore.loadMonitorById(this.monitorId);
-    injectBreadcrumbName(() => this.monitorDetailStore.monitor()?.name);
+    injectBreadcrumbName(() => (this.monitorDetailStore.monitor() ?? this.listedMonitor())?.name);
   }
 }

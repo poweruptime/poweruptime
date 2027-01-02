@@ -16,6 +16,8 @@ data class CheckResultMinResponse(
     constructor(it: CheckResultRecord) : this(it.publicId, it.status, it.pingMs, it.createdAt)
 }
 
+data class LatestCheckResultsResponse(val monitorId: String, val checkResults: List<CheckResultMinResponse>)
+
 data class CheckResultResponse(
     val id: String,
     val status: MonitorStatus,

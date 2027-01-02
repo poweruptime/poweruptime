@@ -5,7 +5,7 @@ import {
   withEventReplay,
   withHttpTransferCacheOptions,
 } from '@angular/platform-browser';
-import {provideRouter, withComponentInputBinding} from '@angular/router';
+import {provideRouter, withComponentInputBinding, withPreloading} from '@angular/router';
 
 import {provideNgxMetaCore} from '@davidlj95/ngx-meta/core';
 import {provideNgxMetaOpenGraph} from '@davidlj95/ngx-meta/open-graph';
@@ -35,11 +35,12 @@ import {
 } from '@app/services/custom-link-renderer.service';
 
 import {ROUTES} from './pages/pages.routes';
+import {PreloadPages} from './util/preload-pages';
 import {provideTransferableLocalStorageImpl} from './util/transferable-localstorage';
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideRouter(ROUTES, withComponentInputBinding()),
+    provideRouter(ROUTES, withComponentInputBinding(), withPreloading(PreloadPages)),
     provideTransferableLocalStorageImpl(),
     provideClientHydration(
       withEventReplay(),

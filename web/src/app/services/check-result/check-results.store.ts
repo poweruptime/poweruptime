@@ -6,7 +6,6 @@ import {
   auditTime,
   defer,
   finalize,
-  from,
   map,
   merge,
   mergeMap,
@@ -38,6 +37,7 @@ import {PushService} from '../push.service';
 import {newestCheckResults, reconcileCheckResults} from './check-results.util';
 
 type CheckResult = BackendType['CheckResultResponse'];
+type MinCheckResult = BackendType['CheckResultMinResponse'];
 type CheckResultsQuery = {
   teamId?: string;
   monitorId?: string;
@@ -51,6 +51,8 @@ type CheckResultsQuery = {
 const CACHE_DURATION_MS = 60_000;
 const PAGE_SIZE = 22;
 const MAX_CONCURRENT_CHECK_RESULT_LOADS = 4;
+/** Keeps the address of the request short */
+const MONITORS_PER_REQUEST = 50;
 // At most one reload per interval; unlike a debounce, a steady stream of updates cannot starve it.
 const REFRESH_INTERVAL_MS = 1_000;
 
@@ -73,6 +75,12 @@ function inQueryScope(
     : query.teamId === undefined || item.team.id === query.teamId;
 }
 
+/** Whether only the page differs */
+function isSameList(a: CheckResultsQuery, b: CheckResultsQuery): boolean {
+  const list = (query: CheckResultsQuery) => JSON.stringify({...query, page: 0});
+  return list(a) === list(b);
+}
+
 function sortKeyChanged(previous: CheckResult, next: CheckResult, sortBy: string): boolean {
   const key = sortBy as keyof CheckResult;
   return JSON.stringify(previous[key]) !== JSON.stringify(next[key]);
@@ -83,10 +91,13 @@ export const CheckResultsStore = signalStore(
     monitorId: string | undefined;
     teamId: string | undefined;
     showDuplicates: boolean;
+    /** Page of the rows, which is the previous one until the requested page is there */
+    shownPage: number;
   }>({
     monitorId: undefined,
     teamId: undefined,
     showDuplicates: true,
+    shownPage: 0,
   }),
   withRequestStatus(),
   withEntities<CheckResult>(),
@@ -135,6 +146,8 @@ export const CheckResultsStore = signalStore(
             if (!matches || sortKeyChanged(existing, checkResult, store.sortBy())) refresh$.next();
           } else if (isLivePage() && matchesQuery(checkResult, query)) {
             if (query.hasNotification === undefined) {
+              // Rows of another page are about to be replaced, the response then includes this result
+              if (store.shownPage() !== 0) return;
               patchState(
                 store,
                 setAllEntities(
@@ -165,59 +178,65 @@ export const CheckResultsStore = signalStore(
       load: rxMethod<CheckResultsQuery>(
         pipe(
           tap((query) => {
+            const isOtherPage = activeQuery !== undefined && isSameList(activeQuery, query);
             activeQuery = query;
-            // Collect pushes during the debounce too; the first snapshot may not contain them yet.
+            // Collect pushes from now on, the first snapshot may not contain them yet.
             pendingUpdates = new Map();
-            patchState(store, setPending(), removeAllEntities(), {
+            // The rows stay until the other page of the same list is there
+            patchState(store, setPending(), isOtherPage ? {} : removeAllEntities(), {
               monitorId: query.monitorId,
               teamId: query.teamId,
+              shownPage: isOtherPage ? store.shownPage() : query.page,
             });
           }),
-          // Cancel the previous request immediately, including during the debounce period.
           switchMap((query) =>
-            timer(275).pipe(
+            merge(
+              timer(0, CACHE_DURATION_MS),
+              pushService.reconnected$,
+              refresh$.pipe(auditTime(REFRESH_INTERVAL_MS)),
+            ).pipe(
               switchMap(() =>
-                merge(
-                  timer(0, CACHE_DURATION_MS),
-                  pushService.connected$,
-                  refresh$.pipe(auditTime(REFRESH_INTERVAL_MS)),
-                ).pipe(
-                  switchMap(() =>
-                    defer(() => {
-                      // Reuse the map of a debounce or cancelled request so none of its pushes are lost.
-                      const updates = pendingUpdates ?? new Map<string, CheckResult>();
-                      pendingUpdates = updates;
-                      return api.get('/v1/check-result', {params: {query}}).pipe(
-                        tapResponse({
-                          next: (response) => {
-                            const snapshotIds = new Set(response.data.map((result) => result.id));
-                            const liveUpdates = [...updates.values()].filter((result) =>
-                              isLivePage() && query.hasNotification === undefined
-                                ? true
-                                : snapshotIds.has(result.id),
-                            );
-                            let results = reconcileCheckResults(
-                              response.data,
-                              store.entities(),
-                              liveUpdates,
-                            ).filter((result) => matchesQuery(result, query));
-                            if (isLivePage()) results = newestCheckResults(results, query.size);
-                            patchState(
-                              store,
-                              setAllEntities(results),
-                              setTotalElements(response.numberOfItems),
-                              setFulfilled(),
-                            );
-                            // Pushes from here on are newer than this snapshot. A failed or cancelled request
-                            // keeps the map, so the next request still reconciles them.
-                            if (pendingUpdates === updates) pendingUpdates = undefined;
-                          },
-                          error: (error) => patchState(store, setError(error)),
-                        }),
-                      );
+                defer(() => {
+                  // Reuse the map of a cancelled request so none of its pushes are lost.
+                  const updates = pendingUpdates ?? new Map<string, CheckResult>();
+                  pendingUpdates = updates;
+                  return api.get('/v1/check-result', {params: {query}}).pipe(
+                    tapResponse({
+                      next: (response) => {
+                        const snapshotIds = new Set(response.data.map((result) => result.id));
+                        const liveUpdates = [...updates.values()].filter((result) =>
+                          isLivePage() && query.hasNotification === undefined
+                            ? true
+                            : snapshotIds.has(result.id),
+                        );
+                        let results = reconcileCheckResults(
+                          response.data,
+                          store.entities(),
+                          liveUpdates,
+                        ).filter((result) => matchesQuery(result, query));
+                        if (isLivePage()) results = newestCheckResults(results, query.size);
+                        patchState(
+                          store,
+                          setAllEntities(results),
+                          setTotalElements(response.numberOfItems),
+                          setFulfilled(),
+                          {shownPage: query.page},
+                        );
+                        // Pushes from here on are newer than this snapshot. A failed or cancelled request
+                        // keeps the map, so the next request still reconciles them.
+                        if (pendingUpdates === updates) pendingUpdates = undefined;
+                      },
+                      error: (error) =>
+                        patchState(
+                          store,
+                          setError(error),
+                          // Rows of another page would look like the requested one
+                          store.shownPage() === query.page ? {} : removeAllEntities(),
+                          {shownPage: query.page},
+                        ),
                     }),
-                  ),
-                ),
+                  );
+                }),
               ),
             ),
           ),
@@ -236,7 +255,7 @@ export const CheckResultsStore = signalStore(
 export const LastCheckResultsStore = signalStore(
   {providedIn: 'root'},
   withState<{
-    resultsMap: Map<string, CheckResult[]>;
+    resultsMap: Map<string, MinCheckResult[]>;
     loading: Set<string>;
     cacheTimestamps: Map<string, number>;
   }>({
@@ -245,7 +264,7 @@ export const LastCheckResultsStore = signalStore(
     cacheTimestamps: new Map(),
   }),
   withMethods((store, api = injectAPI(), pushService = inject(PushService)) => {
-    const inFlightUpdates = new Map<string, Map<string, CheckResult>>();
+    const inFlightUpdates = new Map<string, Map<string, MinCheckResult>>();
     const refreshAfterLoad = new Set<string>();
     // Bumped on reconnect; responses to requests started before it must not mark their monitor fresh.
     let cacheGeneration = 0;
@@ -263,52 +282,58 @@ export const LastCheckResultsStore = signalStore(
             return force || timestamp === undefined || Date.now() - timestamp >= CACHE_DURATION_MS;
           });
           patchState(store, ({loading}) => ({loading: new Set([...loading, ...idsToLoad])}));
-          return from(idsToLoad);
+          const batches = Math.ceil(idsToLoad.length / MONITORS_PER_REQUEST);
+          return Array.from({length: batches}, (_, index) =>
+            idsToLoad.slice(index * MONITORS_PER_REQUEST, (index + 1) * MONITORS_PER_REQUEST),
+          );
         }),
         // Apply the concurrency limit across all callers, including queued monitors.
         mergeMap(
-          (monitorId) =>
+          (monitorIds) =>
             defer(() => {
-              const updates = new Map<string, CheckResult>();
               const generation = cacheGeneration;
-              inFlightUpdates.set(monitorId, updates);
+              monitorIds.forEach((monitorId) => inFlightUpdates.set(monitorId, new Map()));
               return api
-                .get('/v1/check-result', {
-                  params: {query: {monitorId, page: 0, size: PAGE_SIZE, sort: ['createdAt_desc']}},
-                })
+                .get('/v1/check-result/latest', {params: {query: {monitorIds, size: PAGE_SIZE}}})
                 .pipe(
                   tapResponse({
-                    next: (response) =>
-                      patchState(store, ({resultsMap, cacheTimestamps}) => ({
-                        resultsMap: new Map(resultsMap).set(
-                          monitorId,
-                          newestCheckResults(
-                            reconcileCheckResults(
-                              response.data,
-                              resultsMap.get(monitorId) ?? [],
-                              updates.values(),
+                    next: (response) => {
+                      const loaded = new Map(response.map((it) => [it.monitorId, it.checkResults]));
+                      patchState(store, (state) => {
+                        const resultsMap = new Map(state.resultsMap);
+                        const cacheTimestamps = new Map(state.cacheTimestamps);
+                        for (const monitorId of monitorIds) {
+                          resultsMap.set(
+                            monitorId,
+                            newestCheckResults(
+                              reconcileCheckResults(
+                                loaded.get(monitorId) ?? [],
+                                resultsMap.get(monitorId) ?? [],
+                                inFlightUpdates.get(monitorId)?.values() ?? [],
+                              ),
+                              PAGE_SIZE,
                             ),
-                            PAGE_SIZE,
-                          ),
-                        ),
-                        cacheTimestamps:
-                          generation === cacheGeneration
-                            ? new Map(cacheTimestamps).set(monitorId, Date.now())
-                            : cacheTimestamps,
-                      })),
+                          );
+                          if (generation === cacheGeneration) {
+                            cacheTimestamps.set(monitorId, Date.now());
+                          }
+                        }
+                        return {resultsMap, cacheTimestamps};
+                      });
+                    },
                     error: () => {
-                      // Keep the last snapshot; the next refresh will retry this monitor.
+                      // Keep the last snapshot; the next refresh will retry these monitors.
                     },
                   }),
                   finalize(() => {
-                    inFlightUpdates.delete(monitorId);
+                    monitorIds.forEach((monitorId) => inFlightUpdates.delete(monitorId));
                     patchState(store, ({loading}) => {
                       const remaining = new Set(loading);
-                      remaining.delete(monitorId);
+                      monitorIds.forEach((monitorId) => remaining.delete(monitorId));
                       return {loading: remaining};
                     });
-                    if (refreshAfterLoad.delete(monitorId))
-                      loadAll({monitorIds: [monitorId], force: true});
+                    const outdated = monitorIds.filter((it) => refreshAfterLoad.delete(it));
+                    if (outdated.length > 0) loadAll({monitorIds: outdated, force: true});
                   }),
                 );
             }),
@@ -350,7 +375,7 @@ export const LastCheckResultsStore = signalStore(
         const ids$ = isSignal(monitorIds) ? toObservable(monitorIds, {injector}) : of(monitorIds);
         merge(
           ids$.pipe(map((ids) => ({monitorIds: ids, force: false}))),
-          merge(timer(CACHE_DURATION_MS, CACHE_DURATION_MS), pushService.connected$).pipe(
+          merge(timer(CACHE_DURATION_MS, CACHE_DURATION_MS), pushService.reconnected$).pipe(
             withLatestFrom(ids$),
             map(([, ids]) => ({monitorIds: ids, force: true})),
           ),
@@ -363,7 +388,7 @@ export const LastCheckResultsStore = signalStore(
   withHooks({
     onInit(store, pushService = inject(PushService)) {
       store.addCheckResult(pushService.checkResults$);
-      store.invalidateCache(pushService.connected$);
+      store.invalidateCache(pushService.reconnected$);
     },
   }),
 );

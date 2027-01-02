@@ -1,6 +1,6 @@
 import {inject} from '@angular/core';
 
-import {debounceTime, distinctUntilChanged, filter, pipe, switchMap, tap} from 'rxjs';
+import {EMPTY, distinctUntilChanged, filter, pipe, switchMap, tap} from 'rxjs';
 
 import {tapResponse} from '@ngrx/operators';
 import {
@@ -24,9 +24,11 @@ import {PushService} from '@app/services';
 import {
   PaginationDto,
   RequestStatusState,
+  debounceTyping,
   resetSelection,
   setError,
   setFulfilled,
+  setIdle,
   setPending,
   setTotalElements,
   withPaginatedTable,
@@ -40,6 +42,15 @@ export interface MonitorSearchParams {
   types: BackendType['MonitorData']['_type'][] | undefined;
   tags: string[] | undefined;
 }
+
+type MonitorsQuery = {
+  teamId?: string;
+  search?: string;
+  statuses?: BackendType['MonitorResponse']['status'][];
+  types?: MonitorDataType[];
+  tags?: string[];
+  deleted?: boolean;
+} & PaginationDto;
 
 export function withMonitorsLoad() {
   return signalStoreFeature(
@@ -57,18 +68,14 @@ export function withMonitorsLoad() {
       updateMonitor: rxMethod<BackendType['MonitorResponse']>(
         tap((it) => patchState(store, updateEntity({id: it.id, changes: it}))),
       ),
-      load: rxMethod<
-        {
-          teamId?: string;
-          search?: string;
-          statuses?: BackendType['MonitorResponse']['status'][];
-          types?: MonitorDataType[];
-          tags?: string[];
-          deleted?: boolean;
-        } & PaginationDto
-      >(
+      /** `undefined` empties the list without a request */
+      load: rxMethod<MonitorsQuery | undefined>(
         pipe(
           distinctUntilChanged((prev, cur) => {
+            if (!prev || !cur) {
+              return prev === cur;
+            }
+
             if (cur.deleted !== undefined) {
               return false;
             }
@@ -85,14 +92,23 @@ export function withMonitorsLoad() {
 
             return prev.page === cur.page && prev.teamId === cur.teamId;
           }),
-          tap(({teamId}) =>
+          tap((query) => {
+            if (!query) {
+              patchState(store, setIdle(), removeAllEntities(), {page: 0});
+              return;
+            }
+            const {teamId} = query;
             patchState(store, setPending(), store.teamId() !== teamId ? removeAllEntities() : {}, {
               teamId,
-            }),
-          ),
-          debounceTime(275),
-          switchMap(({search, ...query}) =>
-            api
+            });
+          }),
+          debounceTyping((query) => query?.search),
+          switchMap((monitorsQuery) => {
+            if (!monitorsQuery) {
+              return EMPTY;
+            }
+            const {search, ...query} = monitorsQuery;
+            return api
               .get('/v1/monitor', {
                 params: {
                   query: {
@@ -113,8 +129,8 @@ export function withMonitorsLoad() {
                     ),
                   error: (error) => patchState(store, setError(error)),
                 }),
-              ),
-          ),
+              );
+          }),
         ),
       ),
     })),

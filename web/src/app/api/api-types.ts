@@ -1807,6 +1807,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/check-result/latest': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get the latest check results of several monitors
+     * @description <b>Required auth:</b> ROLE_ADMIN | TEAM_MEMBER. Newest first. Monitors that do not exist, have no check results or are not accessible are left out.
+     */
+    get: operations['getLatest'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/user/session/{id}': {
     parameters: {
       query?: never;
@@ -3134,6 +3154,10 @@ export interface components {
       /** Format: int64 */
       highestValue: number;
       data: components['schemas']['PingTimelineDataEntryResponse'][];
+    };
+    LatestCheckResultsResponse: {
+      monitorId: string;
+      checkResults: components['schemas']['CheckResultMinResponse'][];
     };
     PaginatedResponseApiTokenResponse: {
       /** Format: int64 */
@@ -6041,6 +6065,29 @@ export interface operations {
         };
         content: {
           '*/*': components['schemas']['PingTimelineResponse'];
+        };
+      };
+    };
+  };
+  getLatest: {
+    parameters: {
+      query: {
+        monitorIds: string[];
+        size?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['LatestCheckResultsResponse'][];
         };
       };
     };

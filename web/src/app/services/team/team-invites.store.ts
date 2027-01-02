@@ -1,4 +1,4 @@
-import {debounceTime, filter, pipe, switchMap, tap} from 'rxjs';
+import {filter, pipe, switchMap, tap} from 'rxjs';
 
 import {tapResponse} from '@ngrx/operators';
 import {patchState, signalStore, withMethods, withState} from '@ngrx/signals';
@@ -30,7 +30,6 @@ export const TeamInvitesStore = signalStore(
       pipe(
         filter(({teamId}) => !!teamId),
         tap(({teamId}) => patchState(store, setPending(), {teamId})),
-        debounceTime(275),
         switchMap(({teamId, ...query}) =>
           api
             .get('/v1/team/{teamId}/invites', {

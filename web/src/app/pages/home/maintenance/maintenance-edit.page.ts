@@ -840,7 +840,12 @@ export class MaintenanceEditPage implements OnInit {
   protected discard() {
     const maintenance = this.maintenanceStore.maintenance();
     if (maintenance) this.show(maintenance);
-    else void this.router.navigate(['/t', this.selectedTeamStore.selectedTeamId(), 'maintenance']);
+    else
+      void this.router.navigate([
+        '/t',
+        this.selectedTeamStore.storageSelectedTeamId(),
+        'maintenance',
+      ]);
   }
 
   protected finish({id, title}: Maintenance) {

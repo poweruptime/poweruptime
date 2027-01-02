@@ -1,6 +1,6 @@
 import {inject} from '@angular/core';
 
-import {debounceTime, filter, pipe, switchMap, tap} from 'rxjs';
+import {filter, pipe, switchMap, tap} from 'rxjs';
 
 import {tapResponse} from '@ngrx/operators';
 import {patchState, signalStore, withHooks, withMethods, withState} from '@ngrx/signals';
@@ -80,7 +80,6 @@ export const NotificationsStore = signalStore(
             {teamId, monitorId},
           ),
         ),
-        debounceTime(275),
         switchMap((query) =>
           api
             .get('/v1/notification', {

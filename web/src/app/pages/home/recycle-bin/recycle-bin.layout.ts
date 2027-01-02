@@ -34,13 +34,19 @@ import {RecycleBinStatusPageList} from '@app/components/status-page';
         </div>
         @let _teamId = teamId();
         <div hlmTabsContent="monitors">
-          <pu-recycle-bin-monitor-list [teamId]="_teamId" />
+          <ng-template hlmTabsContentLazy>
+            <pu-recycle-bin-monitor-list [teamId]="_teamId" />
+          </ng-template>
         </div>
         <div hlmTabsContent="notificationMethods">
-          <pu-recycle-bin-notification-method-list [teamId]="_teamId" />
+          <ng-template hlmTabsContentLazy>
+            <pu-recycle-bin-notification-method-list [teamId]="_teamId" />
+          </ng-template>
         </div>
         <div hlmTabsContent="statusPages">
-          <pu-recycle-bin-status-page-list [teamId]="_teamId" />
+          <ng-template hlmTabsContentLazy>
+            <pu-recycle-bin-status-page-list [teamId]="_teamId" />
+          </ng-template>
         </div>
       </hlm-tabs>
     </div>

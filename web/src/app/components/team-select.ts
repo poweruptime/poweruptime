@@ -4,11 +4,13 @@ import {
   Component,
   booleanAttribute,
   computed,
+  effect,
   inject,
   input,
   model,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import {FormsModule} from '@angular/forms';
 
@@ -69,8 +71,9 @@ export class TeamItemComponent {
 
 @Component({
   template: `
-    <hlm-popover sideOffset="5">
-      <div hlmPopoverTrigger>
+    <hlm-popover (stateChanged)="isUsed.set(true)" sideOffset="5">
+      <!-- The pointer and the focus arrive before the click, so the teams are usually there when it opens -->
+      <div (focusin)="isUsed.set(true)" (pointerenter)="isUsed.set(true)" hlmPopoverTrigger>
         <ng-content />
       </div>
       <div class="grid w-80 gap-6" *hlmPopoverPortal="let ctx" hlmPopoverContent>
@@ -160,19 +163,23 @@ export class TeamSelect {
   readonly adminOnly = input(false, {transform: booleanAttribute});
 
   protected readonly searchFilter = signal('');
+  protected readonly isUsed = signal(false);
 
   constructor() {
     this.teamsStore.setName(this.searchFilter);
     this.teamsStore.setRole(computed(() => (this.adminOnly() ? 'ADMIN' : undefined)));
 
-    this.teamsStore.load(
-      computed(() => ({
+    effect(() => {
+      const query = {
         page: 0,
         size: 10,
         name: this.teamsStore.name(),
         role: this.teamsStore.role(),
         sort: ['personalUser.id_asc', 'name_asc'],
-      })),
-    );
+      };
+      if (this.isUsed()) {
+        untracked(() => this.teamsStore.load(query));
+      }
+    });
   }
 }
