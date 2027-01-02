@@ -1,6 +1,7 @@
 package org.poweruptime.backend.features.monitor.checkers.domain
 
 import com.github.benmanes.caffeine.cache.Caffeine
+import com.github.benmanes.caffeine.cache.Ticker
 import org.poweruptime.backend.configuration.puObjectMapper
 import org.poweruptime.backend.core.utils.DateTimeUtils
 import org.poweruptime.backend.features.monitor.checkers.CHECK_TIMEOUT_MS
@@ -14,6 +15,7 @@ import org.poweruptime.backend.features.monitor.model.MonitorType
 import org.poweruptime.backend.features.team.service.TeamSettingService
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -21,9 +23,15 @@ import java.net.http.HttpResponse
 import java.time.Duration
 import java.time.Instant
 import java.time.OffsetDateTime
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 private const val BOOTSTRAP_URL = "https://data.iana.org/rdap/dns.json"
 private val timeout = Duration.ofSeconds(8)
+
+/** Far more than any of them needs */
+private const val MAX_RESPONSE_BYTES = 4L * 1024 * 1024
 
 /**
  * Asks the registry of a domain when it expires, with RDAP, the successor of WHOIS.
@@ -33,6 +41,7 @@ private val timeout = Duration.ofSeconds(8)
 class DomainExpiryMonitorChecker(
     private val teamSettingService: TeamSettingService,
     private val bootstrapUrl: String = BOOTSTRAP_URL,
+    private val ticker: Ticker = Ticker.systemTicker(),
 ) : MonitorChecker(MonitorType.DOMAIN_EXPIRY) {
     private val httpClient = HttpClient
         .newBuilder()
@@ -98,7 +107,8 @@ class DomainExpiryMonitorChecker(
         return try {
             request(domain).also {
                 answers.put(domain, it)
-                if (it is LookupResult.Expires) lastExpiries.put(domain, it)
+                // A date from before would hide that the domain is gone
+                if (it is LookupResult.Expires) lastExpiries.put(domain, it) else lastExpiries.invalidate(domain)
             }
         } catch (e: IOException) {
             lastExpiries.getIfPresent(domain) ?: throw e
@@ -142,14 +152,24 @@ class DomainExpiryMonitorChecker(
             service.path(0).values().mapNotNull { ending -> url?.let { ending.asString("").lowercase() to it } }
         }.toMap()
 
-    private fun get(url: String): HttpResponse<String> = httpClient.send(
-        HttpRequest
-            .newBuilder(URI(url))
-            .timeout(timeout)
-            .header("Accept", "application/rdap+json, application/json")
-            .build(),
-        HttpResponse.BodyHandlers.ofString(),
-    )
+    private fun get(url: String): HttpResponse<String> {
+        val response = httpClient.sendAsync(
+            HttpRequest
+                .newBuilder(URI(url))
+                .header("Accept", "application/rdap+json, application/json")
+                .build(),
+            HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofString(), MAX_RESPONSE_BYTES),
+        )
+        return try {
+            // The timeout of a request ends with its headers, this one includes the body
+            response.get(timeout.toMillis(), TimeUnit.MILLISECONDS)
+        } catch (e: ExecutionException) {
+            throw e.cause ?: e
+        } catch (_: TimeoutException) {
+            response.cancel(true)
+            throw SocketTimeoutException("${URI(url).host} took too long to answer")
+        }
+    }
 
     private fun HttpResponse<String>.requireOk() = also {
         if (statusCode() != HttpURLConnection.HTTP_OK) {
@@ -158,5 +178,5 @@ class DomainExpiryMonitorChecker(
     }
 
     private fun <T : Any> cache(duration: Duration) =
-        Caffeine.newBuilder().expireAfterWrite(duration).maximumSize(10_000).build<String, T>()
+        Caffeine.newBuilder().ticker(ticker).expireAfterWrite(duration).maximumSize(10_000).build<String, T>()
 }

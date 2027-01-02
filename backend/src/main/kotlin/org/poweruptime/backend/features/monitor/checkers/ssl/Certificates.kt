@@ -9,7 +9,6 @@ import java.security.SecureRandom
 import java.security.cert.CertPathValidatorException
 import java.security.cert.CertificateException
 import java.security.cert.CertificateExpiredException
-import java.security.cert.CertificateNotYetValidException
 import java.security.cert.X509Certificate
 import java.time.Duration
 import java.time.Instant
@@ -25,7 +24,7 @@ import javax.net.ssl.X509TrustManager
 internal fun createSslContext(ignoreTLS: Boolean): SSLContext =
     if (ignoreTLS) sslContextOf(TrustAllManager) else SSLContext.getDefault()
 
-/** Also accepts certificates that are only outdated, so that [checkExpiry] can tell which one and since when */
+/** Also accepts certificates that are only expired, so that [checkExpiry] can tell which one and since when */
 internal fun createDateTolerantSslContext(): SSLContext {
     val defaultTm = TrustManagerFactory
         .getInstance(TrustManagerFactory.getDefaultAlgorithm())
@@ -46,8 +45,8 @@ internal fun createDateTolerantSslContext(): SSLContext {
                 try {
                     defaultTm.checkServerTrusted(chain, authType)
                 } catch (e: CertificateException) {
-                    // re-throw everything *except* expired / not-yet-valid
-                    if (!isDateOnlyException(e)) throw e
+                    // re-throw everything *except* expired
+                    if (!isExpiredOnly(e)) throw e
                 }
             }
         },
@@ -106,25 +105,16 @@ private object TrustAllManager : X509ExtendedTrustManager() {
 
 /**
  * Walks the cause chain and returns true if the failure
- * is *only* due to expiry / not‐yet‐valid.
+ * is *only* due to expiry. Nobody can use a certificate that is not valid yet.
  */
-private fun isDateOnlyException(e: CertificateException): Boolean {
+internal fun isExpiredOnly(e: CertificateException): Boolean {
     var curr: Throwable? = e
     while (curr != null) {
         when (curr) {
-            is CertificateExpiredException,
-            is CertificateNotYetValidException,
-            -> return true
+            is CertificateExpiredException -> return true
 
-            is CertPathValidatorException -> {
-                val reason = curr.reason
-                // only swallow EXPIRED or NOT_YET_VALID
-                if (reason == CertPathValidatorException.BasicReason.EXPIRED ||
-                    reason == CertPathValidatorException.BasicReason.NOT_YET_VALID
-                ) {
-                    return true
-                }
-            }
+            is CertPathValidatorException ->
+                if (curr.reason == CertPathValidatorException.BasicReason.EXPIRED) return true
         }
         curr = curr.cause
     }

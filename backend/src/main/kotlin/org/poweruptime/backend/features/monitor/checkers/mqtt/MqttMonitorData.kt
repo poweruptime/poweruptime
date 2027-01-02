@@ -1,5 +1,7 @@
 package org.poweruptime.backend.features.monitor.checkers.mqtt
 
+import com.fasterxml.jackson.annotation.JsonIgnore
+import jakarta.validation.constraints.AssertTrue
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
@@ -76,4 +78,9 @@ data class MqttMonitorDataRecord(
     /** Accept any certificate */
     @get:NotNull
     val ignoreTLS: Boolean = false,
-) : MonitorData(MonitorType.MQTT)
+) : MonitorData(MonitorType.MQTT) {
+    /** MQTT doesn't know passwords without a username */
+    @get:JsonIgnore
+    @get:AssertTrue(message = "A password needs a username")
+    val isPasswordAllowed: Boolean get() = password == null || username != null
+}

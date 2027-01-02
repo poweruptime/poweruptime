@@ -6,6 +6,7 @@ import jakarta.validation.ConstraintValidator
 import jakarta.validation.ConstraintValidatorContext
 import jakarta.validation.Payload
 import jakarta.validation.Valid
+import jakarta.validation.constraints.AssertTrue
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
@@ -176,6 +177,18 @@ data class HttpMonitorDataRecord(
     @get:Size(max = Database.MAX_BEARER_TOKEN_LENGTH)
     val bearerToken: String? = null,
 ) : MonitorData(MonitorType.HTTP) {
+    /** The server can't sign in with a part of them only */
+    @get:JsonIgnore
+    @get:AssertTrue(message = "The credentials of the chosen authentication are missing")
+    val isAuthComplete: Boolean get() = when (authType) {
+        HttpMonitorDataAuthType.BASIC -> !basicAuthDataUsername.isNullOrBlank() &&
+            !basicAuthDataPassword.isNullOrBlank()
+
+        HttpMonitorDataAuthType.BEARER -> !bearerToken.isNullOrBlank()
+
+        null -> true
+    }
+
     @JsonIgnore
     fun getAllowedStatusCodesRanges(): List<IntRange> = allowedStatusCodeRanges.map { statusCodeRange ->
         val parts = statusCodeRange.split("-").map(String::trim)

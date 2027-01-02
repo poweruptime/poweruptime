@@ -1,5 +1,6 @@
 package org.poweruptime.backend.features.monitor.checkers.smtp
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import org.poweruptime.backend.features.monitor.checkers.CheckResultDto
 import org.poweruptime.backend.features.monitor.checkers.MonitorChecker
 import org.poweruptime.backend.features.monitor.checkers.MonitoringResultHandler
@@ -40,25 +41,28 @@ class SmtpMonitorChecker(private val teamSettingService: TeamSettingService) : M
         if (data.security == SmtpMonitorDataSecurity.TLS) certificates = startTls(data)
 
         val greeting = readReply()
-        if (!greeting.isOk) return result.error("Mail server not ready", greeting.text)
+        if (greeting.code != READY) return result.error("Mail server not ready", greeting.text)
 
         var hello = sendHello()
-        if (!hello.isOk) return result.error("Mail server refused the greeting", hello.text)
+        if (hello.code != OK) return result.error("Mail server refused the greeting", hello.text)
 
         if (data.security == SmtpMonitorDataSecurity.STARTTLS) {
             if (hello.lines.none { it.equals("STARTTLS", ignoreCase = true) }) {
                 return result.error("STARTTLS not supported", hello.text)
             }
             val reply = send("STARTTLS")
-            if (!reply.isOk) return result.error("STARTTLS failed", reply.text)
+            if (reply.code != READY) return result.error("STARTTLS failed", reply.text)
 
             certificates = startTls(data)
             hello = sendHello()
-            if (!hello.isOk) return result.error("Mail server refused the greeting", hello.text)
+            if (hello.code != OK) return result.error("Mail server refused the greeting", hello.text)
         }
 
-        // The answer doesn't matter any more
-        runCatching { send("QUIT") }
+        try {
+            send("QUIT")
+        } catch (e: IOException) {
+            logger.debug(e) { "${data.host} didn't say goodbye" }
+        }
 
         // Certificates that are accepted anyway only need a check if it was asked for
         if (certificates != null && (!data.ignoreTLS || data.certificateValidDaysLeft != null)) {
@@ -99,13 +103,15 @@ class SmtpMonitorChecker(private val teamSettingService: TeamSettingService) : M
         return Reply(lines.last().take(CODE_LENGTH).toInt(), lines.map { it.drop(CODE_LENGTH + 1) })
     }
 
-    private class Reply(private val code: Int, val lines: List<String>) {
-        val isOk = code in 200..299
+    private class Reply(val code: Int, val lines: List<String>) {
         val text get() = "$code ${lines.joinToString("\n")}"
     }
 
     companion object {
+        private val logger = KotlinLogging.logger {}
         private const val CODE_LENGTH = 3
+        private const val READY = 220
+        private const val OK = 250
         private val replyRegex = Regex("""^\d{3}([ -].*)?$""")
     }
 }

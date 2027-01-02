@@ -28,6 +28,9 @@ class CronSchedule(expression: String) {
             .lastOrNull()
     }
 
+    /** Some never run, such as on the 31st of February */
+    fun isPossible(): Boolean = next(ZonedDateTime.now()) != null
+
     private fun next(time: ZonedDateTime): ZonedDateTime? = cron.next(time)
 
     companion object {
@@ -48,5 +51,5 @@ annotation class CronSyntax(
 
 class CronSyntaxValidator : ConstraintValidator<CronSyntax, String> {
     override fun isValid(value: String?, context: ConstraintValidatorContext): Boolean =
-        value == null || runCatching { CronSchedule(value) }.isSuccess
+        value == null || runCatching { CronSchedule(value).isPossible() }.getOrDefault(false)
 }

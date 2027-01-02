@@ -1,5 +1,7 @@
 package org.poweruptime.backend.features.monitor.checkers.redis
 
+import com.fasterxml.jackson.annotation.JsonIgnore
+import jakarta.validation.constraints.AssertTrue
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
@@ -76,4 +78,9 @@ data class RedisMonitorDataRecord(
     /** Accept any certificate */
     @get:NotNull
     val ignoreTLS: Boolean = false,
-) : MonitorData(MonitorType.REDIS)
+) : MonitorData(MonitorType.REDIS) {
+    /** Redis doesn't sign in without a password */
+    @get:JsonIgnore
+    @get:AssertTrue(message = "A username needs a password")
+    val isUsernameAllowed: Boolean get() = username == null || password != null
+}

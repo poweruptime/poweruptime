@@ -49,6 +49,8 @@ abstract class SqlMonitorChecker(type: MonitorType, private val driver: Driver, 
                 connection.isReadOnly = true
                 connection.createStatement().use { statement ->
                     statement.queryTimeout = TIMEOUT_SECONDS
+                    // Drivers keep the whole result in memory otherwise
+                    statement.maxRows = 1
                     statement.execute(data.query ?: DEFAULT_QUERY)
                 }
             }

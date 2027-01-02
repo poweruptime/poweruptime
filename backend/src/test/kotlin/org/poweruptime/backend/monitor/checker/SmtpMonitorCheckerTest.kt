@@ -60,7 +60,7 @@ class SmtpMonitorCheckerTest {
     }
 
     @Test
-    fun `greeting works`() = withTestServer({ serve(it, null) }) { port ->
+    fun `greeting works`(): Unit = withTestServer({ serve(it, null) }) { port ->
         check(port).let {
             assertThat(it.isUp).describedAs("${it.title} ${it.message}").isTrue()
             assertThat(it.message).isEqualTo("220 mail.example.com\nready")
@@ -68,11 +68,14 @@ class SmtpMonitorCheckerTest {
     }
 
     @Test
-    fun `server that is not ready fails`() = withTestServer({ it.writeTest("554 go away\r\n") }) { port ->
+    fun `server that is not ready fails`(): Unit = withTestServer({ it.writeTest("554 go away\r\n") }) { port ->
         check(port).let {
             assertThat(it.isUp).isFalse()
             assertThat(it.title).isEqualTo("Mail server not ready")
             assertThat(it.message).isEqualTo("554 go away")
+        }
+        withTestServer({ it.writeTest("221 closing\r\n") }) { other ->
+            assertThat(check(other).title).isEqualTo("Mail server not ready")
         }
     }
 
@@ -85,7 +88,7 @@ class SmtpMonitorCheckerTest {
     }
 
     @Test
-    fun `missing STARTTLS fails`() = withTestServer({ serve(it, null) }) { port ->
+    fun `missing STARTTLS fails`(): Unit = withTestServer({ serve(it, null) }) { port ->
         assertThat(check(port, SmtpMonitorDataSecurity.STARTTLS).title).isEqualTo("STARTTLS not supported")
     }
 

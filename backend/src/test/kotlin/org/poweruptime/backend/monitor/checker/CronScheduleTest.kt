@@ -30,7 +30,11 @@ class CronScheduleTest {
     @Test
     fun `only accepts five fields`() {
         fun isValid(value: String?) = CronSyntaxValidator().isValid(value, org.mockito.Mockito.mock())
-        assertThat(listOf(null, "0 2 * * *", "*/5 8-17 * * MON-FRI")).allMatch { isValid(it) }
-        assertThat(listOf("", "abc", "0 2 * *", "0 0 2 * * *", "61 2 * * *", "@daily")).noneMatch { isValid(it) }
+        assertThat(listOf(null, "0 2 * * *", "0 0 29 2 *", "*/5 8-17 * * MON-FRI")).allMatch { isValid(it) }
+        assertThat(listOf("", "abc", "0 2 * *", "0 0 2 * * *", "61 2 * * *", "@daily", "0 0 31 2 *")).noneMatch {
+            isValid(
+                it,
+            )
+        }
     }
 }

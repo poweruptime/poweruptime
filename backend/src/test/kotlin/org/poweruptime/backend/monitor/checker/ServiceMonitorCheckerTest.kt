@@ -120,11 +120,12 @@ class ServiceMonitorCheckerTest {
             it.getOutputStream().write(bytes)
             it.getOutputStream().flush()
             // Closing it with unread data would discard the answer
-            while (it.getInputStream().read() != -1) Unit
+            it.getInputStream().readAllBytes()
         }) { port -> checker.check(data.copy(host = "127.0.0.1", port = port)) }
         answerWith(0x20, 2, 0, 5).expectError("Sign-in failed")
         answerWith(0x20, 2, 0, 3).expectError("Connection refused")
         answerWith(*"HTTP".toByteArray()).expectError("No MQTT broker")
+        answerWith(0x20, 9, 0, 0).expectError("No MQTT broker")
     }
 
     private fun closedPort() = withTestServer({}) { it }

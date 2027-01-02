@@ -1,6 +1,12 @@
 import {inject} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {FormControl, NonNullableFormBuilder, ValidatorFn, Validators} from '@angular/forms';
+import {
+  AbstractControl,
+  FormControl,
+  NonNullableFormBuilder,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
 
 import {createInjectable} from 'ngxtension/create-injectable';
 
@@ -62,6 +68,16 @@ const requiredCredentials = () => ({
   ],
   password: optionalText(Database.MAX_BASIC_AUTH_LENGTH),
 });
+
+const setRequired = (control: AbstractControl, isRequired: boolean) => {
+  if (isRequired) control.addValidators(Validators.required);
+  else control.removeValidators(Validators.required);
+  control.updateValueAndValidity();
+};
+
+/** One of them is only missing if there is something in the other one */
+const requireWith = (control: AbstractControl, other: AbstractControl) =>
+  other.valueChanges.pipe(takeUntilDestroyed()).subscribe((value) => setRequired(control, !!value));
 
 export const MonitorEditFormDataService = createInjectable(
   () => {
@@ -155,15 +171,9 @@ export const MonitorEditFormDataService = createInjectable(
     const {authType, basicAuthDataUsername, basicAuthDataPassword, bearerToken} =
       httpDataFormGroup.controls;
     authType.valueChanges.pipe(takeUntilDestroyed()).subscribe((type) => {
-      for (const [control, isNeeded] of [
-        [basicAuthDataUsername, type === 'BASIC'],
-        [basicAuthDataPassword, type === 'BASIC'],
-        [bearerToken, type === 'BEARER'],
-      ] as const) {
-        if (isNeeded) control.addValidators(Validators.required);
-        else control.removeValidators(Validators.required);
-        control.updateValueAndValidity();
-      }
+      setRequired(basicAuthDataUsername, type === 'BASIC');
+      setRequired(basicAuthDataPassword, type === 'BASIC');
+      setRequired(bearerToken, type === 'BEARER');
     });
 
     const tcpDataFormGroup = fb.group({...baseCheckerProperties, ...server(80)});
@@ -211,6 +221,9 @@ export const MonitorEditFormDataService = createInjectable(
       });
     const redisDataFormGroup = brokerDataFormGroup(6379);
     const mqttDataFormGroup = brokerDataFormGroup(1883);
+    // Redis doesn't sign in without a password, and MQTT has no passwords without a username
+    requireWith(redisDataFormGroup.controls.password, redisDataFormGroup.controls.username);
+    requireWith(mqttDataFormGroup.controls.username, mqttDataFormGroup.controls.password);
     const rabbitMQDataFormGroup = fb.group({
       ...baseCheckerProperties,
       ...server(5672),

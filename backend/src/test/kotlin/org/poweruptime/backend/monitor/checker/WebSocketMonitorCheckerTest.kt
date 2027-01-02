@@ -48,14 +48,14 @@ class WebSocketMonitorCheckerTest {
     private val token = listOf(HttpHeader("X-Token", "abc"))
 
     @Test
-    fun `connection works`() = withTestServer(::serve) { port ->
+    fun `connection works`(): Unit = withTestServer(::serve) { port ->
         check("ws://127.0.0.1:$port/chat", headers = token).let {
             assertThat(it.isUp).describedAs("${it.title} ${it.message}").isTrue()
         }
     }
 
     @Test
-    fun `refused handshake fails`() = withTestServer(::serve) { port ->
+    fun `refused handshake fails`(): Unit = withTestServer(::serve) { port ->
         check("ws://127.0.0.1:$port").let {
             assertThat(it.title).isEqualTo("No WebSocket")
             assertThat(it.message).isEqualTo("The server answered with status code 401")

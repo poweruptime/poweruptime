@@ -43,7 +43,9 @@ class DomainExpiryMonitorCheckerTest {
     @AfterEach
     fun stop() = server.stop(0)
 
-    private fun checker() = DomainExpiryMonitorChecker(teamSettingService, "$url/dns.json")
+    private var nanos = 0L
+
+    private fun checker() = DomainExpiryMonitorChecker(teamSettingService, "$url/dns.json") { nanos }
 
     private fun DomainExpiryMonitorChecker.check(domain: String, validDaysLeft: Long? = null) = execute(
         ModelFactory.getTestMonitor(MonitorType.DOMAIN_EXPIRY),
@@ -77,6 +79,28 @@ class DomainExpiryMonitorCheckerTest {
         assertThat(checker().check("no-date.com").title).isEqualTo("No expiry date")
         assertThat(checker().check("example.at").title).isEqualTo("Domain ending not supported")
         assertThat(checker().check("limited.com").message).isEqualTo("127.0.0.1 answered with status code 429")
+    }
+
+    @Test
+    fun `remembers the date while the registry is down, but not if the domain is gone`() {
+        val checker = checker()
+        fun checkNextDay() = checker.check("example.com").also { nanos += Duration.ofDays(1).toNanos() }
+
+        answers["/com/domain/example.com"] = expiresIn(20)
+        assertThat(checkNextDay().isUp).isTrue()
+        answers["/com/domain/example.com"] = 500 to ""
+        assertThat(checkNextDay().isUp).isTrue()
+
+        answers["/com/domain/example.com"] = 404 to ""
+        assertThat(checkNextDay().title).isEqualTo("Domain not found")
+        answers["/com/domain/example.com"] = 500 to ""
+        assertThat(checkNextDay().isUp).isFalse()
+    }
+
+    @Test
+    fun `endless answers fail`() {
+        answers["/com/domain/example.com"] = 200 to " ".repeat(5 * 1024 * 1024)
+        assertThat(checker().check("example.com").title).isEqualTo("Connection error")
     }
 
     @Test

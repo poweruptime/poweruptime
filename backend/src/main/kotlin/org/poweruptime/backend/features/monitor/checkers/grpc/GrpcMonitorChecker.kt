@@ -36,6 +36,9 @@ import java.util.concurrent.TimeoutException
 private const val PATH = "/grpc.health.v1.Health/Check"
 private const val MESSAGE_HEADER_LENGTH = 5
 
+/** The answer has a few bytes, the rest is for pages of servers that don't speak gRPC */
+private const val MAX_RESPONSE_BYTES = 64 * 1024
+
 // https://github.com/grpc/grpc/blob/master/doc/statuscodes.md
 private const val STATUS_OK = 0
 private const val STATUS_NOT_FOUND = 5
@@ -126,7 +129,9 @@ class GrpcMonitorChecker : MonitorChecker(MonitorType.GRPC) {
             val headers = consumer.trailers + response.head.headers
             fun find(name: String) = headers.firstOrNull { it.name.equals(name, ignoreCase = true) }?.value
             val status = find("grpc-status")?.toIntOrNull() ?: throw IOException("The server doesn't speak gRPC")
-            Answer(status, find("grpc-message"), decodeResponse(response.body ?: byteArrayOf()))
+            val servingStatus =
+                if (status == STATUS_OK) decodeResponse(response.body ?: byteArrayOf()) else ServingStatus.UNKNOWN
+            Answer(status, find("grpc-message"), servingStatus)
         } finally {
             client.close(CloseMode.IMMEDIATE)
         }
@@ -156,6 +161,11 @@ class GrpcMonitorChecker : MonitorChecker(MonitorType.GRPC) {
 
     /** `message HealthCheckResponse { ServingStatus status = 1; }`, where a missing field means 0 */
     private fun decodeResponse(body: ByteArray): ServingStatus {
+        val isComplete = body.size >= MESSAGE_HEADER_LENGTH &&
+            body[0].toInt() == 0 &&
+            ByteBuffer.wrap(body, 1, Int.SIZE_BYTES).getInt() == body.size - MESSAGE_HEADER_LENGTH
+        if (!isComplete) throw IOException("The answer is not a valid gRPC message")
+
         val isStatus = body.size >= MESSAGE_HEADER_LENGTH + 2 && body[MESSAGE_HEADER_LENGTH].toInt() == 0x08
         val value = if (isStatus) body[MESSAGE_HEADER_LENGTH + 1].toInt() else 0
         return ServingStatus.entries.getOrElse(value) { ServingStatus.UNKNOWN }
@@ -168,6 +178,13 @@ class GrpcMonitorChecker : MonitorChecker(MonitorType.GRPC) {
         @Volatile
         var trailers: List<Header> = emptyList()
             private set
+        private var received = 0L
+
+        override fun consume(src: ByteBuffer) {
+            received += src.remaining()
+            if (received > MAX_RESPONSE_BYTES) throw IOException("The answer of the server is too long")
+            consumer.consume(src)
+        }
 
         override fun streamEnd(trailers: List<Header>?) {
             this.trailers = trailers.orEmpty()

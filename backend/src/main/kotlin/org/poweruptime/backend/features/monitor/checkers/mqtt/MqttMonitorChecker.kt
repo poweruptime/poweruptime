@@ -36,8 +36,10 @@ class MqttMonitorChecker : MonitorChecker(MonitorType.MQTT) {
 
                 broker.write(connectPacket(data))
                 // Type, length, whether there is a session, and the result
-                val (type, _, _, code) = broker.readBytes(CONNACK_LENGTH).map { it.toInt() and 0xff }
-                if (type != CONNACK) return@use result.error("No MQTT broker", "The answer is not from an MQTT broker")
+                val (type, length, flags, code) = broker.readBytes(CONNACK_LENGTH).map { it.toInt() and 0xff }
+                if (type != CONNACK || length != CONNACK_LENGTH - 2 || flags > 1) {
+                    return@use result.error("No MQTT broker", "The answer is not from an MQTT broker")
+                }
 
                 when (code) {
                     0 -> {
@@ -62,18 +64,16 @@ class MqttMonitorChecker : MonitorChecker(MonitorType.MQTT) {
         DataOutputStream(content).apply {
             writeText("MQTT")
             writeByte(PROTOCOL_VERSION)
-            // A password is only allowed together with a username
-            val hasPassword = data.username != null && data.password != null
             writeByte(
                 FLAG_CLEAN_SESSION or
                     (if (data.username != null) FLAG_USERNAME else 0) or
-                    (if (hasPassword) FLAG_PASSWORD else 0),
+                    (if (data.password != null) FLAG_PASSWORD else 0),
             )
             writeShort(KEEP_ALIVE_SECONDS)
             // Two clients with the same id would disconnect each other
             writeText("poweruptime${RandomGenerator.nanoId(NANO_ID_SMALL_LENGTH).filter(Char::isLetterOrDigit)}")
             data.username?.let { writeText(it) }
-            if (hasPassword) writeText(data.password.orEmpty())
+            data.password?.let { writeText(it) }
         }
 
         val packet = ByteArrayOutputStream()

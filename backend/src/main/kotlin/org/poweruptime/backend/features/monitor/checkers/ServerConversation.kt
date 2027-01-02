@@ -9,6 +9,7 @@ import java.net.Socket
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.security.cert.X509Certificate
+import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLException
@@ -19,25 +20,36 @@ const val CHECK_TIMEOUT_MS = 4000
 
 private const val MAX_LINE_LENGTH = 4096
 
+/** Ends conversations that take too long. Closing a plain socket never blocks, so one thread is enough for all. */
+private val watchdog = ScheduledThreadPoolExecutor(1) { task ->
+    Thread(task, "server-conversation-watchdog").apply { isDaemon = true }
+}.apply { removeOnCancelPolicy = true }
+
 /** Sends texts or bytes to a server and reads its answers. Everything together has to be done within [timeoutMs]. */
 internal class ServerConversation(private val host: String, private val port: Int, timeoutMs: Int = CHECK_TIMEOUT_MS) :
     AutoCloseable {
     private val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs.toLong())
-    private var socket = Socket()
+    private val plainSocket = Socket()
+    private var socket = plainSocket
+
+    /** Timeouts of sockets only apply to single reads, and not at all to writes */
+    private val timeout = watchdog.schedule({ plainSocket.close() }, timeoutMs.toLong(), TimeUnit.MILLISECONDS)
 
     val localAddress: InetAddress get() = socket.localAddress
 
     init {
         try {
-            socket.connect(InetSocketAddress(InetAddress.getByName(host), port), timeoutMs)
+            withinDeadline {
+                plainSocket.connect(InetSocketAddress(InetAddress.getByName(host), port), remainingMs())
+            }
         } catch (e: Exception) {
-            socket.close()
+            close()
             throw e
         }
     }
 
     /** Encrypts everything that follows and returns the certificates of the server */
-    fun startTls(context: SSLContext, verifyHost: Boolean): List<X509Certificate> {
+    fun startTls(context: SSLContext, verifyHost: Boolean): List<X509Certificate> = withinDeadline {
         val tls = context.socketFactory.createSocket(socket, host, port, true) as SSLSocket
         socket = tls
         if (verifyHost) {
@@ -45,18 +57,18 @@ internal class ServerConversation(private val host: String, private val port: In
         }
         tls.soTimeout = remainingMs()
         tls.startHandshake()
-        return tls.session.peerCertificates.filterIsInstance<X509Certificate>()
+        tls.session.peerCertificates.filterIsInstance<X509Certificate>()
     }
 
-    fun write(bytes: ByteArray) {
+    fun write(bytes: ByteArray) = withinDeadline {
         socket.outputStream.write(bytes)
         socket.outputStream.flush()
     }
 
-    fun readByte(): Int {
+    fun readByte(): Int = withinDeadline {
         // Per byte, because a server could otherwise keep the check running by answering slowly
         socket.soTimeout = remainingMs()
-        return socket.inputStream.read().also {
+        socket.inputStream.read().also {
             if (it == -1) throw EOFException("The server closed the connection")
         }
     }
@@ -74,13 +86,31 @@ internal class ServerConversation(private val host: String, private val port: In
         }
     }
 
+    /** Explains errors that only happen because the socket was closed after the deadline */
+    private inline fun <T> withinDeadline(action: () -> T): T = try {
+        action()
+    } catch (e: IOException) {
+        if (System.nanoTime() >= deadline) throw tookTooLong().apply { initCause(e) }
+        throw e
+    }
+
+    private fun tookTooLong() = SocketTimeoutException("The server took too long to answer")
+
     private fun remainingMs(): Int {
         val remaining = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())
-        if (remaining <= 0) throw SocketTimeoutException("The server took too long to answer")
+        if (remaining <= 0) throw tookTooLong()
         return remaining.toInt()
     }
 
-    override fun close() = socket.close()
+    override fun close() {
+        // Saying goodbye to a server that doesn't listen can block too, so the watchdog has to stay until then
+        try {
+            socket.close()
+        } finally {
+            timeout.cancel(false)
+            plainSocket.close()
+        }
+    }
 }
 
 /** Runs [check] and explains what went wrong if it fails */

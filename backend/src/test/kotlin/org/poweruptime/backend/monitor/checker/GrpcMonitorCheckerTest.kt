@@ -1,6 +1,8 @@
 package org.poweruptime.backend.monitor.checker
 
 import io.grpc.BindableService
+import io.grpc.MethodDescriptor
+import io.grpc.ServerServiceDefinition
 import io.grpc.health.v1.HealthCheckResponse.ServingStatus
 import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder
 import io.grpc.netty.shaded.io.netty.handler.ssl.ApplicationProtocolConfig
@@ -8,6 +10,7 @@ import io.grpc.netty.shaded.io.netty.handler.ssl.ClientAuth
 import io.grpc.netty.shaded.io.netty.handler.ssl.JdkSslContext
 import io.grpc.netty.shaded.io.netty.handler.ssl.SupportedCipherSuiteFilter
 import io.grpc.protobuf.services.HealthStatusManager
+import io.grpc.stub.ServerCalls
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -18,6 +21,7 @@ import org.poweruptime.backend.core.writeTest
 import org.poweruptime.backend.features.monitor.checkers.grpc.GrpcMonitorChecker
 import org.poweruptime.backend.features.monitor.checkers.grpc.GrpcMonitorDataRecord
 import org.poweruptime.backend.features.monitor.model.MonitorType
+import java.io.InputStream
 import java.nio.file.Path
 
 /** Against a real gRPC server */
@@ -60,6 +64,41 @@ class GrpcMonitorCheckerTest {
     @Test
     fun `server without health checks fails`() = withServer { port ->
         assertThat(check(port).title).isEqualTo("Health checks not supported")
+    }
+
+    /** Answers with any bytes instead of a message of the health service */
+    private fun answerWith(bytes: ByteArray): BindableService {
+        val marshaller = object : MethodDescriptor.Marshaller<ByteArray> {
+            override fun stream(value: ByteArray): InputStream = value.inputStream()
+
+            override fun parse(stream: InputStream): ByteArray = stream.readAllBytes()
+        }
+        val method = MethodDescriptor
+            .newBuilder(marshaller, marshaller)
+            .setType(MethodDescriptor.MethodType.UNARY)
+            .setFullMethodName("grpc.health.v1.Health/Check")
+            .build()
+        return BindableService {
+            ServerServiceDefinition
+                .builder("grpc.health.v1.Health")
+                .addMethod(
+                    method,
+                    ServerCalls.asyncUnaryCall { _, observer ->
+                        observer.onNext(bytes)
+                        observer.onCompleted()
+                    },
+                ).build()
+        }
+    }
+
+    @Test
+    fun `strange answers fail`() {
+        withServer(answerWith(byteArrayOf())) { port ->
+            assertThat(check(port).message).isEqualTo("The health is UNKNOWN")
+        }
+        withServer(answerWith(ByteArray(5 * 1024 * 1024))) { port ->
+            assertThat(check(port).message).isEqualTo("The answer of the server is too long")
+        }
     }
 
     @Test

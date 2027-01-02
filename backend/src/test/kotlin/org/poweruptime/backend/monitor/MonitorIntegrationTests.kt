@@ -496,10 +496,17 @@ class MonitorIntegrationTests(
             expect("""$http, "headers": [{"name": "a", "value": "b\r\nc: d"}]""", 400)
             expect("""$http, "jsonAssertions": [{"path": "$.[", "operator": "EXISTS"}]""", 400)
             expect("""$http, "maxResponseTimeMs": 0""", 400)
+            expect("""$http, "authType": "BEARER", "bearerToken": "a"""", 201)
+            expect("""$http, "authType": "BEARER"""", 400)
+            expect("""$http, "authType": "BASIC", "basicAuthDataUsername": "a"""", 400)
+            expect(""""_type": "MQTT", "host": "a", "port": 1, "username": "a"""", 201)
+            expect(""""_type": "MQTT", "host": "a", "port": 1, "password": "a"""", 400)
+            expect(""""_type": "REDIS", "host": "a", "port": 1, "username": "a"""", 400)
             expect(""""_type": "DOMAIN_EXPIRY", "domain": "com"""", 400)
             expect(""""_type": "WEBSOCKET", "url": "https://a.at"""", 400)
             expect(""""_type": "MYSQL", "host": "a", "port": 1, "username": "a", "database": "a?b=c"""", 400)
             expect("""$push, "cron": "0 2 * *"""", 400)
+            expect("""$push, "cron": "0 0 31 2 *"""", 400)
             expect("""$push, "gracePeriodSeconds": 0""", 400)
         }
 
