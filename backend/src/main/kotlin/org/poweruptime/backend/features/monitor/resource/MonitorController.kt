@@ -22,6 +22,8 @@ import org.poweruptime.backend.features.authentication.permission.ensureAllInTea
 import org.poweruptime.backend.features.authentication.permission.throwIfNotPartOf
 import org.poweruptime.backend.features.authentication.service.publicUserId
 import org.poweruptime.backend.features.authentication.service.userId
+import org.poweruptime.backend.features.monitor.checkers.domain.DomainExpiryLookup
+import org.poweruptime.backend.features.monitor.checkers.domain.registeredDomainOf
 import org.poweruptime.backend.features.monitor.core.TimeOption
 import org.poweruptime.backend.features.monitor.dto.*
 import org.poweruptime.backend.features.monitor.model.MonitorRecordJoinTeamRecord
@@ -55,6 +57,7 @@ class MonitorController(
     private val tagService: TagService,
     private val checkResultStatisticsService: CheckResultStatisticsService,
     private val permissionsService: PermissionsService,
+    private val domainExpiryLookup: DomainExpiryLookup,
 ) {
     @Operation(
         summary = "Get monitor",
@@ -294,6 +297,18 @@ class MonitorController(
 
         return monitorService.getUserDashboard(auth.userId())
     }
+
+    @Operation(
+        summary = "Get when the domain of a host expires",
+        security = [SecurityRequirement(name = BEARER_AUTH)],
+        description = "$REQUIRED_AUTH Tells in advance if a monitor can check it",
+    )
+    @RequiresApiTokenScope(ApiTokenScope.MONITOR_READ)
+    @GetMapping("/domain-expiry")
+    @ResponseStatus(HttpStatus.OK)
+    fun getDomainExpiry(@RequestParam("host") host: String): DomainExpiryResponse =
+        registeredDomainOf(host)?.let { DomainExpiryResponse(it, domainExpiryLookup.lookUpOrUnknown(it)) }
+            ?: DomainExpiryResponse(DomainExpiryStatus.NO_DOMAIN, domain = null, expiresAt = null)
 
     fun MonitorRecordJoinTeamRecord.toMaxResponse() = MonitorMaxResponse(
         monitor = monitor,

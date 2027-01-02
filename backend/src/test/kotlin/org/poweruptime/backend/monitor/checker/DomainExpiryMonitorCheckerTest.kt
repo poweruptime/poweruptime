@@ -7,8 +7,11 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
 import org.poweruptime.backend.core.ModelFactory
+import org.poweruptime.backend.features.monitor.checkers.domain.DomainExpiry
+import org.poweruptime.backend.features.monitor.checkers.domain.DomainExpiryLookup
 import org.poweruptime.backend.features.monitor.checkers.domain.DomainExpiryMonitorChecker
 import org.poweruptime.backend.features.monitor.checkers.domain.DomainExpiryMonitorDataRecord
+import org.poweruptime.backend.features.monitor.checkers.domain.registeredDomainOf
 import org.poweruptime.backend.features.monitor.model.MonitorType
 import org.poweruptime.backend.features.team.service.TeamSettingService
 import java.net.InetAddress
@@ -16,6 +19,7 @@ import java.net.InetSocketAddress
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
+import java.util.concurrent.Executors
 
 class DomainExpiryMonitorCheckerTest {
     private lateinit var server: HttpServer
@@ -45,7 +49,9 @@ class DomainExpiryMonitorCheckerTest {
 
     private var nanos = 0L
 
-    private fun checker() = DomainExpiryMonitorChecker(teamSettingService, "$url/dns.json") { nanos }
+    private fun lookup() = DomainExpiryLookup("$url/dns.json") { nanos }
+
+    private fun checker() = DomainExpiryMonitorChecker(teamSettingService, lookup())
 
     private fun DomainExpiryMonitorChecker.check(domain: String, validDaysLeft: Long? = null) = execute(
         ModelFactory.getTestMonitor(MonitorType.DOMAIN_EXPIRY),
@@ -113,5 +119,72 @@ class DomainExpiryMonitorCheckerTest {
         repeat(3) { assertThat(checker.check("example.com").isUp).isTrue() }
 
         assertThat(requests).containsExactly("/dns.json", "/com/domain/example.com", "/com/domain/example.com")
+    }
+
+    @Test
+    fun `finds the registered domain of a host`() {
+        assertThat(registeredDomainOf("WWW.Example.com.")).isEqualTo("example.com")
+        assertThat(registeredDomainOf("a.b.example.co.uk")).isEqualTo("example.co.uk")
+        assertThat(registeredDomainOf("www.münchen.de")).isEqualTo("xn--mnchen-3ya.de")
+        // The name of the page belongs to GitHub
+        assertThat(registeredDomainOf("somebody.github.io")).isEqualTo("github.io")
+
+        for (host in listOf(
+            "localhost", "backend", "app.internal", "10.0.0.1", "[::1]", "co.uk", "", "a..b",
+            "ä".repeat(
+                99,
+            ),
+        )) {
+            assertThat(registeredDomainOf(host)).describedAs(host).isNull()
+        }
+    }
+
+    @Test
+    fun `gives a registry that is down a break, if the check is about something else`() {
+        val lookup = lookup()
+        answers["/com/domain/example.com"] = 500 to ""
+        repeat(3) {
+            assertThat((lookup.lookUpOrUnknown("example.com") as DomainExpiry.Unknown).reason)
+                .isEqualTo(DomainExpiry.Reason.UNREACHABLE)
+        }
+        assertThat(requests).containsExactly("/dns.json", "/com/domain/example.com")
+
+        answers["/com/domain/example.com"] = expiresIn(20)
+        nanos += Duration.ofMinutes(16).toNanos()
+        repeat(3) { assertThat(lookup.lookUpOrUnknown("example.com")).isInstanceOf(DomainExpiry.Expires::class.java) }
+        assertThat(requests).hasSize(3)
+
+        // The date from before is still good while the registry is down
+        answers["/com/domain/example.com"] = 500 to ""
+        nanos += Duration.ofDays(1).toNanos()
+        repeat(3) { assertThat(lookup.lookUpOrUnknown("example.com")).isInstanceOf(DomainExpiry.Expires::class.java) }
+        assertThat(requests).hasSize(4)
+
+        answers["/com/domain/broken.com"] = 200 to "<html>"
+        assertThat(lookup.lookUpOrUnknown("broken.com")).isInstanceOf(DomainExpiry.Unknown::class.java)
+    }
+
+    @Test
+    fun `uses what another monitor learned during the break`() {
+        val lookup = lookup()
+        answers["/com/domain/example.com"] = 500 to ""
+        assertThat(lookup.lookUpOrUnknown("example.com")).isInstanceOf(DomainExpiry.Unknown::class.java)
+
+        answers["/com/domain/example.com"] = expiresIn(20)
+        lookup.lookUp("example.com")
+        assertThat(lookup.lookUpOrUnknown("example.com")).isInstanceOf(DomainExpiry.Expires::class.java)
+    }
+
+    @Test
+    fun `monitors of the same domain share a request`() {
+        val lookup = lookup()
+        answers["/com/domain/example.com"] = expiresIn(20)
+
+        val results = Executors.newVirtualThreadPerTaskExecutor().use { executor ->
+            (1..20).map { executor.submit<DomainExpiry> { lookup.lookUp("example.com") } }.map { it.get() }
+        }
+
+        assertThat(results).hasSize(20).allMatch { it is DomainExpiry.Expires }
+        assertThat(requests).containsExactly("/dns.json", "/com/domain/example.com")
     }
 }

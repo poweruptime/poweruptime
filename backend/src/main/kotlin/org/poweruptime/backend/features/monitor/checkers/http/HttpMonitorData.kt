@@ -38,6 +38,8 @@ object HttpMonitorData : MonitorDataTable(MonitorType.HTTP) {
     val ignoreTLS = bool("http_ignore_tls").clientDefault { false }
     val certificateExpiry = bool("http_certificate_expiry").clientDefault { false }
     val certificateValidDaysLeft = long("http_certificate_valid_days_left").nullable()
+    val domainExpiry = bool("http_domain_expiry").clientDefault { false }
+    val domainValidDaysLeft = long("http_domain_valid_days_left").nullable()
 
     val body = text("http_body").nullable()
     val searchTerm = text("http_search_term").nullable()
@@ -60,6 +62,8 @@ object HttpMonitorData : MonitorDataTable(MonitorType.HTTP) {
         ignoreTLS = row[ignoreTLS],
         certificateExpiry = row[certificateExpiry],
         certificateValidDaysLeft = row[certificateValidDaysLeft],
+        domainExpiry = row[domainExpiry],
+        domainValidDaysLeft = row[domainValidDaysLeft],
         body = row[body],
         searchTerm = row[searchTerm],
         searchTermInverted = row[searchTermInverted],
@@ -85,6 +89,8 @@ object HttpMonitorData : MonitorDataTable(MonitorType.HTTP) {
             it[ignoreTLS] = data.ignoreTLS
             it[certificateExpiry] = data.certificateExpiry
             it[certificateValidDaysLeft] = data.certificateValidDaysLeft
+            it[domainExpiry] = data.domainExpiry
+            it[domainValidDaysLeft] = data.domainValidDaysLeft
             it[body] = data.body
             it[searchTerm] = data.searchTerm
             it[searchTermInverted] = data.searchTermInverted
@@ -110,6 +116,8 @@ object HttpMonitorData : MonitorDataTable(MonitorType.HTTP) {
             it[ignoreTLS] = data.ignoreTLS
             it[certificateExpiry] = data.certificateExpiry
             it[certificateValidDaysLeft] = data.certificateValidDaysLeft
+            it[domainExpiry] = data.domainExpiry
+            it[domainValidDaysLeft] = data.domainValidDaysLeft
             it[body] = data.body
             it[searchTerm] = data.searchTerm
             it[searchTermInverted] = data.searchTermInverted
@@ -155,6 +163,12 @@ data class HttpMonitorDataRecord(
     @get:Min(Database.MIN_VALID_DAYS_LEFT)
     @get:Max(Database.MAX_VALID_DAYS_LEFT)
     val certificateValidDaysLeft: Long? = null,
+    /** Also checks when the registered domain of [url] expires */
+    @get:NotNull
+    val domainExpiry: Boolean = false,
+    @get:Min(Database.MIN_VALID_DAYS_LEFT)
+    @get:Max(Database.MAX_VALID_DAYS_LEFT)
+    val domainValidDaysLeft: Long? = null,
     val body: String? = null,
     val searchTerm: String? = null,
     /** The answer must not contain [searchTerm] */

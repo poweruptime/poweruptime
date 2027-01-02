@@ -683,6 +683,19 @@
         },
         "certificateExpiry": "Ablaufdatum prüfen",
         "certificateExpiryHint": "Der Monitor gilt als ausgefallen, wenn das Zertifikat bald abläuft.",
+        "domain": {
+          "description": "Ob die Registrierung der Domain bald endet.",
+          "expiry": "Ablaufdatum prüfen",
+          "expiryHint": "Der Monitor gilt als ausgefallen, wenn die Domain bald abläuft.",
+          "status": {
+            "KNOWN": "{{domain}} läuft am {{date}} ab.",
+            "NOT_FOUND": "Die Registrierungsstelle kennt {{domain}} nicht. Wir können dich nicht davor warnen.",
+            "NOT_PUBLISHED": "Die Registrierungsstelle veröffentlicht nicht, wann {{domain}} abläuft. Wir können dich nicht davor warnen.",
+            "NO_DOMAIN": "Diese Adresse hat keine registrierte Domain, es gibt also nichts zu prüfen.",
+            "UNREACHABLE": "Wir erreichen die Registrierungsstelle von {{domain}} gerade nicht und versuchen es weiter."
+          },
+          "title": "Domain"
+        },
         "ignoreTLS": "Ungültige Zertifikate akzeptieren",
         "ignoreTLSHint": "Für selbst signierte Zertifikate. Für öffentliche Websites nicht empfohlen.",
         "maxRedirects": {

@@ -7,8 +7,12 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.verifyNoInteractions
+import org.mockito.Mockito.`when`
 import org.poweruptime.backend.core.ModelFactory
 import org.poweruptime.backend.features.monitor.checkers.CheckResultDto
+import org.poweruptime.backend.features.monitor.checkers.domain.DomainExpiry
+import org.poweruptime.backend.features.monitor.checkers.domain.DomainExpiryLookup
 import org.poweruptime.backend.features.monitor.checkers.http.HttpHeader
 import org.poweruptime.backend.features.monitor.checkers.http.HttpJsonAssertion
 import org.poweruptime.backend.features.monitor.checkers.http.HttpJsonAssertionOperator
@@ -21,10 +25,17 @@ import org.poweruptime.backend.features.monitor.model.MonitorType
 import org.poweruptime.backend.features.team.service.TeamSettingService
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
 
 /** What is sent to and expected from a server, without the network */
 class HttpMonitorExpectationTest {
-    private val checker = HttpMonitorChecker(mock(TeamSettingService::class.java))
+    private val domainExpiryLookup = mock(DomainExpiryLookup::class.java)
+    private val checker = HttpMonitorChecker(
+        mock(TeamSettingService::class.java) { ZoneId.of("UTC") },
+        domainExpiryLookup,
+    )
     private lateinit var server: HttpServer
     private var respond: (HttpExchange) -> String = { "" }
 
@@ -161,5 +172,44 @@ class HttpMonitorExpectationTest {
         respond = { "<html></html>" }
         assertThat(checkJson("$.status", HttpJsonAssertionOperator.EXISTS).title)
             .isEqualTo("Response is not valid JSON")
+    }
+
+    /** The website itself can't be reached, which only matters if the domain is fine */
+    private fun checkDomain(expiry: DomainExpiry, validDaysLeft: Long? = null): CheckResultDto {
+        `when`(domainExpiryLookup.lookUpOrUnknown("example.co.uk")).thenReturn(expiry)
+        return check {
+            copy(url = "http://www.example.co.uk:1/", domainExpiry = true, domainValidDaysLeft = validDaysLeft)
+        }
+    }
+
+    private fun expiresIn(days: Long) = DomainExpiry.Expires(Instant.now().plus(Duration.ofDays(days)).plusSeconds(60))
+
+    @Test
+    fun `fails if the domain expires`() {
+        assertThat(checkDomain(expiresIn(-1)).title).isEqualTo("Domain expired")
+        assertThat(checkDomain(expiresIn(20), validDaysLeft = 21).title).isEqualTo("Domain expires soon")
+        assertThat(checkDomain(expiresIn(20), validDaysLeft = 20).title).isEqualTo("Connection error")
+        assertThat(checkDomain(expiresIn(20)).title).isEqualTo("Connection error")
+    }
+
+    @Test
+    fun `an unknown expiry of the domain is only mentioned`() {
+        val unknown = DomainExpiry.Unknown(DomainExpiry.Reason.NOT_FOUND, "Domain not found", "Unknown domain")
+        assertThat(checkDomain(unknown).title).isEqualTo("Connection error")
+
+        respond = { "OK" }
+        assertThat(check { copy(domainExpiry = true) }).satisfies({
+            assertThat(it.isUp).isTrue()
+            assertThat(it.title).isEqualTo("200 - OK")
+            assertThat(it.message)
+                .isEqualTo("Domain expiry unknown: 127.0.0.1 doesn't belong to a registered domain")
+        })
+        assertThat(check { this }.message).isNull()
+    }
+
+    @Test
+    fun `the registry is only asked if wanted`() {
+        check { copy(url = "http://www.example.co.uk:1/") }
+        verifyNoInteractions(domainExpiryLookup)
     }
 }

@@ -87,6 +87,43 @@ test('creates an HTTP monitor with headers and expected values', async ({page}, 
   await expect(page.locator('#json0-path')).toHaveValue('$.queue');
 });
 
+test('shows in advance if the expiry of a domain can be checked', async ({page}, testInfo) => {
+  const hosts: (string | null)[] = [];
+  await page.route('**/api/v1/monitor/domain-expiry?*', (route) => {
+    const host = new URL(route.request().url()).searchParams.get('host');
+    hosts.push(host);
+    return route.fulfill({
+      json:
+        host === 'www.example.com'
+          ? {status: 'KNOWN', domain: 'example.com', expiresAt: '2031-08-13T12:00:00Z'}
+          : {status: 'NOT_PUBLISHED', domain: 'example.de', expiresAt: null},
+    });
+  });
+  const {teamId} = await prepare(page);
+  await page.goto(`/t/${teamId}/new-monitor`);
+  await page.fill('#name', `E2E domain ${testInfo.project.name} ${Date.now()}`);
+  await page.locator('#domainExpiry').click();
+  const status = page.locator('#domainExpiryStatus');
+  // Every letter makes another host, but only the last one counts
+  await page.locator('#url').pressSequentially('https://www.example.com/a', {delay: 20});
+  await expect(status).toHaveText('example.com expires on 13.08.2031.');
+
+  // The rest of the address makes no difference
+  await page.fill('#url', 'https://www.example.com/b');
+  await expect(status).toHaveText('example.com expires on 13.08.2031.');
+  await page.fill('#url', 'https://example.de');
+  await expect(status).toContainText("doesn't publish when example.de expires");
+  expect(hosts).toEqual(['www.example.com', 'example.de']);
+
+  await page.fill('#domainValidDaysLeft', '30');
+  const {data} = await save(page, 'POST', 'Create monitor');
+  expect(data).toMatchObject({domainExpiry: true, domainValidDaysLeft: 30});
+
+  await expect(page).toHaveURL(/\/m\/[^/]+$/);
+  await page.goto(`${page.url()}?tab=settings`);
+  await expect(page.locator('#domainValidDaysLeft')).toHaveValue('30');
+});
+
 test('shows the settings of a monitor for a server', async ({page}, testInfo) => {
   const {teamId, create} = await prepare(page);
   const id = await create(`E2E database ${testInfo.project.name} ${Date.now()}`, {

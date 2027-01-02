@@ -1,6 +1,7 @@
 package org.poweruptime.backend.features.monitor.checkers
 
 import org.poweruptime.backend.features.monitor.checkers.dns.DnsMonitorChecker
+import org.poweruptime.backend.features.monitor.checkers.domain.DomainExpiryLookup
 import org.poweruptime.backend.features.monitor.checkers.domain.DomainExpiryMonitorChecker
 import org.poweruptime.backend.features.monitor.checkers.grpc.GrpcMonitorChecker
 import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorChecker
@@ -22,10 +23,14 @@ import org.poweruptime.backend.features.team.service.TeamSettingService
 import org.springframework.stereotype.Service
 
 @Service
-class MonitorCheckerFactory(teamSettingService: TeamSettingService, val monitorDataService: MonitorDataService) {
+class MonitorCheckerFactory(
+    teamSettingService: TeamSettingService,
+    val monitorDataService: MonitorDataService,
+    domainExpiryLookup: DomainExpiryLookup,
+) {
     private val checkers = listOf(
         DnsMonitorChecker(),
-        HttpMonitorChecker(teamSettingService),
+        HttpMonitorChecker(teamSettingService, domainExpiryLookup),
         TcpMonitorChecker(),
         PushMonitorChecker(
             pushMonitorCheckerEntryRepository = PushMonitorCheckerEntryRepository(),
@@ -33,7 +38,7 @@ class MonitorCheckerFactory(teamSettingService: TeamSettingService, val monitorD
         ),
         SSLCertificateMonitorChecker(teamSettingService),
         IcmpMonitorChecker(),
-        DomainExpiryMonitorChecker(teamSettingService),
+        DomainExpiryMonitorChecker(teamSettingService, domainExpiryLookup),
         SmtpMonitorChecker(teamSettingService),
         WebSocketMonitorChecker(),
         GrpcMonitorChecker(),

@@ -153,6 +153,8 @@ export const MonitorEditFormDataService = createInjectable(
       ignoreTLS: [false, [Validators.required]],
       certificateExpiry: [false, [Validators.required]],
       certificateValidDaysLeft: daysLeft(),
+      domainExpiry: [false, [Validators.required]],
+      domainValidDaysLeft: daysLeft(),
       body: [undefined as string | undefined],
       searchTerm: [undefined as string | undefined],
       searchTermInverted: [false],
@@ -187,6 +189,9 @@ export const MonitorEditFormDataService = createInjectable(
     httpDataFormGroup.controls.certificateExpiry.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe((isOn) => clearUnless(httpDataFormGroup.controls.certificateValidDaysLeft, isOn));
+    httpDataFormGroup.controls.domainExpiry.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((isOn) => clearUnless(httpDataFormGroup.controls.domainValidDaysLeft, isOn));
 
     const tcpDataFormGroup = fb.group({...baseCheckerProperties, ...server(80)});
     const icmpDataFormGroup = fb.group({...baseCheckerProperties, host: server(0).host});
