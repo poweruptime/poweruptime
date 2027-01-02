@@ -40,6 +40,9 @@ dependencies {
     // DNS Checker lib
     implementation("dnsjava:dnsjava:3.7.1")
 
+    // JSON checks of HTTP monitors
+    implementation("com.jayway.jsonpath:json-path")
+
     // HttpClient library
     implementation("org.apache.httpcomponents.client5:httpclient5")
 

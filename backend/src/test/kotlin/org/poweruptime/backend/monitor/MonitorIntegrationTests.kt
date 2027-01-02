@@ -8,10 +8,15 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.poweruptime.backend.configuration.toJSON
 import org.poweruptime.backend.core.*
+import org.poweruptime.backend.core.utils.NANO_ID_SMALL_LENGTH
 import org.poweruptime.backend.core.utils.RandomGenerator
 import org.poweruptime.backend.features.info.instanceSetting.InstanceSettingService
 import org.poweruptime.backend.features.monitor.checkers.dns.DnsMonitorDataRecord
 import org.poweruptime.backend.features.monitor.checkers.dns.DnsMonitorDataType
+import org.poweruptime.backend.features.monitor.checkers.http.HttpHeader
+import org.poweruptime.backend.features.monitor.checkers.http.HttpJsonAssertion
+import org.poweruptime.backend.features.monitor.checkers.http.HttpJsonAssertionOperator
+import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorDataAuthType
 import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorDataContentType
 import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorDataMethod
 import org.poweruptime.backend.features.monitor.checkers.http.HttpMonitorDataRecord
@@ -51,12 +56,33 @@ class MonitorIntegrationTests(
             ignoreTLS = true,
             allowedStatusCodeRanges = listOf("200 - 299"),
         ),
+        HttpMonitorDataRecord(
+            url = "https://example.com/api(1)",
+            method = HttpMonitorDataMethod.POST,
+            contentType = HttpMonitorDataContentType.JSON,
+            allowedStatusCodeRanges = listOf("200 - 299"),
+            searchTerm = "error",
+            searchTermInverted = true,
+            headers = listOf(HttpHeader("X-Api-Key", "secret")),
+            jsonAssertions = listOf(
+                HttpJsonAssertion("$.status", HttpJsonAssertionOperator.EQUALS, "ok"),
+                HttpJsonAssertion("$.version", HttpJsonAssertionOperator.EXISTS),
+            ),
+            maxResponseTimeMs = 500,
+            authType = HttpMonitorDataAuthType.BEARER,
+            bearerToken = "token",
+        ),
         TcpMonitorDataRecord(
             host = "1.1.1.1",
             port = 80,
         ),
         PushMonitorDataRecord(
             pushId = RandomGenerator.nanoId(),
+        ),
+        PushMonitorDataRecord(
+            pushId = RandomGenerator.nanoId(),
+            gracePeriodSeconds = 600,
+            cron = "0 2 * * *",
         ),
         SSLCertificateMonitorDataRecord(
             url = "https://dafnik.me",
@@ -424,6 +450,33 @@ class MonitorIntegrationTests(
                         }
                     }
                 }
+        }
+
+        @Test
+        @MockAdmin
+        fun `invalid data of a monitor is rejected`() {
+            val http = """"_type": "HTTP", "url": "https://a.at", "method": "GET", "contentType": "JSON",
+                "allowedStatusCodeRanges": ["200 - 299"]"""
+            val push = """"_type": "PUSH", "pushId": "${RandomGenerator.nanoId(NANO_ID_SMALL_LENGTH)}""""
+
+            fun expect(data: String, expectedStatus: Int) = mockMvc
+                .post("/v1/monitor") {
+                    contentType = MediaType.APPLICATION_JSON
+                    content = """{"teamId": "4Lxhu5YKWPBr", "name": "Test", "testIntervalSeconds": 60,
+                        "upsideDown": false, "notificationMethodIds": [], "tags": [], "data": {$data}}"""
+                }.andExpect { status { isEqualTo(expectedStatus) } }
+
+            // Clients that don't know the new properties keep working
+            expect(http, 201)
+            expect(push, 201)
+            expect(""""_type": "TCP", "host": "a b", "port": 80""", 400)
+            expect(""""_type": "TCP", "host": "a.at", "port": 0""", 400)
+            expect("""$http, "headers": [{"name": "a b", "value": "c"}]""", 400)
+            expect("""$http, "headers": [{"name": "a", "value": "b\r\nc: d"}]""", 400)
+            expect("""$http, "jsonAssertions": [{"path": "$.[", "operator": "EXISTS"}]""", 400)
+            expect("""$http, "maxResponseTimeMs": 0""", 400)
+            expect("""$push, "cron": "0 2 * *"""", 400)
+            expect("""$push, "gracePeriodSeconds": 0""", 400)
         }
 
         @Test

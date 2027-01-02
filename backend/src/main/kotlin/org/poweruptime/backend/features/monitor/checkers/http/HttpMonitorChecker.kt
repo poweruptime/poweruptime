@@ -1,5 +1,6 @@
 package org.poweruptime.backend.features.monitor.checkers.http
 
+import com.jayway.jsonpath.JsonPath
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.apache.hc.client5.http.config.ConnectionConfig
 import org.apache.hc.client5.http.config.RequestConfig
@@ -9,6 +10,7 @@ import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy
 import org.apache.hc.client5.http.ssl.NoopHostnameVerifier
 import org.apache.hc.core5.ssl.SSLContexts
 import org.apache.hc.core5.util.Timeout
+import org.poweruptime.backend.configuration.puObjectMapper
 import org.poweruptime.backend.core.utils.addBasicAuthString
 import org.poweruptime.backend.features.monitor.checkers.CheckResultDto
 import org.poweruptime.backend.features.monitor.checkers.MonitorChecker
@@ -27,6 +29,7 @@ import org.springframework.http.client.HttpComponentsClientHttpRequestFactory
 import org.springframework.web.client.RestClient
 import org.springframework.web.client.RestClientResponseException
 import org.springframework.web.client.toEntity
+import tools.jackson.core.JacksonException
 
 class HttpMonitorChecker(private val teamSettingService: TeamSettingService) : MonitorChecker(MonitorType.HTTP) {
     private val logger = KotlinLogging.logger {}
@@ -69,24 +72,20 @@ class HttpMonitorChecker(private val teamSettingService: TeamSettingService) : M
                 )
             }
 
-            if (data.searchTerm == null) {
-                return result.success(
-                    httpResponse.title,
-                    httpResponse.message,
-                )
-            }
+            // Before the answer is searched, which is not the time of the server
+            val answer = result.success(httpResponse.title, httpResponse.message)
 
-            val responseBody = httpResponse.responseBody
-                ?: return result.error("HTTP Body not found")
-
-            if (!(responseBody as String).contains(data.searchTerm)) {
+            if (data.maxResponseTimeMs != null && answer.pingMs > data.maxResponseTimeMs) {
                 return result.error(
-                    "Search term not found in body",
-                    responseBody,
+                    "Response took too long",
+                    "${answer.pingMs} ms instead of at most ${data.maxResponseTimeMs} ms",
+                    answer.pingMs,
                 )
             }
 
-            result.success(httpResponse.title, httpResponse.message)
+            checkSearchTerm(data, httpResponse, result)
+                ?: checkJson(data, httpResponse, result)
+                ?: answer
         } catch (ex: RestClientResponseException) {
             result.error(
                 "${ex.statusCode.value()} - ${ex.statusText}",
@@ -97,11 +96,56 @@ class HttpMonitorChecker(private val teamSettingService: TeamSettingService) : M
         }
     }
 
+    /** Returns null if everything is as expected */
+    private fun checkSearchTerm(
+        data: HttpMonitorDataRecord,
+        response: HttpResponse,
+        result: MonitoringResultHandler,
+    ): CheckResultDto? {
+        if (data.searchTerm.isNullOrEmpty()) return null
+
+        if (data.searchTermInverted) {
+            val isFound = response.responseBody?.contains(data.searchTerm) == true
+            return if (isFound) result.error("Search term found in body", response.responseBody) else null
+        }
+
+        return when {
+            response.responseBody == null -> result.error("HTTP Body not found")
+
+            !response.responseBody.contains(data.searchTerm) -> result.error(
+                "Search term not found in body",
+                response.responseBody,
+            )
+
+            else -> null
+        }
+    }
+
+    /** Returns null if everything is as expected */
+    private fun checkJson(
+        data: HttpMonitorDataRecord,
+        response: HttpResponse,
+        result: MonitoringResultHandler,
+    ): CheckResultDto? {
+        if (data.jsonAssertions.isEmpty()) return null
+
+        val json = try {
+            val body = response.responseBody ?: return result.error("HTTP Body not found")
+            // The parser of JsonPath also accepts texts that are no JSON
+            JsonPath.parse(puObjectMapper.readValue(body, Any::class.java))
+        } catch (_: JacksonException) {
+            return result.error("Response is not valid JSON", response.responseBody)
+        }
+        val problems = data.jsonAssertions.mapNotNull { it.findProblem(json) }
+        if (problems.isEmpty()) return null
+        return result.error("JSON not as expected", problems.joinToString("\n"))
+    }
+
     data class HttpResponse(
         val statusCode: HttpStatusCode,
         val title: String,
         val message: String? = null,
-        val responseBody: Any? = null,
+        val responseBody: String? = null,
     )
 
     private fun makeHttpRequest(httpMonitorCheckerData: HttpMonitorDataRecord): HttpResponse {
@@ -215,8 +259,16 @@ class HttpMonitorChecker(private val teamSettingService: TeamSettingService) : M
                     httpMonitorCheckerData.basicAuthDataUsername!!,
                     httpMonitorCheckerData.basicAuthDataPassword!!,
                 )
+
+                HttpMonitorDataAuthType.BEARER -> setBearerAuth(httpMonitorCheckerData.bearerToken!!)
             }
         }
+
+        // Last, so that they can replace the ones above
+        httpMonitorCheckerData.headers
+            .groupBy({ it.name.lowercase() }, { it })
+            .values
+            .forEach { headers -> put(headers.first().name, headers.map { it.value }) }
     }
 
     private fun HttpMonitorDataMethod.toHttpMethod() = when (this) {

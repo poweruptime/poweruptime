@@ -5,16 +5,19 @@ import jakarta.validation.Constraint
 import jakarta.validation.ConstraintValidator
 import jakarta.validation.ConstraintValidatorContext
 import jakarta.validation.Payload
+import jakarta.validation.Valid
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
+import kotlinx.serialization.json.Json
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.update
+import org.jetbrains.exposed.v1.json.jsonb
 import org.poweruptime.backend.core.ListItemRegex
 import org.poweruptime.backend.core.models.enumerationByCode
 import org.poweruptime.backend.core.utils.Database
@@ -37,10 +40,15 @@ object HttpMonitorData : MonitorDataTable(MonitorType.HTTP) {
 
     val body = text("http_body").nullable()
     val searchTerm = text("http_search_term").nullable()
+    val searchTermInverted = bool("http_search_term_inverted").clientDefault { false }
+    val headers = jsonb<List<HttpHeader>>("http_headers", Json.Default)
+    val jsonAssertions = jsonb<List<HttpJsonAssertion>>("http_json_assertions", Json.Default)
+    val maxResponseTimeMs = long("http_max_response_time_ms").nullable()
     val authType = enumerationByCode<HttpMonitorDataAuthType>("http_auth_type").nullable()
 
     val basicAuthDataUsername = varchar("http_basic_auth_username", Database.MAX_BASIC_AUTH_LENGTH).nullable()
     val basicAuthDataPassword = varchar("http_basic_auth_password", Database.MAX_BASIC_AUTH_LENGTH).nullable()
+    val bearerToken = varchar("http_bearer_token", Database.MAX_BEARER_TOKEN_LENGTH).nullable()
 
     override fun rowToRecord(row: ResultRow): HttpMonitorDataRecord = HttpMonitorDataRecord(
         url = row[url],
@@ -53,9 +61,14 @@ object HttpMonitorData : MonitorDataTable(MonitorType.HTTP) {
         certificateValidDaysLeft = row[certificateValidDaysLeft],
         body = row[body],
         searchTerm = row[searchTerm],
+        searchTermInverted = row[searchTermInverted],
+        headers = row[headers],
+        jsonAssertions = row[jsonAssertions],
+        maxResponseTimeMs = row[maxResponseTimeMs],
         authType = row[authType],
         basicAuthDataUsername = row[basicAuthDataUsername],
         basicAuthDataPassword = row[basicAuthDataPassword],
+        bearerToken = row[bearerToken],
     )
 
     override fun insert(monitorId: ULong, data: MonitorData) {
@@ -73,9 +86,14 @@ object HttpMonitorData : MonitorDataTable(MonitorType.HTTP) {
             it[certificateValidDaysLeft] = data.certificateValidDaysLeft
             it[body] = data.body
             it[searchTerm] = data.searchTerm
+            it[searchTermInverted] = data.searchTermInverted
+            it[headers] = data.headers
+            it[jsonAssertions] = data.jsonAssertions
+            it[maxResponseTimeMs] = data.maxResponseTimeMs
             it[authType] = data.authType
             it[basicAuthDataUsername] = data.basicAuthDataUsername
             it[basicAuthDataPassword] = data.basicAuthDataPassword
+            it[bearerToken] = data.bearerToken
         }
     }
 
@@ -93,9 +111,14 @@ object HttpMonitorData : MonitorDataTable(MonitorType.HTTP) {
             it[certificateValidDaysLeft] = data.certificateValidDaysLeft
             it[body] = data.body
             it[searchTerm] = data.searchTerm
+            it[searchTermInverted] = data.searchTermInverted
+            it[headers] = data.headers
+            it[jsonAssertions] = data.jsonAssertions
+            it[maxResponseTimeMs] = data.maxResponseTimeMs
             it[authType] = data.authType
             it[basicAuthDataUsername] = data.basicAuthDataUsername
             it[basicAuthDataPassword] = data.basicAuthDataPassword
+            it[bearerToken] = data.bearerToken
         }
     }
 
@@ -133,11 +156,25 @@ data class HttpMonitorDataRecord(
     val certificateValidDaysLeft: Long? = null,
     val body: String? = null,
     val searchTerm: String? = null,
+    /** The answer must not contain [searchTerm] */
+    @get:NotNull
+    val searchTermInverted: Boolean = false,
+    @get:Valid
+    @get:Size(max = Database.MAX_HTTP_HEADERS)
+    val headers: List<HttpHeader> = emptyList(),
+    @get:Valid
+    @get:Size(max = Database.MAX_JSON_ASSERTIONS)
+    val jsonAssertions: List<HttpJsonAssertion> = emptyList(),
+    @get:Min(Database.MIN_RESPONSE_TIME_MS)
+    @get:Max(Database.MAX_RESPONSE_TIME_MS)
+    val maxResponseTimeMs: Long? = null,
     val authType: HttpMonitorDataAuthType? = null,
     @get:Size(max = Database.MAX_BASIC_AUTH_LENGTH)
     val basicAuthDataUsername: String? = null,
     @get:Size(max = Database.MAX_BASIC_AUTH_LENGTH)
     val basicAuthDataPassword: String? = null,
+    @get:Size(max = Database.MAX_BEARER_TOKEN_LENGTH)
+    val bearerToken: String? = null,
 ) : MonitorData(MonitorType.HTTP) {
     @JsonIgnore
     fun getAllowedStatusCodesRanges(): List<IntRange> = allowedStatusCodeRanges.map { statusCodeRange ->

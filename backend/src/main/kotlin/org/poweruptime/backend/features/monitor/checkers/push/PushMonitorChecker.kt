@@ -27,20 +27,28 @@ open class PushMonitorChecker(
                 "push id: '${data.pushId}'"
         }
 
-        val since = Instant.now().minusSeconds(monitor.testIntervalSeconds)
-
         val result = MonitoringResultHandler()
+
+        val timeZone = teamSettingService.getTimeZone(monitor.teamId)
+        val gracePeriodSeconds = data.gracePeriodSeconds ?: 0
+        val since = if (data.cron == null) {
+            Instant.now().minusSeconds(monitor.testIntervalSeconds + gracePeriodSeconds)
+        } else {
+            // The last run whose push may not be missing any more
+            CronSchedule(data.cron)
+                .previous(Instant.now().minusSeconds(gracePeriodSeconds).atZone(timeZone))
+                ?.toInstant()
+                ?.takeIf { it >= monitor.createdAt }
+                ?: return result.success("Waiting for the first scheduled push")
+        }
 
         val entry = pushMonitorCheckerEntryRepository.getLatestByPushIdAndBetweenNowAndThen(
             pushId = data.pushId,
             then = since,
         ) ?: return result.error(
             "No push detected since last run",
-            "No push since: ${
-                since
-                    .atZone(teamSettingService.getTimeZone(monitor.teamId))
-                    .format(DateTimeUtils.simpleDateTimeFormatter)
-            } (${monitor.testIntervalSeconds} seconds)",
+            "No push since: ${since.atZone(timeZone).format(DateTimeUtils.simpleDateTimeFormatter)}" +
+                if (data.cron == null) " (${monitor.testIntervalSeconds + gracePeriodSeconds} seconds)" else "",
         )
 
         return if (entry.status == MonitorStatus.UP) {

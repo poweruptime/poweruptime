@@ -53,6 +53,25 @@ object Database {
 
     const val MAX_BASIC_AUTH_LENGTH = 512
 
+    const val MAX_BEARER_TOKEN_LENGTH = 4096
+
+    const val MAX_HTTP_HEADERS = 30
+    const val MAX_HTTP_HEADER_NAME_LENGTH = 256
+    const val MAX_HTTP_HEADER_VALUE_LENGTH = 4096
+    const val HTTP_HEADER_NAME_REGEX = """^[-!#$%&'*+.^_`|~0-9A-Za-z]+$"""
+    const val HTTP_HEADER_VALUE_REGEX = """^[^\r\n\x00]*$"""
+
+    const val MAX_JSON_ASSERTIONS = 30
+    const val MAX_JSON_PATH_LENGTH = 512
+    const val MAX_JSON_ASSERTION_VALUE_LENGTH = 2048
+
+    const val MIN_RESPONSE_TIME_MS = 1L
+    const val MAX_RESPONSE_TIME_MS = 4000L // The timeout of a check
+
+    const val MIN_GRACE_PERIOD_SECONDS = 1L
+    const val MAX_GRACE_PERIOD_SECONDS = 2592000L // 30 days
+    const val MAX_CRON_LENGTH = 100
+
     const val MIN_VALID_DAYS_LEFT = 1L
     const val MAX_VALID_DAYS_LEFT = 3650L // 4 years
 
