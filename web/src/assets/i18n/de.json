@@ -571,10 +571,20 @@
   "monitor": {
     "checker": {
       "DNS": "DNS",
+      "DOMAIN_EXPIRY": "Domain-Ablauf",
+      "GRPC": "gRPC",
       "HTTP": "HTTP",
+      "ICMP": "Ping (ICMP)",
+      "MQTT": "MQTT",
+      "MYSQL": "MySQL / MariaDB",
+      "POSTGRESQL": "PostgreSQL",
       "PUSH": "Push",
+      "RABBITMQ": "RabbitMQ",
+      "REDIS": "Redis",
+      "SMTP": "Mailserver (SMTP)",
       "SSL_CERTIFICATE": "SSL-Zertifikat",
-      "TCP": "TCP-Port"
+      "TCP": "TCP-Port",
+      "WEBSOCKET": "WebSocket"
     },
     "cloneSuccess": "{{general.monitor}} erfolgreich geklont",
     "delete": {
@@ -645,11 +655,28 @@
         "serverHint": "Der Server, der gefragt wird.",
         "type": "Eintragstyp"
       },
+      "domain": {
+        "hint": "Die registrierte Domain ohne Subdomains. Das Datum kommt von der Registrierungsstelle, nicht jedes Land veröffentlicht es."
+      },
       "error": "Der Monitor konnte nicht gespeichert werden. Bitte versuche es erneut.",
       "failedChecks": "fehlgeschlagene Prüfungen",
+      "headers": {
+        "add": "Header hinzufügen",
+        "name": "Name",
+        "nameInvalid": "Verwende nur Buchstaben, Ziffern und Bindestriche",
+        "remove": "Header {{number}} entfernen",
+        "title": "Header",
+        "value": "Wert"
+      },
       "http": {
-        "basicAuth": "Mit Benutzername und Passwort anmelden",
-        "basicAuthHint": "Verwendet die HTTP-Basic-Authentifizierung.",
+        "auth": {
+          "BASIC": "Benutzername und Passwort (Basic Auth)",
+          "BEARER": "Token (Bearer)",
+          "NONE": "Ohne Anmeldung",
+          "title": "Anmeldung",
+          "token": "Token",
+          "tokenHint": "Ohne das Wort „Bearer“ davor."
+        },
         "certificate": {
           "description": "Wie wir mit dem TLS-Zertifikat des Servers umgehen.",
           "title": "Zertifikat"
@@ -662,6 +689,10 @@
           "hint": "Höchstens so vielen. Leer bedeutet, dass Weiterleitungen nicht gefolgt wird.",
           "label": "Weiterleitungen folgen"
         },
+        "maxResponseTime": {
+          "hint": "Der Monitor gilt als ausgefallen, wenn die Antwort länger dauert. Leer bedeutet bis zu 4 Sekunden.",
+          "label": "Langsamste Antwort"
+        },
         "request": {
           "description": "Was wir an den Server senden.",
           "title": "Anfrage"
@@ -671,7 +702,9 @@
           "title": "Erwartete Antwort"
         },
         "searchTerm": "Text in der Antwort",
-        "searchTermHint": "Die Antwort muss diesen Text enthalten. Groß- und Kleinschreibung zählen.",
+        "searchTermHint": "Groß- und Kleinschreibung zählen.",
+        "searchTermInverted": "Der Text muss fehlen",
+        "searchTermInvertedHint": "Der Monitor gilt als ausgefallen, sobald der Text vorkommt, zum Beispiel eine Fehlermeldung.",
         "statusCodes": {
           "order": "Der zweite Statuscode darf nicht kleiner als der erste sein.",
           "pattern": "Schreibe einen Bereich wie 200 - 299.",
@@ -681,6 +714,25 @@
       },
       "interval": "Prüfen alle",
       "intervalUnit": "Einheit des Intervalls",
+      "json": {
+        "add": "Wert hinzufügen",
+        "hint": "Zeige mit einem JSONPath auf einen Wert, zum Beispiel $.status oder $.services[0].name.",
+        "numberInvalid": "Gib eine Zahl ein",
+        "operator": "Vergleich",
+        "operators": {
+          "CONTAINS": "enthält",
+          "EQUALS": "ist",
+          "EXISTS": "existiert",
+          "GREATER_THAN": "ist größer als",
+          "LESS_THAN": "ist kleiner als",
+          "NOT_EQUALS": "ist nicht"
+        },
+        "path": "Pfad",
+        "pathInvalid": "Gib einen gültigen JSONPath ein, etwa $.status",
+        "remove": "Wert {{number}} entfernen",
+        "title": "Werte in der JSON-Antwort",
+        "value": "Wert"
+      },
       "memberHint": "Nur Team-Admins können diesen Monitor ändern.",
       "namePlaceholder": "Firmenwebsite",
       "notifications": {
@@ -691,8 +743,17 @@
         "description": "Hilft dir, den Monitor wiederzufinden.",
         "title": "Tags und Beschreibung"
       },
+      "push": {
+        "cron": "Zeitplan des Jobs",
+        "cronHint": "Ein Cron-Ausdruck in der Zeitzone des Teams, etwa 0 2 * * * für jede Nacht um 2:00 Uhr. Leer bedeutet mindestens ein Aufruf pro Intervall.",
+        "cronInvalid": "Gib einen Cron-Ausdruck mit fünf Feldern ein, etwa 0 2 * * *",
+        "gracePeriod": "Toleranz",
+        "gracePeriodHint": "Wie viel später der Aufruf kommen darf, zum Beispiel weil der Job eine Weile dauert.",
+        "gracePeriodInvalid": "Gib eine ganze Zahl ein, höchstens 30 Tage",
+        "gracePeriodUnit": "Einheit der Toleranz"
+      },
       "pushUrl": "Push-{{general.url}}",
-      "pushUrlHint": "Rufe diese Adresse mindestens einmal pro Intervall auf. Bleibt der Aufruf aus, gilt der Monitor als ausgefallen.",
+      "pushUrlHint": "Rufe diese Adresse auf, wenn dein Job fertig ist. Bleibt der Aufruf aus, gilt der Monitor als ausgefallen.",
       "resendAfter": "Erneut erinnern alle",
       "resendAfterHint": "Solange der Monitor ausgefallen ist. Leer bedeutet nur einmal.",
       "retries": "Wiederholungen",
@@ -701,6 +762,25 @@
       "schedule": {
         "description": "Wie oft wir nachsehen und wann etwas als ausgefallen gilt.",
         "title": "Prüfungen"
+      },
+      "server": {
+        "database": "Datenbank",
+        "databaseHint": "Leer bedeutet die Vorgabe des Servers.",
+        "databaseInvalid": "Verwende nur Buchstaben, Ziffern und _ $ . -",
+        "ignoreTLSHint": "Für selbst signierte Zertifikate.",
+        "query": "Abfrage",
+        "queryHint": "Der Monitor gilt als ausgefallen, wenn die Abfrage fehlschlägt. Leer bedeutet, dass die Anmeldung genügt. Verwende ein Konto, das nur lesen darf.",
+        "securities": {
+          "NONE": "Keine, meist Port 25",
+          "STARTTLS": "STARTTLS, meist Port 587",
+          "TLS": "TLS, meist Port 465"
+        },
+        "security": "Verschlüsselung",
+        "service": "Service",
+        "serviceHint": "Leer bedeutet, dass der Zustand des ganzen Servers geprüft wird.",
+        "tls": "Verbindung verschlüsseln",
+        "tlsHint": "Verwendet TLS und prüft das Zertifikat des Servers.",
+        "virtualHost": "Virtual Host"
       },
       "ssl": {
         "validDaysLeft": "So lange vor Ablauf warnen",
@@ -721,7 +801,10 @@
         "seconds": "Sekunden"
       },
       "upsideDown": "Ergebnis umkehren",
-      "upsideDownHint": "Meldet ein Problem, wenn das Ziel erreichbar ist, zum Beispiel bei Ports, die geschlossen bleiben müssen."
+      "upsideDownHint": "Meldet ein Problem, wenn das Ziel erreichbar ist, zum Beispiel bei Ports, die geschlossen bleiben müssen.",
+      "websocket": {
+        "urlInvalid": "Gib eine Adresse ein, die mit ws:// oder wss:// beginnt"
+      }
     },
     "list": {
       "empty": {
@@ -745,10 +828,20 @@
     },
     "typeHint": {
       "DNS": "Fragt eine Domain ab und vergleicht die Einträge.",
+      "DOMAIN_EXPIRY": "Warnt dich, bevor die Registrierung einer Domain endet.",
+      "GRPC": "Fragt den Health-Service eines gRPC-Servers.",
       "HTTP": "Ruft eine Website oder API auf und prüft die Antwort.",
+      "ICMP": "Pingt einen Server an und wartet auf seine Antwort.",
+      "MQTT": "Verbindet sich mit einem MQTT-Broker.",
+      "MYSQL": "Meldet sich an einer MySQL- oder MariaDB-Datenbank an und führt eine Abfrage aus.",
+      "POSTGRESQL": "Meldet sich an einer PostgreSQL-Datenbank an und führt eine Abfrage aus.",
       "PUSH": "Wartet auf ein Signal deines Skripts oder Cronjobs.",
+      "RABBITMQ": "Meldet sich an einem RabbitMQ-Broker an.",
+      "REDIS": "Verbindet sich mit Redis oder Valkey und sendet einen Ping.",
+      "SMTP": "Begrüßt einen Mailserver und prüft sein Zertifikat.",
       "SSL_CERTIFICATE": "Warnt dich, bevor ein Zertifikat abläuft.",
-      "TCP": "Prüft, ob ein Port eines Servers erreichbar ist."
+      "TCP": "Prüft, ob ein Port eines Servers erreichbar ist.",
+      "WEBSOCKET": "Öffnet eine WebSocket-Verbindung."
     }
   },
   "nav": {

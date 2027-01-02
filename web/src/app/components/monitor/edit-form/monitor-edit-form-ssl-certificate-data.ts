@@ -4,10 +4,10 @@ import {ReactiveFormsModule} from '@angular/forms';
 import {TranslocoPipe} from '@jsverse/transloco';
 import {HlmFieldImports} from '@spartan-ng/helm/field';
 import {HlmInputImports} from '@spartan-ng/helm/input';
-import {HlmInputGroupImports} from '@spartan-ng/helm/input-group';
 
 import {FieldErrors} from '@app/form';
 
+import {DaysLeftField} from './days-left-field';
 import {MonitorEditFormDataService} from './monitor-edit-form-data.service';
 
 @Component({
@@ -23,31 +23,18 @@ import {MonitorEditFormDataService} from './monitor-edit-form-data.service';
           type="url" />
         <pu-field-errors pattern="form.validation.url" />
       </hlm-field>
-      <hlm-field class="max-w-xs">
-        <label for="validDaysLeft" hlmFieldLabel>
-          {{ 'monitor.edit.ssl.validDaysLeft' | transloco }}
-        </label>
-        <div hlmInputGroup>
-          <input
-            id="validDaysLeft"
-            formControlName="validDaysLeft"
-            hlmInputGroupInput
-            step="1"
-            type="number" />
-          <div hlmInputGroupAddon align="inline-end">{{ 'general.days' | transloco }}</div>
-        </div>
-        <p hlmFieldDescription>{{ 'monitor.edit.ssl.validDaysLeftHint' | transloco }}</p>
-        <pu-field-errors />
-      </hlm-field>
+      <pu-days-left-field
+        [control]="sslCertificateDataFormGroup.controls.validDaysLeft"
+        inputId="validDaysLeft" />
     </div>
   `,
   selector: 'pu-monitor-edit-form-ssl-certificate-data',
   imports: [
     ReactiveFormsModule,
     TranslocoPipe,
+    DaysLeftField,
     FieldErrors,
     HlmInputImports,
-    HlmInputGroupImports,
     HlmFieldImports,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

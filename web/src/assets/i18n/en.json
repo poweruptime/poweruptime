@@ -573,10 +573,20 @@
   "monitor": {
     "checker": {
       "DNS": "DNS",
+      "DOMAIN_EXPIRY": "Domain expiry",
+      "GRPC": "gRPC",
       "HTTP": "HTTP",
+      "ICMP": "Ping (ICMP)",
+      "MQTT": "MQTT",
+      "MYSQL": "MySQL / MariaDB",
+      "POSTGRESQL": "PostgreSQL",
       "PUSH": "Push",
+      "RABBITMQ": "RabbitMQ",
+      "REDIS": "Redis",
+      "SMTP": "Mail server (SMTP)",
       "SSL_CERTIFICATE": "SSL Certificate",
-      "TCP": "TCP port"
+      "TCP": "TCP port",
+      "WEBSOCKET": "WebSocket"
     },
     "cloneSuccess": "Successfully cloned the {{general.monitor}}",
     "delete": {
@@ -645,11 +655,28 @@
         "serverHint": "The server that is asked.",
         "type": "Record type"
       },
+      "domain": {
+        "hint": "The registered domain without subdomains. The date comes from the registry, which not every country publishes."
+      },
       "error": "The monitor could not be saved. Please try again.",
       "failedChecks": "failed checks",
+      "headers": {
+        "add": "Add header",
+        "name": "Name",
+        "nameInvalid": "Use letters, digits and hyphens only",
+        "remove": "Remove header {{number}}",
+        "title": "Headers",
+        "value": "Value"
+      },
       "http": {
-        "basicAuth": "Sign in with a username and password",
-        "basicAuthHint": "Uses HTTP basic authentication.",
+        "auth": {
+          "BASIC": "Username and password (basic auth)",
+          "BEARER": "Token (bearer)",
+          "NONE": "Without signing in",
+          "title": "Sign in",
+          "token": "Token",
+          "tokenHint": "Without the word \"Bearer\" in front."
+        },
         "certificate": {
           "description": "How we treat the TLS certificate of the server.",
           "title": "Certificate"
@@ -662,6 +689,10 @@
           "hint": "At most this many. Empty means that redirects are not followed.",
           "label": "Follow redirects"
         },
+        "maxResponseTime": {
+          "hint": "The monitor is down when the answer takes longer. Empty means up to 4 seconds.",
+          "label": "Slowest answer"
+        },
         "request": {
           "description": "What we send to the server.",
           "title": "Request"
@@ -671,7 +702,9 @@
           "title": "Expected answer"
         },
         "searchTerm": "Text in the answer",
-        "searchTermHint": "The answer has to contain this text. Upper and lower case matter.",
+        "searchTermHint": "Upper and lower case matter.",
+        "searchTermInverted": "The text must be missing",
+        "searchTermInvertedHint": "The monitor is down as soon as the text appears, for example an error message.",
         "statusCodes": {
           "order": "The second status code must not be lower than the first one.",
           "pattern": "Write a range like 200 - 299.",
@@ -681,6 +714,25 @@
       },
       "interval": "Check every",
       "intervalUnit": "Unit of the interval",
+      "json": {
+        "add": "Add value",
+        "hint": "Point to a value with a JSONPath, for example $.status or $.services[0].name.",
+        "numberInvalid": "Enter a number",
+        "operator": "Comparison",
+        "operators": {
+          "CONTAINS": "contains",
+          "EQUALS": "is",
+          "EXISTS": "exists",
+          "GREATER_THAN": "is greater than",
+          "LESS_THAN": "is less than",
+          "NOT_EQUALS": "is not"
+        },
+        "path": "Path",
+        "pathInvalid": "Enter a valid JSONPath, such as $.status",
+        "remove": "Remove value {{number}}",
+        "title": "Values in the JSON answer",
+        "value": "Value"
+      },
       "memberHint": "Only team admins can change this monitor.",
       "namePlaceholder": "Company website",
       "notifications": {
@@ -691,8 +743,17 @@
         "description": "Helps you to find the monitor again.",
         "title": "Tags and description"
       },
+      "push": {
+        "cron": "Schedule of the job",
+        "cronHint": "A cron expression in the time zone of the team, such as 0 2 * * * for every night at 2:00. Empty means at least one call per interval.",
+        "cronInvalid": "Enter a cron expression with five fields, such as 0 2 * * *",
+        "gracePeriod": "Grace period",
+        "gracePeriodHint": "How much later the call may arrive, for example because the job takes a while.",
+        "gracePeriodInvalid": "Enter a whole number, up to 30 days",
+        "gracePeriodUnit": "Unit of the grace period"
+      },
       "pushUrl": "Push {{general.url}}",
-      "pushUrlHint": "Call this address at least once per interval. If the call is missing, the monitor counts as down.",
+      "pushUrlHint": "Call this address when your job is done. If the call is missing, the monitor counts as down.",
       "resendAfter": "Remind again every",
       "resendAfterHint": "While the monitor stays down. Empty means only once.",
       "retries": "Retries",
@@ -701,6 +762,25 @@
       "schedule": {
         "description": "How often we look, and when something counts as down.",
         "title": "Checks"
+      },
+      "server": {
+        "database": "Database",
+        "databaseHint": "Empty means the default of the server.",
+        "databaseInvalid": "Use letters, digits and _ $ . - only",
+        "ignoreTLSHint": "For self-signed certificates.",
+        "query": "Query",
+        "queryHint": "The monitor is down when the query fails. Empty means that signing in is enough. Use an account that may only read.",
+        "securities": {
+          "NONE": "None, usually port 25",
+          "STARTTLS": "STARTTLS, usually port 587",
+          "TLS": "TLS, usually port 465"
+        },
+        "security": "Encryption",
+        "service": "Service",
+        "serviceHint": "Empty means that the health of the whole server is checked.",
+        "tls": "Encrypt the connection",
+        "tlsHint": "Uses TLS and checks the certificate of the server.",
+        "virtualHost": "Virtual host"
       },
       "ssl": {
         "validDaysLeft": "Warn this long before it expires",
@@ -721,7 +801,10 @@
         "seconds": "seconds"
       },
       "upsideDown": "Invert the result",
-      "upsideDownHint": "Reports a problem when the target can be reached, for example for ports that must stay closed."
+      "upsideDownHint": "Reports a problem when the target can be reached, for example for ports that must stay closed.",
+      "websocket": {
+        "urlInvalid": "Enter an address that starts with ws:// or wss://"
+      }
     },
     "list": {
       "empty": {
@@ -745,10 +828,20 @@
     },
     "typeHint": {
       "DNS": "Looks up a domain and compares the records.",
+      "DOMAIN_EXPIRY": "Warns you before the registration of a domain ends.",
+      "GRPC": "Asks the health service of a gRPC server.",
       "HTTP": "Requests a website or an API and checks the answer.",
+      "ICMP": "Pings a server and waits for its reply.",
+      "MQTT": "Connects to an MQTT broker.",
+      "MYSQL": "Signs in to a MySQL or MariaDB database and runs a query.",
+      "POSTGRESQL": "Signs in to a PostgreSQL database and runs a query.",
       "PUSH": "Waits for a signal from your script or cron job.",
+      "RABBITMQ": "Signs in to a RabbitMQ broker.",
+      "REDIS": "Connects to Redis or Valkey and sends a ping.",
+      "SMTP": "Greets a mail server and checks its certificate.",
       "SSL_CERTIFICATE": "Warns you before a certificate expires.",
-      "TCP": "Checks whether a port of a server can be reached."
+      "TCP": "Checks whether a port of a server can be reached.",
+      "WEBSOCKET": "Opens a WebSocket connection."
     }
   },
   "nav": {

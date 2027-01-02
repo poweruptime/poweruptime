@@ -1,6 +1,6 @@
 import {inject} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {FormControl, NonNullableFormBuilder, Validators} from '@angular/forms';
+import {FormControl, NonNullableFormBuilder, ValidatorFn, Validators} from '@angular/forms';
 
 import {createInjectable} from 'ngxtension/create-injectable';
 
@@ -8,15 +8,60 @@ import {
   BackendType,
   Database,
   DnsMonitorDataType,
+  HttpMonitorDataAuthType,
   HttpMonitorDataContentType,
   HttpMonitorDataMethod,
 } from '@app/api';
 
-import {arrayItemMinLength, arrayItemPattern} from '../../../form';
+import {arrayItemMinLength, arrayItemPattern, notBlank} from '../../../form';
+import {cron} from './cron.validator';
 
 const baseCheckerProperties = {
   _type: [''],
 };
+
+const server = (port: number) => ({
+  host: [
+    '',
+    [
+      Validators.required,
+      Validators.minLength(Database.MIN_HOST_LENGTH),
+      Validators.maxLength(Database.MAX_HOST_LENGTH),
+      Validators.pattern(Database.HOST_REGEX),
+    ],
+  ] as [string, ValidatorFn[]],
+  port: [
+    port,
+    [
+      Validators.required,
+      Validators.min(Database.MIN_PORT),
+      Validators.max(Database.MAX_PORT),
+      Validators.pattern(Database.INTEGER_REGEX),
+    ],
+  ] as [number | undefined, ValidatorFn[]],
+});
+
+const optionalText = (maxLength: number) =>
+  [undefined, [Validators.maxLength(maxLength)]] as [string | undefined, ValidatorFn[]];
+
+const daysLeft = () =>
+  [
+    undefined,
+    [
+      Validators.min(Database.MIN_VALID_DAYS_LEFT),
+      Validators.max(Database.MAX_VALID_DAYS_LEFT),
+      Validators.pattern(Database.INTEGER_REGEX),
+    ],
+  ] as [number | undefined, ValidatorFn[]];
+
+/** The password may be missing, because not every server wants one */
+const requiredCredentials = () => ({
+  username: ['', [notBlank, Validators.maxLength(Database.MAX_BASIC_AUTH_LENGTH)]] as [
+    string,
+    ValidatorFn[],
+  ],
+  password: optionalText(Database.MAX_BASIC_AUTH_LENGTH),
+});
 
 export const MonitorEditFormDataService = createInjectable(
   () => {
@@ -86,66 +131,137 @@ export const MonitorEditFormDataService = createInjectable(
       ],
       ignoreTLS: [false, [Validators.required]],
       certificateExpiry: [false, [Validators.required]],
-      certificateValidDaysLeft: [
+      certificateValidDaysLeft: daysLeft(),
+      body: [undefined as string | undefined],
+      searchTerm: [undefined as string | undefined],
+      searchTermInverted: [false],
+      headers: [[] as BackendType['HttpHeader'][]],
+      jsonAssertions: [[] as BackendType['HttpJsonAssertion'][]],
+      maxResponseTimeMs: [
         undefined as number | undefined,
         [
-          Validators.min(Database.MIN_VALID_DAYS_LEFT),
-          Validators.max(Database.MAX_VALID_DAYS_LEFT),
+          Validators.min(Database.MIN_RESPONSE_TIME_MS),
+          Validators.max(Database.MAX_RESPONSE_TIME_MS),
           Validators.pattern(Database.INTEGER_REGEX),
         ],
       ],
-      body: [undefined as string | undefined],
-      searchTerm: [undefined as string | undefined],
-      authType: [undefined as 'BASIC' | undefined],
-      basicAuthDataUsername: [
-        undefined as string | undefined,
-        [Validators.maxLength(Database.MAX_BASIC_AUTH_LENGTH)],
-      ],
-      basicAuthDataPassword: [
-        undefined as string | undefined,
-        [Validators.maxLength(Database.MAX_BASIC_AUTH_LENGTH)],
-      ],
+      authType: [undefined as HttpMonitorDataAuthType | undefined],
+      basicAuthDataUsername: optionalText(Database.MAX_BASIC_AUTH_LENGTH),
+      basicAuthDataPassword: optionalText(Database.MAX_BASIC_AUTH_LENGTH),
+      bearerToken: optionalText(Database.MAX_BEARER_TOKEN_LENGTH),
     });
 
-    // The server can't sign in with one of them only
-    httpDataFormGroup.controls.authType.valueChanges
-      .pipe(takeUntilDestroyed())
-      .subscribe((authType) => {
-        for (const control of [
-          httpDataFormGroup.controls.basicAuthDataUsername,
-          httpDataFormGroup.controls.basicAuthDataPassword,
-        ]) {
-          if (authType) control.addValidators(Validators.required);
-          else control.removeValidators(Validators.required);
-          control.updateValueAndValidity();
-        }
-      });
+    // The server can't sign in with a part of them only
+    const {authType, basicAuthDataUsername, basicAuthDataPassword, bearerToken} =
+      httpDataFormGroup.controls;
+    authType.valueChanges.pipe(takeUntilDestroyed()).subscribe((type) => {
+      for (const [control, isNeeded] of [
+        [basicAuthDataUsername, type === 'BASIC'],
+        [basicAuthDataPassword, type === 'BASIC'],
+        [bearerToken, type === 'BEARER'],
+      ] as const) {
+        if (isNeeded) control.addValidators(Validators.required);
+        else control.removeValidators(Validators.required);
+        control.updateValueAndValidity();
+      }
+    });
 
-    const tcpDataFormGroup = fb.group({
+    const tcpDataFormGroup = fb.group({...baseCheckerProperties, ...server(80)});
+    const icmpDataFormGroup = fb.group({...baseCheckerProperties, host: server(0).host});
+    const smtpDataFormGroup = fb.group({
       ...baseCheckerProperties,
-      host: [
+      ...server(587),
+      security: ['STARTTLS' as BackendType['SmtpMonitorDataRecord']['security']],
+      ignoreTLS: [false],
+      certificateValidDaysLeft: daysLeft(),
+    });
+    const grpcDataFormGroup = fb.group({
+      ...baseCheckerProperties,
+      ...server(443),
+      service: optionalText(Database.MAX_GRPC_SERVICE_LENGTH),
+      tls: [true],
+      ignoreTLS: [false],
+    });
+    const sqlDataFormGroup = (port: number) =>
+      fb.group({
+        ...baseCheckerProperties,
+        ...server(port),
+        database: [
+          undefined as string | undefined,
+          [
+            Validators.maxLength(Database.MAX_DATABASE_NAME_LENGTH),
+            Validators.pattern(Database.DATABASE_NAME_REGEX),
+          ],
+        ],
+        ...requiredCredentials(),
+        query: optionalText(Database.MAX_SQL_QUERY_LENGTH),
+        tls: [false],
+        ignoreTLS: [false],
+      });
+    const postgresqlDataFormGroup = sqlDataFormGroup(5432);
+    const mysqlDataFormGroup = sqlDataFormGroup(3306);
+    const brokerDataFormGroup = (port: number) =>
+      fb.group({
+        ...baseCheckerProperties,
+        ...server(port),
+        username: optionalText(Database.MAX_BASIC_AUTH_LENGTH),
+        password: optionalText(Database.MAX_BASIC_AUTH_LENGTH),
+        tls: [false],
+        ignoreTLS: [false],
+      });
+    const redisDataFormGroup = brokerDataFormGroup(6379);
+    const mqttDataFormGroup = brokerDataFormGroup(1883);
+    const rabbitMQDataFormGroup = fb.group({
+      ...baseCheckerProperties,
+      ...server(5672),
+      virtualHost: ['/', [notBlank, Validators.maxLength(Database.MAX_VIRTUAL_HOST_LENGTH)]],
+      ...requiredCredentials(),
+      tls: [false],
+      ignoreTLS: [false],
+    });
+
+    const webSocketDataFormGroup = fb.group({
+      ...baseCheckerProperties,
+      url: [
         '',
         [
           Validators.required,
-          Validators.minLength(Database.MIN_HOST_LENGTH),
-          Validators.maxLength(Database.MAX_HOST_LENGTH),
-          Validators.pattern(Database.HOST_REGEX),
+          Validators.maxLength(Database.MAX_URL_LENGTH),
+          Validators.pattern(Database.WEBSOCKET_URL_REGEX),
         ],
       ],
-      port: [
-        80 as number | undefined,
+      headers: [[] as BackendType['HttpHeader'][]],
+      ignoreTLS: [false],
+    });
+
+    const domainExpiryDataFormGroup = fb.group({
+      ...baseCheckerProperties,
+      domain: [
+        '',
         [
           Validators.required,
-          Validators.min(Database.MIN_PORT),
-          Validators.max(Database.MAX_PORT),
-          Validators.pattern(Database.INTEGER_REGEX),
+          Validators.maxLength(Database.MAX_DOMAIN_LENGTH),
+          Validators.pattern(Database.REGISTERED_DOMAIN_REGEX),
         ],
       ],
+      validDaysLeft: daysLeft(),
     });
 
     const pushDataFormGroup = fb.group({
       ...baseCheckerProperties,
       pushId: ['', [Validators.required]],
+      gracePeriodSeconds: [
+        undefined as number | undefined,
+        [
+          Validators.min(Database.MIN_GRACE_PERIOD_SECONDS),
+          Validators.max(Database.MAX_GRACE_PERIOD_SECONDS),
+          Validators.pattern(Database.INTEGER_REGEX),
+        ],
+      ],
+      cron: [
+        undefined as string | undefined,
+        [Validators.maxLength(Database.MAX_CRON_LENGTH), cron],
+      ],
     });
 
     const sslCertificateDataFormGroup = fb.group({
@@ -159,21 +275,15 @@ export const MonitorEditFormDataService = createInjectable(
           Validators.pattern(Database.URL_REGEX),
         ],
       ],
-      validDaysLeft: [
-        undefined as number | undefined,
-        [
-          Validators.min(Database.MIN_VALID_DAYS_LEFT),
-          Validators.max(Database.MAX_VALID_DAYS_LEFT),
-          Validators.pattern(Database.INTEGER_REGEX),
-        ],
-      ],
+      validDaysLeft: daysLeft(),
     });
 
     return {
       dnsDataFormGroup,
       httpDataFormGroup,
-      tcpDataFormGroup,
       pushDataFormGroup,
+      webSocketDataFormGroup,
+      domainExpiryDataFormGroup,
       sslCertificateDataFormGroup,
       formCheckerFactory: (type: BackendType['MonitorData']['_type']) => {
         switch (type) {
@@ -187,6 +297,26 @@ export const MonitorEditFormDataService = createInjectable(
             return pushDataFormGroup;
           case 'SSL_CERTIFICATE':
             return sslCertificateDataFormGroup;
+          case 'ICMP':
+            return icmpDataFormGroup;
+          case 'DOMAIN_EXPIRY':
+            return domainExpiryDataFormGroup;
+          case 'SMTP':
+            return smtpDataFormGroup;
+          case 'WEBSOCKET':
+            return webSocketDataFormGroup;
+          case 'GRPC':
+            return grpcDataFormGroup;
+          case 'POSTGRESQL':
+            return postgresqlDataFormGroup;
+          case 'MYSQL':
+            return mysqlDataFormGroup;
+          case 'REDIS':
+            return redisDataFormGroup;
+          case 'RABBITMQ':
+            return rabbitMQDataFormGroup;
+          case 'MQTT':
+            return mqttDataFormGroup;
           default:
             throw `Unsupported type "${type}"`;
         }

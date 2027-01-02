@@ -49,12 +49,34 @@ import {
 
 /**
  * The most common types first.
- * t(monitor.typeHint.HTTP, monitor.typeHint.TCP, monitor.typeHint.SSL_CERTIFICATE, monitor.typeHint.DNS,
- * monitor.typeHint.PUSH)
+ * t(monitor.typeHint.HTTP, monitor.typeHint.TCP, monitor.typeHint.ICMP, monitor.typeHint.SSL_CERTIFICATE,
+ * monitor.typeHint.DNS, monitor.typeHint.DOMAIN_EXPIRY, monitor.typeHint.PUSH, monitor.typeHint.SMTP,
+ * monitor.typeHint.WEBSOCKET, monitor.typeHint.GRPC, monitor.typeHint.POSTGRESQL, monitor.typeHint.MYSQL,
+ * monitor.typeHint.REDIS, monitor.typeHint.RABBITMQ, monitor.typeHint.MQTT)
  */
-const types = (['HTTP', 'TCP', 'SSL_CERTIFICATE', 'DNS', 'PUSH'] satisfies MonitorDataType[]).map(
-  (value) => ({value, label: `monitor.checker.${value}`, hint: `monitor.typeHint.${value}`}),
-);
+const types = (
+  [
+    'HTTP',
+    'TCP',
+    'ICMP',
+    'SSL_CERTIFICATE',
+    'DNS',
+    'DOMAIN_EXPIRY',
+    'PUSH',
+    'SMTP',
+    'WEBSOCKET',
+    'GRPC',
+    'POSTGRESQL',
+    'MYSQL',
+    'REDIS',
+    'RABBITMQ',
+    'MQTT',
+  ] satisfies MonitorDataType[]
+).map((value) => ({
+  value,
+  label: `monitor.checker.${value}`,
+  hint: `monitor.typeHint.${value}`,
+}));
 
 // i(bootstrapGrid, bootstrapTags)
 @Component({

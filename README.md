@@ -10,7 +10,9 @@
 
 ## 🚀 Features
 
-- Uptime monitoring for HTTP(s) / HTTP(s) Keyword / Ping / DNS Record / Push / SSL Certificates
+- Uptime monitoring for HTTP(s), with keywords and JSON values / Ping / TCP ports / DNS records / WebSocket / gRPC / Push and cron jobs
+- Expiry warnings for SSL certificates and domains
+- Health checks for PostgreSQL / MySQL and MariaDB / Redis / RabbitMQ / MQTT / SMTP
 - Multi-user / Team management
 - Email, Slack, Discord, Teams, Telegram, ntfy, webhook & Apprise notifications
 - Fast setup & SEO‑friendly

@@ -261,10 +261,17 @@ export class MonitorDetailPage {
         return {text: data.url, isUrl: true};
       case 'DNS':
         return {text: `${data.type} ${data.host}`, isUrl: false};
-      case 'TCP':
-        return {text: `${data.host}:${data.port}`, isUrl: false};
-      default:
+      case 'WEBSOCKET':
+        return {text: data.url, isUrl: false};
+      case 'DOMAIN_EXPIRY':
+        return {text: data.domain, isUrl: false};
+      case 'ICMP':
+        return {text: data.host, isUrl: false};
+      case 'PUSH':
+      case undefined:
         return undefined;
+      default:
+        return {text: `${data?.host}:${data?.port}`, isUrl: false};
     }
   });
 

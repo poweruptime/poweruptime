@@ -12,6 +12,16 @@ export type MonitorDataType = BackendType['MonitorData']['_type'];
  * t(monitor.checker.TCP)
  * t(monitor.checker.PUSH)
  * t(monitor.checker.SSL_CERTIFICATE)
+ * t(monitor.checker.ICMP)
+ * t(monitor.checker.DOMAIN_EXPIRY)
+ * t(monitor.checker.SMTP)
+ * t(monitor.checker.WEBSOCKET)
+ * t(monitor.checker.GRPC)
+ * t(monitor.checker.POSTGRESQL)
+ * t(monitor.checker.MYSQL)
+ * t(monitor.checker.REDIS)
+ * t(monitor.checker.RABBITMQ)
+ * t(monitor.checker.MQTT)
  */
 export const MONITOR_CHECKER_DATA_TYPES = [
   {
@@ -33,6 +43,46 @@ export const MONITOR_CHECKER_DATA_TYPES = [
   {
     label: 'monitor.checker.SSL_CERTIFICATE',
     value: 'SSL_CERTIFICATE',
+  },
+  {
+    label: 'monitor.checker.ICMP',
+    value: 'ICMP',
+  },
+  {
+    label: 'monitor.checker.DOMAIN_EXPIRY',
+    value: 'DOMAIN_EXPIRY',
+  },
+  {
+    label: 'monitor.checker.SMTP',
+    value: 'SMTP',
+  },
+  {
+    label: 'monitor.checker.WEBSOCKET',
+    value: 'WEBSOCKET',
+  },
+  {
+    label: 'monitor.checker.GRPC',
+    value: 'GRPC',
+  },
+  {
+    label: 'monitor.checker.POSTGRESQL',
+    value: 'POSTGRESQL',
+  },
+  {
+    label: 'monitor.checker.MYSQL',
+    value: 'MYSQL',
+  },
+  {
+    label: 'monitor.checker.REDIS',
+    value: 'REDIS',
+  },
+  {
+    label: 'monitor.checker.RABBITMQ',
+    value: 'RABBITMQ',
+  },
+  {
+    label: 'monitor.checker.MQTT',
+    value: 'MQTT',
   },
 ] satisfies {value: MonitorDataType; label: string}[];
 
@@ -84,6 +134,7 @@ export const NOTIFICATION_METHOD_SENDER_DATA_TYPES = [
 export type HttpMonitorDataMethod =
   'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS';
 export type HttpMonitorDataContentType = 'JSON' | 'XML';
+export type HttpMonitorDataAuthType = 'BASIC' | 'BEARER';
 
 export type DnsMonitorDataType =
   'A' | 'AAAA' | 'CAA' | 'CNAME' | 'MX' | 'NS' | 'PTR' | 'SOA' | 'SRV' | 'TXT';
@@ -123,6 +174,23 @@ export class Database {
   static readonly MAX_SUPPORT_LOOKUP_LENGTH: number = 39;
 
   static readonly MAX_BASIC_AUTH_LENGTH: number = 512;
+  static readonly MAX_BEARER_TOKEN_LENGTH: number = 4096;
+
+  static readonly MAX_HTTP_HEADERS: number = 30;
+  static readonly MAX_HTTP_HEADER_NAME_LENGTH: number = 256;
+  static readonly MAX_HTTP_HEADER_VALUE_LENGTH: number = 4096;
+  static readonly HTTP_HEADER_NAME_REGEX = /^[-!#$%&'*+.^_`|~0-9A-Za-z]+$/;
+
+  static readonly MAX_JSON_ASSERTIONS: number = 30;
+  static readonly MAX_JSON_PATH_LENGTH: number = 512;
+  static readonly MAX_JSON_ASSERTION_VALUE_LENGTH: number = 2048;
+
+  static readonly MIN_RESPONSE_TIME_MS: number = 1;
+  static readonly MAX_RESPONSE_TIME_MS: number = 4000; // The timeout of a check
+
+  static readonly MIN_GRACE_PERIOD_SECONDS: number = 1;
+  static readonly MAX_GRACE_PERIOD_SECONDS: number = 2592000; // 30 days
+  static readonly MAX_CRON_LENGTH: number = 100;
 
   static readonly MIN_VALID_DAYS_LEFT: number = 1;
   static readonly MAX_VALID_DAYS_LEFT: number = 3650; // 4 years
@@ -177,6 +245,18 @@ export class Database {
     /^(?:(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?!$)|$)){4}|(?=.*:.*:)[0-9a-fA-F:]+(?:(?:\d{1,3}\.){3}\d{1,3})?|(?!(?:.*\.)?\d+\.?$)[a-zA-Z0-9_](?:[a-zA-Z0-9_-]{0,61}[a-zA-Z0-9_])?(?:\.[a-zA-Z0-9_](?:[a-zA-Z0-9_-]{0,61}[a-zA-Z0-9_])?)*\.?)$/;
   static readonly MIN_HOST_LENGTH: number = 1;
   static readonly MAX_HOST_LENGTH: number = 253;
+
+  /** With at least two labels. Names with other characters have to be written in their ASCII form, e.g. `xn--...` */
+  static readonly REGISTERED_DOMAIN_REGEX =
+    /^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])$/;
+
+  static readonly WEBSOCKET_URL_REGEX = /^wss?:\/\/\S+$/;
+
+  static readonly MAX_GRPC_SERVICE_LENGTH: number = 255;
+  static readonly MAX_VIRTUAL_HOST_LENGTH: number = 255;
+  static readonly MAX_DATABASE_NAME_LENGTH: number = 128;
+  static readonly DATABASE_NAME_REGEX = /^[a-zA-Z0-9_$.-]+$/;
+  static readonly MAX_SQL_QUERY_LENGTH: number = 4096;
 
   static readonly MIN_PORT: number = 1;
   static readonly MAX_PORT: number = 65535;
