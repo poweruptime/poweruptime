@@ -65,6 +65,7 @@ data class WebhookNotificationMethodDataRecord(
     override fun redacted(): WebhookNotificationMethodDataRecord = copy(
         url = url.redactedUrl(),
         secret = secret?.let { REDACTED },
-        headers = headers?.map { "${it.substringBefore(":")}: $REDACTED" },
+        // Without a colon, the whole text can be a token
+        headers = headers?.map { if (":" in it) "${it.substringBefore(":")}: $REDACTED" else REDACTED },
     )
 }

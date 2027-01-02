@@ -44,6 +44,9 @@ Answer with a status from 200 to 299 within 4 seconds. Everything else, includin
 shown at the notification. Only the status counts, the body of your answer is not read. The request is not repeated, and
 cookies are not kept.
 
+Use an `https://` address if the request leaves your own network. With `http://`, everybody on the way can read the
+notification and your headers, including a token in them.
+
 ## Check the signature
 
 If you set a secret, every request has a signature. It is the HMAC-SHA256 of the timestamp, a dot and the unchanged

@@ -261,6 +261,18 @@ class NotificationMethodIntegrationTests(
 
         @Test
         @MockUser
+        fun `rejects a blank webhook header`() {
+            val data = WebhookNotificationMethodDataRecord("https://test.at", null, listOf(" ", "X-Team: 1"))
+
+            mockMvc
+                .post("/v1/notification-method") {
+                    contentType = MediaType.APPLICATION_JSON
+                    content = ModelFactory.getCreateNotificationMethodDto(data).toJSON()
+                }.andExpect { status { isBadRequest() } }
+        }
+
+        @Test
+        @MockUser
         fun `test success permission for newly created team`() {
             instanceSettingService.setUserAllowedToCreateTeams(true)
             val teamModel = ModelFactory.getCreateTeamDto()

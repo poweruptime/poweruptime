@@ -158,7 +158,7 @@ export class Database {
 
   static readonly WEBHOOK_URL_REGEX = /^https?:\/\/\S+$/;
   static readonly MAX_WEBHOOK_SECRET_LENGTH = 512;
-  static readonly WEBHOOK_HEADER_REGEX = /^[A-Za-z0-9_-]+:\s*\S.*$/;
+  static readonly WEBHOOK_HEADER_REGEX = /^[\w!#$%&'*+.^`|~-]+:\s*\S.*$/;
 
   static readonly MIN_STATUS_CODES = 1;
   static readonly STATUS_CODE_REGEX = /^\d{3}\s*-\s*\d{3}$/;

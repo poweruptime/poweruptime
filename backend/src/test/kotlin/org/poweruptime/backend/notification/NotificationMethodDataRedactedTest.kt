@@ -27,6 +27,17 @@ class NotificationMethodDataRedactedTest {
     }
 
     @Test
+    fun `hides a header without a name completely`() {
+        val data = WebhookNotificationMethodDataRecord(
+            "https://test.at",
+            null,
+            listOf("Bearer geheim", "X-Team: geheim"),
+        )
+
+        assertThat(data.redacted().headers).containsExactly("********", "X-Team: ********")
+    }
+
+    @Test
     fun `covers every type`() {
         assertThat(all().map { it._type }).containsExactlyInAnyOrderElementsOf(NotificationMethodType.entries)
     }

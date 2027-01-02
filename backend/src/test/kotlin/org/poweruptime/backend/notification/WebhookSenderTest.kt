@@ -9,6 +9,7 @@ import org.junit.jupiter.api.assertTimeoutPreemptively
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.poweruptime.backend.configuration.HttpClientConfiguration
+import org.poweruptime.backend.configuration.buildWebhookRestClient
 import org.poweruptime.backend.configuration.puObjectMapper
 import org.poweruptime.backend.core.ModelFactory
 import org.poweruptime.backend.features.HostService
@@ -178,6 +179,30 @@ class WebhookSenderTest {
             val data = WebhookNotificationMethodDataRecord("http://localhost:${socket.localPort}", null, null)
 
             assertThat(sender.send(data, payload)).isNotBlank().doesNotContain("geheim")
+        }
+    }
+
+    @Test
+    fun `gives up on an answer that arrives too slowly`() {
+        ServerSocket(0).use { socket ->
+            thread {
+                runCatching {
+                    socket.accept().use {
+                        it.getOutputStream().write("HTTP/1.1 200 OK\r\n".toByteArray())
+                        while (true) {
+                            it.getOutputStream().write("X-Slow: 1\r\n".toByteArray())
+                            Thread.sleep(100)
+                        }
+                    }
+                }
+            }
+            val data = WebhookNotificationMethodDataRecord("http://localhost:${socket.localPort}", null, null)
+            val impatientSender =
+                WebhookSender(buildWebhookRestClient(Duration.ofSeconds(1)), HostService("status.test.at"))
+
+            val error = assertTimeoutPreemptively(Duration.ofSeconds(10)) { impatientSender.send(data, payload) }
+
+            assertThat(error).isEqualTo("The receiver took too long to answer")
         }
     }
 
