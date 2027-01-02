@@ -52,6 +52,8 @@ class HttpClientConfiguration {
     /**
      * Sends every request exactly once and to the given address only: a repeated one could start an automation twice,
      * and a redirect could send credentials to another server. Cookies would be shared between teams.
+     *
+     * Only the status of a response is available. Its body is not read, because it can be endless.
      */
     @Bean(WEBHOOK_REST_CLIENT)
     fun webhookRestClient(): RestClient = RestClient
@@ -61,6 +63,12 @@ class HttpClientConfiguration {
                 disableAutomaticRetries()
                 disableRedirectHandling()
                 disableCookieManagement()
+                addExecInterceptorFirst("ignoreBody") { request, scope, chain ->
+                    chain.proceed(request, scope).also {
+                        scope.execRuntime.discardEndpoint()
+                        it.entity = null
+                    }
+                }
             },
         )
         .build()

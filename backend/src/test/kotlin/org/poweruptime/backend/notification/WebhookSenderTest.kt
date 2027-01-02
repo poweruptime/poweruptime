@@ -5,6 +5,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertTimeoutPreemptively
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.poweruptime.backend.configuration.HttpClientConfiguration
@@ -21,10 +22,13 @@ import org.poweruptime.backend.features.notification.dto.NotificationTemplate
 import org.poweruptime.backend.features.notification.model.SubNotificationJoinMethodNotificationCheckResultAndMonitorRecord
 import org.poweruptime.backend.features.notification.notificationMethods.webhook.WebhookNotificationMethodDataRecord
 import java.net.InetSocketAddress
+import java.net.ServerSocket
 import java.net.URI
+import java.time.Duration
 import java.util.HexFormat
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
+import kotlin.concurrent.thread
 
 class WebhookSenderTest {
     private data class Received(val uri: URI, val headers: Map<String, List<String>>, val body: String) {
@@ -33,6 +37,7 @@ class WebhookSenderTest {
 
     private val received = mutableListOf<Received>()
     private var status = 200
+    private var isEndless = false
     private val server = HttpServer.create(InetSocketAddress("localhost", 0), 0).apply {
         createContext("/") { exchange ->
             exchange.use {
@@ -40,8 +45,8 @@ class WebhookSenderTest {
                 it.responseHeaders["Location"] = "/elsewhere"
                 it.responseHeaders["Set-Cookie"] = "session=1"
                 val answer = "internal details".toByteArray()
-                it.sendResponseHeaders(status, answer.size.toLong())
-                it.responseBody.write(answer)
+                it.sendResponseHeaders(status, if (isEndless) 0 else answer.size.toLong())
+                do it.responseBody.write(answer) while (isEndless)
             }
         }
     }
@@ -151,7 +156,40 @@ class WebhookSenderTest {
     fun `reports an address that can't be reached`() {
         server.stop(0)
 
-        assertThat(send(path = "/hook/geheim")).startsWith("The receiver can't be reached: ").doesNotContain("geheim")
+        assertThat(send(path = "/hook/geheim")).isEqualTo("The receiver refused the connection")
+    }
+
+    @Test
+    fun `reports an unknown host without repeating it`() {
+        val data = WebhookNotificationMethodDataRecord("http://geheim.invalid/hook", null, null)
+
+        assertThat(sender.send(data, payload)).isEqualTo("The host of the address can't be found")
+    }
+
+    @Test
+    fun `reports an invalid answer without repeating it`() {
+        ServerSocket(0).use { socket ->
+            thread {
+                socket.accept().use {
+                    it.getInputStream().read()
+                    it.getOutputStream().write("geheim\r\n\r\n".toByteArray())
+                }
+            }
+            val data = WebhookNotificationMethodDataRecord("http://localhost:${socket.localPort}", null, null)
+
+            assertThat(sender.send(data, payload)).isNotBlank().doesNotContain("geheim")
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = [200, 500])
+    fun `does not read an endless answer`(code: Int) {
+        status = code
+        isEndless = true
+
+        val error = assertTimeoutPreemptively(Duration.ofSeconds(10)) { send() }
+
+        assertThat(error).isEqualTo(if (code == 200) null else "The receiver answered with status 500")
     }
 
     @Test

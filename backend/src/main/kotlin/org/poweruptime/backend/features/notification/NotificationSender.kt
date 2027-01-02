@@ -9,6 +9,7 @@ import org.poweruptime.backend.features.monitor.model.MonitorStatus
 import org.poweruptime.backend.features.monitor.service.CheckResultService
 import org.poweruptime.backend.features.notification.dto.NotificationTemplate
 import org.poweruptime.backend.features.notification.model.SubNotificationJoinMethodNotificationCheckResultAndMonitorRecord
+import org.poweruptime.backend.features.notification.model.redactedUrl
 import org.poweruptime.backend.features.notification.notificationMethods.webhook.WebhookNotificationMethodDataRecord
 import org.poweruptime.backend.features.notification.service.INotificationMethodDataService
 import org.poweruptime.backend.features.notification.service.NotificationTemplateService
@@ -76,7 +77,9 @@ class NotificationSender(
 
         val request = appriseSender.buildRequest(data, join.notification.status, template)
         if (tempNotificationsEnabled) {
-            tempNotificationService.addNotification(tempNotification.copy(appriseDto = request))
+            // Everybody can read temporary notifications, and the addresses contain passwords and tokens
+            val redacted = request.copy(urls = request.urls.map { it.redactedUrl() })
+            tempNotificationService.addNotification(tempNotification.copy(appriseDto = redacted))
             return null
         }
         return appriseSender.send(request)

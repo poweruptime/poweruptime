@@ -169,6 +169,10 @@ class MaintenanceNotificationIntegrationTest(
         }!!
         duplicate.get(10, TimeUnit.SECONDS)
         assertThat(tempNotifications.getAll().size).isEqualTo(sentBefore + 1)
+        // Everybody can read them
+        assertThat(tempNotifications.getAll().first().appriseDto!!.urls).singleElement().asString().endsWith(
+            "://********",
+        )
     }
 }
 

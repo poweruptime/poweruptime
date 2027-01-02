@@ -16,11 +16,15 @@ import org.springframework.stereotype.Service
 import org.springframework.web.client.ResourceAccessException
 import org.springframework.web.client.RestClient
 import org.springframework.web.client.RestClientResponseException
+import java.io.InterruptedIOException
+import java.net.ConnectException
 import java.net.URI
+import java.net.UnknownHostException
 import java.time.Instant
 import java.util.HexFormat
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
+import javax.net.ssl.SSLException
 
 const val WEBHOOK_TIMESTAMP_HEADER = "X-Poweruptime-Timestamp"
 const val WEBHOOK_SIGNATURE_HEADER = "X-Poweruptime-Signature"
@@ -95,10 +99,18 @@ class WebhookSender(
     } catch (e: RestClientResponseException) {
         unexpectedStatus(e.statusCode)
     } catch (e: ResourceAccessException) {
-        // Its own message has the whole address, which can contain credentials
-        "The receiver can't be reached: ${e.cause?.message ?: "Unknown error"}"
+        connectionError(e.cause)
     } catch (_: Exception) {
         "The address or a header is invalid"
+    }
+
+    /** Members of the team read it, so it must not repeat the address or anything that the receiver sent */
+    private fun connectionError(cause: Throwable?) = when (cause) {
+        is UnknownHostException -> "The host of the address can't be found"
+        is SSLException -> "A secure connection to the receiver is not possible, check its certificate"
+        is InterruptedIOException -> "The receiver took too long to answer"
+        is ConnectException -> "The receiver refused the connection"
+        else -> "The receiver closed the connection or did not answer with valid HTTP"
     }
 
     private fun unexpectedStatus(status: HttpStatusCode) = "The receiver answered with status ${status.value()}"
