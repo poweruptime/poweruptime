@@ -61,8 +61,8 @@ fun CheckResult.findAll(
     }
     val filter = filterBy(onlyChanges, statuses, hasNotification, start, end)
 
-    return pageOf(
-        content = findByIdsJoinMonitorAndTeam(findPageOfIds(monitorIds, filter, pageable)),
+    val ids = pageOf(
+        content = findPageOfIds(monitorIds, filter, pageable),
         pageable = pageable,
         count = {
             cacheCount(monitorIds) {
@@ -71,6 +71,13 @@ fun CheckResult.findAll(
                     .count()
             }
         },
+    )
+
+    // The retention can delete some of these checks in the meantime. So the ids decide if this is the last page.
+    return Page(
+        content = findByIdsJoinMonitorAndTeam(ids.content),
+        pageable = pageable,
+        total = ids.totalElements,
     )
 }
 

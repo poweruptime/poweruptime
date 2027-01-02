@@ -106,8 +106,10 @@ fun CheckResult.findLastOppositeByMonitorIdAndStatus(monitorId: ULong, status: M
                         "Check result status not allowed to be $status",
                     )
                 }
-                ) and (CheckResult.monitorId eq monitorId) and (CheckResult.status neq CheckResult.previousStatus)
-        }.orderBy(createdAt, SortOrder.DESC_NULLS_LAST)
+                ) and (CheckResult.monitorId eq monitorId) and
+                // The same condition as in the index check_result_changes. Notices are never UP or DOWN.
+                (CheckResult.status neq CheckResult.previousStatus) and (maintenanceNotice eq false)
+        }.orderBy(createdAt, SortOrder.DESC)
         .limit(1)
         .firstOrNull()
         ?.let {
