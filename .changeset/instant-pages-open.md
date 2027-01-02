@@ -8,6 +8,7 @@ Improvements
 - The name and status of a monitor are there as soon as you click it.
 - Hidden tabs, like the settings of a monitor, only load once you open them.
 - Tables of checks keep their rows while the next page loads.
+- The dashboard loads the latest checks of all monitors with one request. It is also available with API tokens as `GET /v1/check-result/latest`.
 
 Bug Fixes
 

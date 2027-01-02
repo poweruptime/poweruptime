@@ -32,7 +32,9 @@ import org.poweruptime.backend.features.authentication.model.User
 import org.poweruptime.backend.features.authentication.model.rowToUserRecord
 import org.poweruptime.backend.features.info.instanceSetting.InstanceSettingService
 import org.poweruptime.backend.features.maintenance.model.Maintenance
+import org.poweruptime.backend.features.monitor.model.CheckResult
 import org.poweruptime.backend.features.monitor.model.Monitor
+import org.poweruptime.backend.features.monitor.model.MonitorStatus
 import org.poweruptime.backend.features.statusPage.model.StatusPage
 import org.poweruptime.backend.features.tag.Tag
 import org.poweruptime.backend.features.tag.TagVariant
@@ -354,6 +356,18 @@ class ApiTokenIntegrationTest(
         call("/v1/check-result?monitorId=$TEAM_1_MONITOR", token).andExpect {
             status { isOk() }
             jsonPath("$.numberOfItems") { value(20) }
+        }
+
+        transaction {
+            CheckResult.insert {
+                it[monitorId] =
+                    Monitor.selectAll().where { Monitor.publicId eq TEAM_2_MONITOR }.single()[Monitor.id].value
+                it[status] = MonitorStatus.UP
+            }
+        }
+        call("/v1/check-result/latest?monitorIds=$TEAM_1_MONITOR,$TEAM_2_MONITOR&size=1", token).andExpect {
+            status { isOk() }
+            jsonPath("$[*].monitorId", contains(TEAM_1_MONITOR))
         }
     }
 

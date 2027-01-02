@@ -1,13 +1,13 @@
 import type {BackendType} from '@app/api';
 
-type CheckResult = BackendType['CheckResultResponse'];
+type MinCheckResult = BackendType['CheckResultMinResponse'];
 
 /** Reconcile a snapshot with events received while the request was in flight. */
-export function reconcileCheckResults(
-  snapshot: CheckResult[],
-  current: CheckResult[],
-  updates: Iterable<CheckResult>,
-): CheckResult[] {
+export function reconcileCheckResults<T extends MinCheckResult>(
+  snapshot: T[],
+  current: T[],
+  updates: Iterable<T>,
+): T[] {
   const currentById = new Map(current.map((result) => [result.id, result]));
   const results = new Map(
     snapshot.map((result) => {
@@ -42,6 +42,6 @@ export function compareTimestamps(a: string, b: string): number {
   return fractionA < fractionB ? -1 : fractionA > fractionB ? 1 : 0;
 }
 
-export function newestCheckResults(results: CheckResult[], size: number): CheckResult[] {
+export function newestCheckResults<T extends MinCheckResult>(results: T[], size: number): T[] {
   return results.sort((a, b) => compareTimestamps(b.createdAt, a.createdAt)).slice(0, size);
 }

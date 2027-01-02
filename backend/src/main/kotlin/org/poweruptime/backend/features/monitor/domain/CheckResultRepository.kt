@@ -71,6 +71,32 @@ fun CheckResult.findLastByMonitorIds(monitorIds: List<ULong>, limit: Int): List<
         }
 }
 
+/**
+ * Finds the latest [limit] checks of each monitor, newest first, also those that are still running.
+ * The lateral join reads only these rows from the index, not the whole history of each monitor.
+ */
+fun CheckResult.findLatestByMonitorPublicIds(
+    publicMonitorIds: Collection<String>,
+    limit: Int,
+): Map<String, List<CheckResultRecord>> {
+    val latest = selectAll()
+        .where { Monitor.id eq monitorId }
+        .orderBy(createdAt, SortOrder.DESC)
+        .limit(limit)
+        .alias("latest")
+
+    return Monitor
+        .join(latest, JoinType.CROSS, lateral = true)
+        .select(latest.columns + Monitor.publicId)
+        .where { Monitor.publicId inList publicMonitorIds }
+        .orderBy(
+            latest[monitorId] to SortOrder.ASC,
+            latest[createdAt] to SortOrder.DESC,
+        ).groupBy({ it[Monitor.publicId] }) {
+            rowToCheckResultRecord(it, latest)
+        }
+}
+
 /** Finds the processed checks in the range. Maintenance notices are not measurements and would distort the uptime. */
 fun CheckResult.findByMonitorIdAndPickedUpBetween(
     monitorId: ULong,

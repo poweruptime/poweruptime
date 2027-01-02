@@ -4,6 +4,7 @@ import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.dao.id.IdTable
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.innerJoin
 import org.jetbrains.exposed.v1.jdbc.Query
 import org.jetbrains.exposed.v1.jdbc.andWhere
@@ -77,7 +78,9 @@ enum class Permission(val baseName: String, private val checker: PermissionCheck
     Maintenance(MAINTENANCE, MaintenancePermissionChecker),
     ;
 
-    fun buildQuery(publicUserId: String, entityId: String, onlyTeamId: ULong? = null): Query {
+    val entityPublicId: Column<String> get() = checker.getEntityPublicIdColumn()
+
+    fun buildQuery(publicUserId: String, entityIds: Collection<String>, onlyTeamId: ULong? = null): Query {
         var baseJoin = TeamUser
             .innerJoin(User, { TeamUser.userId }, { User.id })
             .innerJoin(TeamTable, { TeamUser.teamId }, { TeamTable.id })
@@ -88,12 +91,12 @@ enum class Permission(val baseName: String, private val checker: PermissionCheck
             }
         }
 
-        val entityPublicIdColumn = checker.getEntityPublicIdColumn()
+        val entityPublicIdColumn = entityPublicId
 
         return baseJoin
             .select(TeamUser.role, User.publicId, entityPublicIdColumn)
             .where {
-                (User.publicId eq publicUserId) and (entityPublicIdColumn eq entityId)
+                (User.publicId eq publicUserId) and (entityPublicIdColumn inList entityIds)
             }.apply {
                 onlyTeamId?.let { andWhere { TeamUser.teamId eq it } }
             }
